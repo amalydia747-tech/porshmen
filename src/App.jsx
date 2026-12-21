@@ -193,7 +193,11 @@ export default function App() {
           </div>
         )}
 
-        <CinematicHero onJumpTo={jumpToRoom} hasBanner={Boolean(liveStore.settings?.announcement_text)} />
+        <CinematicHero
+          onJumpTo={jumpToRoom}
+          hasBanner={Boolean(liveStore.settings?.announcement_text)}
+          settings={liveStore.settings}
+        />
 
         <TheScentBar
           currency={currency}
@@ -232,6 +236,7 @@ export default function App() {
         <TikTokReelsWall
           reels={liveStore.reels}
           currency={currency}
+          settings={liveStore.settings}
           onLockScroll={handleLockScroll}
         />
 
@@ -302,10 +307,14 @@ export default function App() {
             <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">
               Concierge &amp; Wholesale
             </p>
-            <p className="text-base font-medium text-white">{BRAND.phone}</p>
-            <p className="text-sm text-white/65">{BRAND.email}</p>
+            <p className="text-base font-medium text-white">
+              +{liveStore.settings?.whatsapp_number || BRAND.whatsappNumber}
+            </p>
+            <p className="text-sm text-white/65">
+              {liveStore.settings?.contact_email || BRAND.email}
+            </p>
             <p className="text-xs text-white/50 pt-1">
-              {BRAND.hours} · MTN MoMo · Telecel Cash · Nationwide Delivery
+              {liveStore.settings?.store_hours || BRAND.hours} · MTN MoMo · Telecel Cash · Nationwide Delivery
             </p>
             <a
               href={buildWhatsAppUrl(
@@ -323,11 +332,16 @@ export default function App() {
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-12 mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
           <span>© {new Date().getFullYear()} {BRAND.fullName}. All rights reserved.</span>
           <div className="flex items-center gap-4">
-            <a href={BRAND.linktree} target="_blank" rel="noreferrer" className="hover:text-[#F6E2A5]">
-              TikTok {BRAND.tiktok}
+            <a
+              href={liveStore.settings?.linktree_url || BRAND.linktree}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[#F6E2A5]"
+            >
+              TikTok {liveStore.settings?.tiktok_handle || BRAND.tiktok}
             </a>
             <span>·</span>
-            <span>IG {BRAND.instagram}</span>
+            <span>IG {liveStore.settings?.instagram_handle || BRAND.instagram}</span>
             <span>·</span>
             <a href="/admin" className="text-white/45 hover:text-[#F6E2A5] underline underline-offset-4">
               Studio Login
@@ -366,7 +380,11 @@ export default function App() {
         onAddToBag={addToBag}
       />
 
-      <StoreInfoModal open={storeInfoOpen} onClose={() => setStoreInfoOpen(false)} />
+      <StoreInfoModal
+        open={storeInfoOpen}
+        onClose={() => setStoreInfoOpen(false)}
+        settings={liveStore.settings}
+      />
     </div>
   );
 }

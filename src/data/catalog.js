@@ -103,6 +103,14 @@ export const CURRENCY_RATES = {
   GBP: { symbol: '£', rate: 1 / 19.4, decimals: 2 },
 };
 
+// Allows live Supabase store settings to update USD & GBP rates globally at runtime
+export function setLiveCurrencyRates(usdRate, gbpRate) {
+  const u = Number(usdRate);
+  const g = Number(gbpRate);
+  if (Number.isFinite(u) && u > 0) CURRENCY_RATES.USD.rate = 1 / u;
+  if (Number.isFinite(g) && g > 0) CURRENCY_RATES.GBP.rate = 1 / g;
+}
+
 export function formatPrice(amountGhs, currency = 'GHS') {
   const cfg = CURRENCY_RATES[currency] || CURRENCY_RATES.GHS;
   const val = Number(amountGhs || 0) * cfg.rate;

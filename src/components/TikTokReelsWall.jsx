@@ -12,6 +12,7 @@ import { MaskedHeading, DrawGoldRule } from './ShowroomReveal';
 export default function TikTokReelsWall({
   reels = DEFAULT_REELS,
   currency = 'GHS',
+  settings,
   onLockScroll,
 }) {
   const [unmutedId, setUnmutedId] = useState(null);
@@ -36,11 +37,11 @@ export default function TikTokReelsWall({
               In Motion · Real Unboxings &amp; Deliveries
             </p>
             <MaskedHeading className="font-royal text-2xl sm:text-4xl md:text-[48px] font-medium leading-[1.08]">
-              Live From <span className="text-gold-gradient">{BRAND.tiktok}</span>
+              Live From <span className="text-gold-gradient">{settings?.tiktok_handle || BRAND.tiktok}</span>
             </MaskedHeading>
           </div>
           <a
-            href={BRAND.linktree}
+            href={settings?.linktree_url || BRAND.linktree}
             target="_blank"
             rel="noreferrer"
             className="rounded-full border border-[#D4AF37]/40 hover:bg-[#D4AF37] hover:text-[#050505] px-4 py-2 text-[11.5px] font-semibold text-[#F6E2A5] inline-flex items-center gap-1.5 transition-colors self-start sm:self-end"

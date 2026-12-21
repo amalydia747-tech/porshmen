@@ -25,12 +25,12 @@ export default function SocialProofAndStore({
             </MaskedHeading>
           </div>
           <a
-            href={BRAND.linktree}
+            href={settings?.linktree_url || BRAND.linktree}
             target="_blank"
             rel="noreferrer"
             className="rounded-full border border-black/15 hover:border-[#D4AF37] px-4 py-2 text-[11.5px] font-semibold text-[#050505] inline-flex items-center gap-1.5 transition-colors self-start md:self-end"
           >
-            TikTok Unboxings ({BRAND.tiktok})
+            TikTok Unboxings ({settings?.tiktok_handle || BRAND.tiktok})
             <ArrowUpRight className="w-3.5 h-3.5 text-[#B88B24]" />
           </a>
         </div>

@@ -10,9 +10,16 @@ import { LUXURY_EASE, MaskedHeading } from './ShowroomReveal';
  *   (zero side-cropping of the marble & bottle lineup!) + compact native-app title & pill CTAs.
  * - Desktop (md+): Full-bleed grand cinema stage (92svh) with floating editorial overlay.
  */
-export default function CinematicHero({ onJumpTo, hasBanner = false }) {
+export default function CinematicHero({ onJumpTo, hasBanner = false, settings }) {
   const videoRef = useRef(null);
   const [videoMuted, setVideoMuted] = useState(true);
+
+  const heroVideo = settings?.hero_video_url || BRAND.assets.heroVideo;
+  const heroTitle = settings?.hero_title || 'PORSHMENS PERFUME';
+  const heroSubtitle = settings?.hero_subtitle || 'Beautiful Scents & Heartfelt Gifts for Every Moment';
+  const heroDescription =
+    settings?.hero_description ||
+    'Retail & wholesale home of original Lattafa, Afnan & Armaf perfumes, curated birthday surprise boxes, body sprays, and 18k gold-tone jewelry.';
 
   const toggleVideoAudio = () => {
     if (!videoRef.current) return;
@@ -32,7 +39,7 @@ export default function CinematicHero({ onJumpTo, hasBanner = false }) {
         <div className="relative w-full aspect-[16/10] bg-black overflow-hidden">
           <video
             ref={videoRef}
-            src={BRAND.assets.heroVideo}
+            src={heroVideo}
             autoPlay
             loop
             muted={videoMuted}
@@ -56,10 +63,10 @@ export default function CinematicHero({ onJumpTo, hasBanner = false }) {
           <div className="flex items-end justify-between gap-3">
             <div>
               <h1 className="font-royal text-[24px] font-semibold tracking-[0.06em] leading-tight text-gold-gradient">
-                PORSHMENS PERFUME
+                {heroTitle}
               </h1>
               <p className="font-editorial italic text-[14.5px] text-white/85 leading-snug mt-0.5">
-                Luxury Scents &amp; Thoughtful Gift Boxes
+                {heroSubtitle}
               </p>
             </div>
             <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#D4AF37] border border-[#D4AF37]/30 rounded-full px-2.5 py-1 flex-shrink-0">
@@ -89,7 +96,7 @@ export default function CinematicHero({ onJumpTo, hasBanner = false }) {
       {/* DESKTOP FULL-BLEED GRAND CINEMA HERO (md+) */}
       <div className="hidden md:flex relative h-[92svh] min-h-[640px] w-full flex-col justify-end">
         <video
-          src={BRAND.assets.heroVideo}
+          src={heroVideo}
           autoPlay
           loop
           muted={videoMuted}
@@ -105,13 +112,13 @@ export default function CinematicHero({ onJumpTo, hasBanner = false }) {
             <div className="max-w-2xl space-y-4">
               <div className="space-y-1">
                 <MaskedHeading className="font-royal text-6xl lg:text-[72px] font-semibold tracking-[0.06em] leading-[1.02] text-gold-gradient drop-shadow-[0_6px_28px_rgba(0,0,0,0.65)]">
-                  PORSHMENS PERFUME
+                  {heroTitle}
                 </MaskedHeading>
                 <MaskedHeading
                   delay={0.1}
                   className="font-editorial italic text-3xl lg:text-[34px] font-normal text-white/95 leading-snug drop-shadow-[0_4px_20px_rgba(0,0,0,0.7)]"
                 >
-                  Beautiful Scents &amp; Heartfelt Gifts for Every Moment
+                  {heroSubtitle}
                 </MaskedHeading>
               </div>
 
@@ -121,8 +128,7 @@ export default function CinematicHero({ onJumpTo, hasBanner = false }) {
                 transition={{ duration: 0.7, delay: 0.2, ease: LUXURY_EASE }}
                 className="text-[15.5px] text-white/80 max-w-xl leading-relaxed"
               >
-                Retail &amp; wholesale home of original Lattafa, Afnan &amp; Armaf perfumes, curated
-                birthday surprise boxes, body sprays, and 18k gold-tone jewelry.
+                {heroDescription}
               </motion.p>
 
               <motion.div

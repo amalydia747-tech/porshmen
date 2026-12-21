@@ -1,8 +1,13 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Plus, Minus, Trash2, MessageCircle } from 'lucide-react';
+import { X, Plus, Minus, Trash2, MessageCircle, Tag } from 'lucide-react';
 import { BRAND, formatPrice } from '../data/catalog';
-import { buildStoreWhatsAppUrl, generateOrderCode, logOrderToSupabase } from '../lib/storeSync';
+import {
+  buildStoreWhatsAppUrl,
+  generateOrderCode,
+  logOrderToSupabase,
+  validateCouponCode,
+} from '../lib/storeSync';
 import { LUXURY_EASE } from './ShowroomReveal';
 
 export default function CartDrawer({
@@ -20,9 +25,31 @@ export default function CartDrawer({
   const [customerPhone, setCustomerPhone] = useState('');
   const [deliveryZone, setDeliveryZone] = useState('Kumasi (Same-Day)');
   const [customerNote, setCustomerNote] = useState('');
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null); // { code, discountGhs, label }
+  const [couponError, setCouponError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const subtotalGhs = items.reduce((sum, it) => sum + it.priceGhs * it.qty, 0);
+  const couponDiscountGhs = appliedCoupon ? Math.min(subtotalGhs, appliedCoupon.discountGhs) : 0;
+  const deliveryFeeGhs =
+    deliveryZone.startsWith('Atonsu')
+      ? 0
+      : deliveryZone.startsWith('Kumasi')
+        ? Number(settings?.delivery_kumasi_ghs ?? 30)
+        : Number(settings?.delivery_nationwide_ghs ?? 50);
+  const grandTotalGhs = Math.max(0, subtotalGhs - couponDiscountGhs);
+
+  const handleApplyCoupon = async () => {
+    setCouponError('');
+    const res = await validateCouponCode(couponInput, subtotalGhs);
+    if (!res.valid) {
+      setAppliedCoupon(null);
+      setCouponError(res.message);
+    } else {
+      setAppliedCoupon({ code: res.code, discountGhs: res.discountGhs, label: res.label });
+    }
+  };
 
   const handleCheckoutWhatsApp = async () => {
     if (submitting || items.length === 0) return;
@@ -37,6 +64,8 @@ export default function CartDrawer({
       customerPhone: customerPhone.trim(),
       deliveryZone,
       deliveryNote: customerNote.trim(),
+      couponCode: appliedCoupon?.code || '',
+      discountGhs: couponDiscountGhs,
       items: items.map((it) => ({
         id: it.id,
         name: it.name,
@@ -44,7 +73,7 @@ export default function CartDrawer({
         priceGhs: it.priceGhs,
         subtitle: it.subtitle || '',
       })),
-      totalGhs: subtotalGhs,
+      totalGhs: grandTotalGhs,
       currency,
     });
 
@@ -60,8 +89,10 @@ export default function CartDrawer({
           }`
       ),
       '',
-      `Subtotal: GHS ${subtotalGhs.toLocaleString()}`,
-      `Delivery Option: ${deliveryZone}`,
+      `Items Subtotal: GHS ${subtotalGhs.toLocaleString()}`,
+      appliedCoupon ? `Promo Code (${appliedCoupon.code}): -GHS ${couponDiscountGhs.toLocaleString()}` : null,
+      `Order Total: GHS ${grandTotalGhs.toLocaleString()}`,
+      `Delivery Option: ${deliveryZone}${deliveryFeeGhs > 0 ? ` (~GHS ${deliveryFeeGhs})` : ' (Free Pickup)'}`,
       customerNote.trim() ? `Location / Note: ${customerNote.trim()}` : null,
       '',
       'Please confirm total & MoMo/payment details!',
@@ -220,10 +251,51 @@ export default function CartDrawer({
                   className="w-full rounded-xl bg-white/[0.05] border border-white/15 focus:border-[#D4AF37] focus:outline-none px-3.5 py-2 text-[12.5px] text-white"
                 />
 
+                {/* Promo / Coupon Code Bar */}
+                <div className="space-y-1.5">
+                  <div className="flex gap-1.5">
+                    <div className="relative flex-1">
+                      <Tag className="w-3.5 h-3.5 text-[#D4AF37] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={couponInput}
+                        onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                        placeholder="Promo code (e.g. PORSHMENS5)"
+                        className="w-full rounded-xl bg-white/[0.05] border border-white/15 focus:border-[#D4AF37] focus:outline-none pl-8 pr-3 py-2 text-[12px] text-white uppercase"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleApplyCoupon}
+                      className="rounded-xl border border-[#D4AF37]/50 text-[#F6E2A5] hover:bg-[#D4AF37] hover:text-[#050505] px-3.5 py-2 text-[11px] font-semibold transition-colors cursor-pointer"
+                    >
+                      Apply
+                    </button>
+                  </div>
+                  {couponError && <p className="text-[11px] text-red-300">{couponError}</p>}
+                  {appliedCoupon && (
+                    <div className="flex items-center justify-between text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-1.5">
+                      <span>
+                        ✓ <strong>{appliedCoupon.code}</strong> ({appliedCoupon.label}) — -{formatPrice(couponDiscountGhs, currency)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAppliedCoupon(null);
+                          setCouponInput('');
+                        }}
+                        className="text-white/60 hover:text-white cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <div className="flex items-center justify-between pt-1">
                   <div>
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
-                      Estimated Subtotal
+                      Order Total {deliveryFeeGhs > 0 ? `(+~GHS ${deliveryFeeGhs} delivery)` : '(Free Pickup)'}
                     </p>
                     <div className="flex items-center gap-2 mt-1">
                       {['GHS', 'USD', 'GBP'].map((cur) => (
@@ -240,7 +312,7 @@ export default function CartDrawer({
                     </div>
                   </div>
                   <p className="font-royal text-3xl font-semibold text-gold-gradient">
-                    {formatPrice(subtotalGhs, currency)}
+                    {formatPrice(grandTotalGhs, currency)}
                   </p>
                 </div>
 

@@ -20,9 +20,13 @@ import {
   ExternalLink,
   Search,
   Star,
+  ArrowUp,
+  ArrowDown,
+  Download,
+  Tag,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { BRAND } from '../data/catalog';
+import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
 import {
   DEFAULT_STORE,
   buildStoreWhatsAppUrl,
@@ -53,6 +57,7 @@ const EMPTY_PRODUCT = {
   flacon_url: '',
   boxed_url: '',
   in_stock: true,
+  stock_qty: '',
   display_order: 10,
 };
 
@@ -90,6 +95,7 @@ export default function AdminPortal() {
   const [orders, setOrders] = useState([]);
   const [reels, setReels] = useState([]);
   const [reviews, setReviews] = useState([]);
+  const [coupons, setCoupons] = useState([]);
   const [settings, setSettings] = useState(DEFAULT_STORE.settings);
   const [statusMsg, setStatusMsg] = useState('');
 
@@ -113,19 +119,26 @@ export default function AdminPortal() {
     gift_note: '',
   });
 
-  // Reels & reviews forms
+  // Reels, reviews & coupon forms
   const [reelForm, setReelForm] = useState({
     title: '',
     tag: 'TIKTOK UNBOXING',
     product_name: '',
     price_ghs: '',
     video_url: '',
+    poster_url: '',
   });
   const [reviewForm, setReviewForm] = useState({
     customer: '',
     product: '',
     tag: 'VERIFIED BUYER',
     quote: '',
+  });
+  const [couponForm, setCouponForm] = useState({
+    code: '',
+    discount_type: 'percent',
+    discount_value: '10',
+    min_order_ghs: '150',
   });
 
   useEffect(() => {
@@ -149,18 +162,29 @@ export default function AdminPortal() {
   const loadAdminData = async () => {
     if (!supabase) return;
     setLoading(true);
-    const [p, o, r, rv, s] = await Promise.all([
+    const [p, o, r, rv, cp, s] = await Promise.all([
       supabase.from('porshmens_products').select('*').order('display_order', { ascending: true }),
-      supabase.from('porshmens_orders').select('*').order('created_at', { ascending: false }).limit(100),
+      supabase.from('porshmens_orders').select('*').order('created_at', { ascending: false }).limit(200),
       supabase.from('porshmens_reels').select('*').order('display_order', { ascending: true }),
       supabase.from('porshmens_reviews').select('*').order('display_order', { ascending: true }),
+      supabase.from('porshmens_coupons').select('*').order('created_at', { ascending: false }),
       supabase.from('porshmens_settings').select('*').eq('id', 1).maybeSingle(),
     ]);
     if (!p.error) setProducts(p.data || []);
     if (!o.error) setOrders(o.data || []);
     if (!r.error) setReels(r.data || []);
     if (!rv.error) setReviews(rv.data || []);
-    if (!s.error && s.data) setSettings(s.data);
+    if (!cp.error) setCoupons(cp.data || []);
+    if (!s.error && s.data) {
+      setSettings({
+        ...DEFAULT_STORE.settings,
+        ...s.data,
+        wholesale_tiers:
+          Array.isArray(s.data.wholesale_tiers) && s.data.wholesale_tiers.length > 0
+            ? s.data.wholesale_tiers
+            : WHOLESALE_TIERS,
+      });
+    }
     setLoading(false);
   };
 
@@ -198,7 +222,7 @@ export default function AdminPortal() {
     return data.publicUrl;
   };
 
-  // --- PRODUCTS CRUD ---
+  // --- PRODUCTS CRUD & 1-TAP REORDER ---
   const openNewProduct = () => {
     setForm({ ...EMPTY_PRODUCT, display_order: products.length + 1 });
     setEditorOpen(true);
@@ -228,6 +252,7 @@ export default function AdminPortal() {
       flacon_url: prod.flacon_url || '',
       boxed_url: prod.boxed_url || '',
       in_stock: prod.in_stock !== false,
+      stock_qty: prod.stock_qty === null || prod.stock_qty === undefined ? '' : String(prod.stock_qty),
       display_order: prod.display_order || 10,
     });
     setEditorOpen(true);
@@ -244,6 +269,9 @@ export default function AdminPortal() {
         .split(',')
         .map((x) => x.trim())
         .filter(Boolean);
+
+    const parsedQty = form.stock_qty === '' ? null : Math.max(0, parseInt(form.stock_qty, 10));
+    const effectiveStock = parsedQty !== null ? parsedQty > 0 : Boolean(form.in_stock);
 
     const payload = {
       category: form.category,
@@ -264,7 +292,8 @@ export default function AdminPortal() {
             : form.mood === 'night-intense'
               ? 'Night Out & Intense'
               : 'Fresh & Everyday',
-      in_stock: Boolean(form.in_stock),
+      in_stock: effectiveStock,
+      stock_qty: parsedQty,
       badge: form.badge.trim(),
       tagline: form.tagline.trim(),
       aura_color: form.aura_color || '#D4AF37',
@@ -297,11 +326,37 @@ export default function AdminPortal() {
     }
   };
 
+  const moveProduct = async (prod, dir) => {
+    if (!supabase) return;
+    const sameCat = products.filter((p) => p.category === prod.category);
+    const idx = sameCat.findIndex((p) => p.id === prod.id);
+    const swapIdx = idx + dir;
+    if (swapIdx < 0 || swapIdx >= sameCat.length) return;
+    const other = sameCat[swapIdx];
+    const orderA = Number(prod.display_order ?? idx + 1);
+    const orderB = Number(other.display_order ?? swapIdx + 1);
+    const nextA = orderB === orderA ? orderA + dir : orderB;
+    const nextB = orderA;
+
+    await Promise.all([
+      supabase.from('porshmens_products').update({ display_order: nextA }).eq('id', prod.id),
+      supabase.from('porshmens_products').update({ display_order: nextB }).eq('id', other.id),
+    ]);
+    flash(`Moved "${prod.name}" ${dir < 0 ? 'up' : 'down'}`);
+    loadAdminData();
+  };
+
   const toggleStock = async (prod) => {
     if (!supabase) return;
     const next = !prod.in_stock;
-    setProducts((prev) => prev.map((p) => (p.id === prod.id ? { ...p, in_stock: next } : p)));
-    await supabase.from('porshmens_products').update({ in_stock: next }).eq('id', prod.id);
+    const nextQty = next && prod.stock_qty === 0 ? 5 : !next && prod.stock_qty > 0 ? 0 : prod.stock_qty;
+    setProducts((prev) =>
+      prev.map((p) => (p.id === prod.id ? { ...p, in_stock: next, stock_qty: nextQty } : p))
+    );
+    await supabase
+      .from('porshmens_products')
+      .update({ in_stock: next, stock_qty: nextQty })
+      .eq('id', prod.id);
     flash(`${prod.name} → ${next ? 'In Stock' : 'Sold Out'}`);
   };
 
@@ -321,7 +376,7 @@ export default function AdminPortal() {
     flash(`Removed "${prod.name}"`);
   };
 
-  // --- ORDERS CRUD ---
+  // --- ORDERS CRUD + EXCEL CSV EXPORT ---
   const updateOrderStatus = async (order, nextStatus) => {
     if (!supabase) return;
     setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status: nextStatus } : o)));
@@ -337,6 +392,54 @@ export default function AdminPortal() {
     await supabase.from('porshmens_orders').delete().eq('id', order.id);
     setOrders((prev) => prev.filter((o) => o.id !== order.id));
     flash(`Deleted ${order.order_code}`);
+  };
+
+  const exportOrdersCsv = () => {
+    const headers = [
+      'Order Ref',
+      'Date',
+      'Type',
+      'Status',
+      'Customer',
+      'Phone',
+      'Delivery Zone',
+      'Items',
+      'Gift Note',
+      'Promo Code',
+      'Discount GHS',
+      'Total GHS',
+    ];
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredOrders.map((o) => {
+      const itemsStr = Array.isArray(o.items)
+        ? o.items.map((it) => `${it.qty || 1}x ${it.name}`).join('; ')
+        : '';
+      return [
+        o.order_code,
+        new Date(o.created_at).toISOString(),
+        o.order_type,
+        o.status,
+        o.customer_name || 'Web Shopper',
+        o.customer_phone || '',
+        o.delivery_zone || '',
+        itemsStr,
+        o.gift_note || '',
+        o.coupon_code || '',
+        o.discount_ghs || 0,
+        o.total_ghs || 0,
+      ]
+        .map(esc)
+        .join(',');
+    });
+    const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `porshmens-orders-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    flash(`Exported ${filteredOrders.length} orders to CSV!`);
   };
 
   const handleCreateManualOrder = async (e) => {
@@ -372,7 +475,7 @@ export default function AdminPortal() {
     }
   };
 
-  // --- REELS & REVIEWS CRUD ---
+  // --- REELS (WITH POSTER + REORDER) & REVIEWS ---
   const handleSaveReel = async (e) => {
     e.preventDefault();
     if (!supabase || !reelForm.title.trim() || !reelForm.video_url) {
@@ -385,15 +488,32 @@ export default function AdminPortal() {
       product_name: reelForm.product_name.trim(),
       price_ghs: Number(reelForm.price_ghs || 0),
       video_url: reelForm.video_url,
+      poster_url: reelForm.poster_url || '',
       display_order: reels.length + 1,
       is_active: true,
     });
     if (error) flash(`Error: ${error.message}`);
     else {
-      setReelForm({ title: '', tag: 'TIKTOK UNBOXING', product_name: '', price_ghs: '', video_url: '' });
+      setReelForm({ title: '', tag: 'TIKTOK UNBOXING', product_name: '', price_ghs: '', video_url: '', poster_url: '' });
       flash('Reel published to storefront!');
       loadAdminData();
     }
+  };
+
+  const moveReel = async (reel, dir) => {
+    if (!supabase) return;
+    const idx = reels.findIndex((r) => r.id === reel.id);
+    const swapIdx = idx + dir;
+    if (swapIdx < 0 || swapIdx >= reels.length) return;
+    const other = reels[swapIdx];
+    const orderA = Number(reel.display_order ?? idx + 1);
+    const orderB = Number(other.display_order ?? swapIdx + 1);
+    await Promise.all([
+      supabase.from('porshmens_reels').update({ display_order: orderB === orderA ? orderA + dir : orderB }).eq('id', reel.id),
+      supabase.from('porshmens_reels').update({ display_order: orderA }).eq('id', other.id),
+    ]);
+    flash('Updated reel order');
+    loadAdminData();
   };
 
   const deleteReel = async (reel) => {
@@ -430,7 +550,50 @@ export default function AdminPortal() {
     flash('Review deleted');
   };
 
-  // --- STORE SETTINGS ---
+  // --- COUPONS CRUD ---
+  const handleAddCoupon = async (e) => {
+    e.preventDefault();
+    if (!supabase || !couponForm.code.trim()) return;
+    const code = couponForm.code.trim().toUpperCase().replace(/\s+/g, '');
+    const { error } = await supabase.from('porshmens_coupons').insert({
+      code,
+      discount_type: couponForm.discount_type,
+      discount_value: Number(couponForm.discount_value || 5),
+      min_order_ghs: Number(couponForm.min_order_ghs || 0),
+      is_active: true,
+    });
+    if (error) flash(`Coupon error: ${error.message}`);
+    else {
+      setCouponForm({ code: '', discount_type: 'percent', discount_value: '10', min_order_ghs: '150' });
+      flash(`Promo code ${code} is now LIVE!`);
+      loadAdminData();
+    }
+  };
+
+  const toggleCoupon = async (cp) => {
+    if (!supabase) return;
+    const next = !cp.is_active;
+    setCoupons((prev) => prev.map((c) => (c.id === cp.id ? { ...c, is_active: next } : c)));
+    await supabase.from('porshmens_coupons').update({ is_active: next }).eq('id', cp.id);
+    flash(`${cp.code} ${next ? 'activated' : 'paused'}`);
+  };
+
+  const deleteCoupon = async (cp) => {
+    if (!supabase) return;
+    await supabase.from('porshmens_coupons').delete().eq('id', cp.id);
+    setCoupons((prev) => prev.filter((c) => c.id !== cp.id));
+    flash(`Deleted ${cp.code}`);
+  };
+
+  // --- FULL STORE SETTINGS SAVE ---
+  const updateWholesaleTier = (idx, field, val) => {
+    const tiers = Array.isArray(settings.wholesale_tiers)
+      ? [...settings.wholesale_tiers]
+      : [...WHOLESALE_TIERS];
+    tiers[idx] = { ...tiers[idx], [field]: val };
+    setSettings({ ...settings, wholesale_tiers: tiers });
+  };
+
   const handleSaveSettings = async (e) => {
     e.preventDefault();
     if (!supabase) return;
@@ -443,14 +606,30 @@ export default function AdminPortal() {
       box_discount_pct: Number(settings.box_discount_pct ?? 5),
       store_hours: settings.store_hours || BRAND.hours,
       store_location: settings.store_location || BRAND.location,
+      hero_video_url: settings.hero_video_url || BRAND.assets.heroVideo,
+      hero_title: settings.hero_title || 'PORSHMENS PERFUME',
+      hero_subtitle: settings.hero_subtitle || '',
+      hero_description: settings.hero_description || '',
+      contact_email: settings.contact_email || BRAND.email,
+      admin_notify_email: settings.admin_notify_email || BRAND.email,
+      tiktok_handle: settings.tiktok_handle || BRAND.tiktok,
+      instagram_handle: settings.instagram_handle || BRAND.instagram,
+      linktree_url: settings.linktree_url || BRAND.linktree,
+      delivery_kumasi_ghs: Number(settings.delivery_kumasi_ghs ?? 30),
+      delivery_nationwide_ghs: Number(settings.delivery_nationwide_ghs ?? 50),
+      delivery_note: settings.delivery_note || '',
+      wholesale_tiers: settings.wholesale_tiers || WHOLESALE_TIERS,
       updated_at: new Date().toISOString(),
     });
     if (error) flash(`Error: ${error.message}`);
-    else flash('Live store banner & settings saved!');
+    else flash('All store settings, Hero, Wholesale & Socials saved live!');
   };
 
   // --- COMPUTED METRICS & FILTERS ---
-  const soldOutProducts = useMemo(() => products.filter((p) => !p.in_stock), [products]);
+  const soldOutProducts = useMemo(
+    () => products.filter((p) => !p.in_stock || (p.stock_qty !== null && p.stock_qty === 0)),
+    [products]
+  );
   const newOrdersCount = useMemo(() => orders.filter((o) => o.status === 'new').length, [orders]);
   const paidRevenueGhs = useMemo(
     () =>
@@ -467,7 +646,7 @@ export default function AdminPortal() {
   const filteredProducts = useMemo(() => {
     const q = stockSearch.trim().toLowerCase();
     return products.filter((p) => {
-      if (stockFilter === 'soldout' && p.in_stock) return false;
+      if (stockFilter === 'soldout' && p.in_stock && p.stock_qty !== 0) return false;
       if (stockFilter !== 'all' && stockFilter !== 'soldout' && p.category !== stockFilter) return false;
       if (!q) return true;
       return `${p.name} ${p.house} ${p.category}`.toLowerCase().includes(q);
@@ -510,7 +689,7 @@ export default function AdminPortal() {
               <p className="font-royal text-sm tracking-[0.16em] text-gold-gradient font-semibold">
                 PORSHMENS STUDIO
               </p>
-              <p className="text-[10px] text-white/55">Live Store &amp; Orders Board</p>
+              <p className="text-[10px] text-white/55">Full Boutique Command Board</p>
             </div>
           </div>
         </div>
@@ -561,10 +740,6 @@ export default function AdminPortal() {
               Supabase Env Missing
             </div>
             <h1 className="font-royal text-2xl text-white">Connect Your Supabase Keys</h1>
-            <p className="text-sm text-white/70">
-              Add <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in{' '}
-              <code>.env.local</code> or Vercel Project Settings.
-            </p>
           </div>
         ) : !session ? (
           <form
@@ -575,7 +750,7 @@ export default function AdminPortal() {
               <img src={BRAND.assets.crestGoldSvg} alt="" className="w-16 h-16 mx-auto" />
               <h1 className="font-royal text-2xl text-gold-gradient">Porshmens Studio</h1>
               <p className="text-xs text-white/60">
-                Sign in to manage inventory, orders, birthday boxes, TikTok reels &amp; promo banners
+                Sign in to manage inventory, orders, promo codes, hero video, TikTok reels &amp; wholesale
               </p>
             </div>
             {authError && (
@@ -611,7 +786,7 @@ export default function AdminPortal() {
           </form>
         ) : (
           <div className="space-y-6">
-            {/* Desktop Horizontal 5-Tab Bar (md+) */}
+            {/* Desktop 5-Tab Bar */}
             <div className="hidden md:grid grid-cols-5 gap-2 rounded-full bg-white/[0.04] border border-white/10 p-1.5">
               {NAV_TABS.map((t) => {
                 const Icon = t.icon;
@@ -642,7 +817,6 @@ export default function AdminPortal() {
             {/* ==================== TAB 1: OVERVIEW ==================== */}
             {tab === 'overview' && (
               <div className="space-y-6">
-                {/* 2×2 Live KPI Cards */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
                   <div className="rounded-2xl sm:rounded-3xl bg-[#0D0D10] border border-white/10 p-4 sm:p-5">
                     <p className="text-[10.5px] uppercase tracking-wider text-white/55">Live Catalog</p>
@@ -666,11 +840,10 @@ export default function AdminPortal() {
                   <div className="rounded-2xl sm:rounded-3xl bg-[#0D0D10] border border-[#9E1B32]/40 p-4 sm:p-5">
                     <p className="text-[10.5px] uppercase tracking-wider text-red-300">Sold Out Alerts</p>
                     <p className="font-royal text-3xl text-white mt-1">{soldOutProducts.length}</p>
-                    <p className="text-[11px] text-white/60 mt-1">Need restocking</p>
+                    <p className="text-[11px] text-white/60 mt-1">{coupons.filter((c) => c.is_active).length} active coupons</p>
                   </div>
                 </div>
 
-                {/* Quick Action 2×2 Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
                   <button
                     onClick={() => {
@@ -704,11 +877,10 @@ export default function AdminPortal() {
                     className="rounded-2xl bg-[#0D0D10] border border-white/12 hover:border-[#D4AF37] p-4 text-left font-semibold text-xs flex flex-col gap-2 cursor-pointer"
                   >
                     <Sparkles className="w-5 h-5 text-[#D4AF37]" />
-                    Edit Promo Banner
+                    Hero, Promos &amp; Bulk
                   </button>
                 </div>
 
-                {/* Out-Of-Stock Quick Restock Panel */}
                 {soldOutProducts.length > 0 && (
                   <div className="rounded-3xl border border-[#9E1B32]/40 bg-[#140A0D] p-5 space-y-3">
                     <div className="flex items-center justify-between">
@@ -742,7 +914,7 @@ export default function AdminPortal() {
               </div>
             )}
 
-            {/* ==================== TAB 2: ORDERS & LEADS ==================== */}
+            {/* ==================== TAB 2: ORDERS & CSV EXPORT ==================== */}
             {tab === 'orders' && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -770,13 +942,23 @@ export default function AdminPortal() {
                     ))}
                   </div>
 
-                  <button
-                    onClick={() => setManualOrderOpen((v) => !v)}
-                    className="rounded-full bg-gold-gradient text-[#050505] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    Log Sale
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={exportOrdersCsv}
+                      disabled={filteredOrders.length === 0}
+                      className="rounded-full border border-white/20 hover:border-[#D4AF37] disabled:opacity-40 px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#D4AF37]" />
+                      Export CSV
+                    </button>
+                    <button
+                      onClick={() => setManualOrderOpen((v) => !v)}
+                      className="rounded-full bg-gold-gradient text-[#050505] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Log Sale
+                    </button>
+                  </div>
                 </div>
 
                 {manualOrderOpen && (
@@ -860,6 +1042,11 @@ export default function AdminPortal() {
                                 <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${typeMeta.cls}`}>
                                   {typeMeta.label}
                                 </span>
+                                {order.coupon_code && (
+                                  <span className="rounded-full bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 text-[10px] font-semibold">
+                                    {order.coupon_code} (-GHS {order.discount_ghs || 0})
+                                  </span>
+                                )}
                                 <span className="text-[11px] text-white/45">
                                   {new Date(order.created_at).toLocaleString()}
                                 </span>
@@ -889,7 +1076,6 @@ export default function AdminPortal() {
                             </div>
                           </div>
 
-                          {/* Items list */}
                           {Array.isArray(order.items) && order.items.length > 0 && (
                             <div className="rounded-2xl bg-black/45 border border-white/8 p-3 space-y-1 text-xs text-white/80">
                               {order.items.map((it, idx) => (
@@ -909,14 +1095,12 @@ export default function AdminPortal() {
                             </div>
                           )}
 
-                          {/* Birthday Card Message Highlight */}
                           {order.gift_note && (
                             <div className="rounded-xl bg-[#D4AF37]/12 border border-[#D4AF37]/35 px-3.5 py-2 text-xs text-[#F6E2A5]">
                               <strong>Gift Card Note:</strong> “{order.gift_note}”
                             </div>
                           )}
 
-                          {/* 1-Tap Status Pipeline + Customer WhatsApp Reply */}
                           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
                             <div className="flex flex-wrap gap-1.5">
                               {ORDER_STATUSES.map((st) => (
@@ -957,7 +1141,7 @@ export default function AdminPortal() {
               </div>
             )}
 
-            {/* ==================== TAB 3: STOCK & CATALOG ==================== */}
+            {/* ==================== TAB 3: STOCK & 1-TAP REORDER ==================== */}
             {tab === 'stock' && (
               <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -979,7 +1163,6 @@ export default function AdminPortal() {
                   </button>
                 </div>
 
-                {/* Category Filter Pills */}
                 <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
                   {[
                     { id: 'all', label: `All (${products.length})` },
@@ -1003,29 +1186,48 @@ export default function AdminPortal() {
                   ))}
                 </div>
 
-                {/* Product List */}
                 <div className="space-y-2.5">
                   {filteredProducts.map((prod) => (
                     <div
                       key={prod.id}
-                      className="rounded-2xl border border-white/10 bg-[#0D0D10] p-3 sm:p-4 flex items-center gap-3"
+                      className="rounded-2xl border border-white/10 bg-[#0D0D10] p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3"
                     >
+                      {/* 1-Tap Up/Down Order Arrows */}
+                      <div className="flex flex-col gap-0.5 flex-shrink-0">
+                        <button
+                          onClick={() => moveProduct(prod, -1)}
+                          aria-label="Move up"
+                          className="w-6 h-6 rounded-md bg-white/[0.04] hover:bg-[#D4AF37]/20 text-white/60 hover:text-[#F6E2A5] flex items-center justify-center cursor-pointer"
+                        >
+                          <ArrowUp className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={() => moveProduct(prod, 1)}
+                          aria-label="Move down"
+                          className="w-6 h-6 rounded-md bg-white/[0.04] hover:bg-[#D4AF37]/20 text-white/60 hover:text-[#F6E2A5] flex items-center justify-center cursor-pointer"
+                        >
+                          <ArrowDown className="w-3 h-3" />
+                        </button>
+                      </div>
+
                       <img
                         src={prod.flacon_url}
                         alt={prod.name}
-                        className="w-12 h-14 object-contain rounded-xl bg-white/[0.04] p-1 flex-shrink-0"
+                        className="w-11 h-13 object-contain rounded-xl bg-white/[0.04] p-1 flex-shrink-0"
                       />
                       <div className="flex-1 min-w-0">
                         <p className="font-editorial text-base sm:text-lg leading-tight truncate">
                           {prod.name}
                         </p>
                         <p className="text-[11px] text-white/55 truncate">
-                          {prod.house} · {prod.category} · {prod.gender_filter}
-                          {prod.badge ? ` · ${prod.badge}` : ''}
+                          {prod.house} · {prod.category}
+                          {prod.stock_qty !== null && prod.stock_qty !== undefined
+                            ? ` · Qty: ${prod.stock_qty}`
+                            : ''}
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
                         <input
                           type="number"
                           defaultValue={prod.price_ghs}
@@ -1036,12 +1238,18 @@ export default function AdminPortal() {
                         <button
                           onClick={() => toggleStock(prod)}
                           className={`rounded-full px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-[11px] font-semibold cursor-pointer ${
-                            prod.in_stock
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                            prod.in_stock && prod.stock_qty !== 0
+                              ? prod.stock_qty !== null && prod.stock_qty <= 3
+                                ? 'bg-amber-500/20 text-amber-200 border border-amber-400/45'
+                                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                               : 'bg-[#9E1B32]/40 text-red-200 border border-red-400/40'
                           }`}
                         >
-                          {prod.in_stock ? 'In Stock' : 'Sold Out'}
+                          {!prod.in_stock || prod.stock_qty === 0
+                            ? 'Sold Out'
+                            : prod.stock_qty !== null && prod.stock_qty <= 3
+                              ? `Left: ${prod.stock_qty}`
+                              : 'In Stock'}
                         </button>
                         <button
                           onClick={() => openEditProduct(prod)}
@@ -1064,7 +1272,7 @@ export default function AdminPortal() {
               </div>
             )}
 
-            {/* ==================== TAB 4: REELS & REVIEWS ==================== */}
+            {/* ==================== TAB 4: REELS (REORDER + POSTER) & REVIEWS ==================== */}
             {tab === 'reels' && (
               <div className="space-y-6">
                 <form
@@ -1100,23 +1308,44 @@ export default function AdminPortal() {
                       className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
                     />
                   </div>
-                  <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/50 p-4 text-xs font-semibold text-[#F6E2A5] cursor-pointer">
-                    <Upload className="w-4 h-4" />
-                    {uploading === 'reel'
-                      ? 'Uploading video...'
-                      : reelForm.video_url
-                        ? '✓ Video Ready (Tap to replace)'
-                        : 'Upload 9:16 MP4 Video From Phone'}
-                    <input
-                      type="file"
-                      accept="video/mp4,video/webm"
-                      className="hidden"
-                      onChange={async (e) => {
-                        const url = await uploadMedia(e.target.files?.[0], 'reels', 'reel');
-                        if (url) setReelForm((f) => ({ ...f, video_url: url }));
-                      }}
-                    />
-                  </label>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/50 p-4 text-xs font-semibold text-[#F6E2A5] cursor-pointer">
+                      <Upload className="w-4 h-4" />
+                      {uploading === 'reel'
+                        ? 'Uploading video...'
+                        : reelForm.video_url
+                          ? '✓ Video Ready (Tap to replace)'
+                          : 'Upload 9:16 MP4 Video'}
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const url = await uploadMedia(e.target.files?.[0], 'reels', 'reel');
+                          if (url) setReelForm((f) => ({ ...f, video_url: url }));
+                        }}
+                      />
+                    </label>
+                    <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-white/25 p-4 text-xs font-semibold text-white/75 cursor-pointer">
+                      <Upload className="w-4 h-4" />
+                      {uploading === 'reelPoster'
+                        ? 'Uploading poster...'
+                        : reelForm.poster_url
+                          ? '✓ Poster Uploaded'
+                          : 'Cover Thumbnail (Optional)'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const url = await uploadMedia(e.target.files?.[0], 'reels', 'reelPoster');
+                          if (url) setReelForm((f) => ({ ...f, poster_url: url }));
+                        }}
+                      />
+                    </label>
+                  </div>
+
                   <button
                     type="submit"
                     className="w-full rounded-full bg-gold-gradient text-[#050505] py-3 text-xs font-bold cursor-pointer"
@@ -1135,11 +1364,25 @@ export default function AdminPortal() {
                         playsInline
                         className="w-full aspect-[9/16] rounded-xl object-cover bg-black"
                       />
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="text-xs font-semibold truncate">{r.title}</p>
+                      <p className="text-xs font-semibold truncate">{r.title}</p>
+                      <div className="flex items-center justify-between pt-1">
+                        <div className="flex gap-1">
+                          <button
+                            onClick={() => moveReel(r, -1)}
+                            className="w-6 h-6 rounded bg-white/[0.06] hover:bg-[#D4AF37]/20 flex items-center justify-center cursor-pointer"
+                          >
+                            <ArrowUp className="w-3 h-3" />
+                          </button>
+                          <button
+                            onClick={() => moveReel(r, 1)}
+                            className="w-6 h-6 rounded bg-white/[0.06] hover:bg-[#D4AF37]/20 flex items-center justify-center cursor-pointer"
+                          >
+                            <ArrowDown className="w-3 h-3" />
+                          </button>
+                        </div>
                         <button
                           onClick={() => deleteReel(r)}
-                          className="text-white/40 hover:text-red-400 cursor-pointer flex-shrink-0"
+                          className="text-white/40 hover:text-red-400 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1211,113 +1454,327 @@ export default function AdminPortal() {
               </div>
             )}
 
-            {/* ==================== TAB 5: STORE & PROMO SETTINGS ==================== */}
+            {/* ==================== TAB 5: FULL STORE, COUPONS, HERO & WHOLESALE ==================== */}
             {tab === 'store' && (
-              <form
-                onSubmit={handleSaveSettings}
-                className="rounded-3xl border border-[#D4AF37]/30 bg-[#0D0D10] p-5 sm:p-7 space-y-5"
-              >
-                <h2 className="font-royal text-xl text-[#F6E2A5]">Live Store Banner &amp; Boutique Settings</h2>
+              <div className="space-y-6">
+                {/* 1) PROMO / COUPON CODES MANAGER */}
+                <div className="rounded-3xl border border-[#D4AF37]/30 bg-[#0D0D10] p-5 sm:p-7 space-y-4">
+                  <h2 className="font-royal text-xl text-[#F6E2A5] flex items-center gap-2">
+                    <Tag className="w-5 h-5 text-[#D4AF37]" />
+                    Promo &amp; TikTok Discount Codes
+                  </h2>
+                  <form onSubmit={handleAddCoupon} className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                    <input
+                      required
+                      value={couponForm.code}
+                      onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
+                      placeholder="CODE (e.g. BIRTHDAY10)"
+                      className="col-span-2 sm:col-span-2 rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-xs uppercase"
+                    />
+                    <select
+                      value={couponForm.discount_type}
+                      onChange={(e) => setCouponForm({ ...couponForm, discount_type: e.target.value })}
+                      className="rounded-xl bg-[#16161A] border border-white/15 px-3 py-2.5 text-xs"
+                    >
+                      <option value="percent">% Off</option>
+                      <option value="fixed">GHS Off</option>
+                    </select>
+                    <input
+                      required
+                      type="number"
+                      value={couponForm.discount_value}
+                      onChange={(e) => setCouponForm({ ...couponForm, discount_value: e.target.value })}
+                      placeholder="Amount"
+                      className="rounded-xl bg-white/[0.05] border border-white/15 px-3 py-2.5 text-xs"
+                    />
+                    <button
+                      type="submit"
+                      className="col-span-2 sm:col-span-1 rounded-full bg-gold-gradient text-[#050505] py-2.5 text-xs font-bold cursor-pointer"
+                    >
+                      + Create
+                    </button>
+                  </form>
 
-                <div className="space-y-2">
-                  <label className="text-xs text-white/65 block">
-                    Top Promo Announcement Bar (leave blank to hide)
-                  </label>
-                  <input
-                    type="text"
-                    value={settings.announcement_text || ''}
-                    onChange={(e) => setSettings({ ...settings, announcement_text: e.target.value })}
-                    placeholder="e.g. Same-Day Kumasi Delivery · Free Birthday Gift Card!"
-                    className="w-full rounded-2xl bg-white/[0.05] border border-white/15 px-4 py-3 text-sm focus:border-[#D4AF37] focus:outline-none"
-                  />
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {BANNER_PRESETS.map((preset, i) => (
-                      <button
-                        type="button"
-                        key={i}
-                        onClick={() => setSettings({ ...settings, announcement_text: preset })}
-                        className="rounded-full border border-white/15 hover:border-[#D4AF37] px-3 py-1 text-[10.5px] text-white/70 cursor-pointer"
+                  <div className="space-y-2">
+                    {coupons.map((cp) => (
+                      <div
+                        key={cp.id}
+                        className="rounded-2xl bg-black/45 border border-white/10 px-4 py-3 flex items-center justify-between gap-3"
                       >
-                        {preset ? `Preset ${i + 1}` : 'Hide Banner'}
-                      </button>
+                        <div>
+                          <span className="font-royal text-sm font-semibold text-[#F6E2A5]">{cp.code}</span>
+                          <span className="text-xs text-white/65 ml-2.5">
+                            {cp.discount_type === 'fixed' ? `GHS ${cp.discount_value} Off` : `${cp.discount_value}% Off`}
+                            {cp.min_order_ghs > 0 ? ` · Min GHS ${cp.min_order_ghs}` : ''} · Used {cp.usage_count || 0}×
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => toggleCoupon(cp)}
+                            className={`rounded-full px-3 py-1 text-[10.5px] font-semibold cursor-pointer ${
+                              cp.is_active
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                                : 'bg-white/10 text-white/50 border border-white/15'
+                            }`}
+                          >
+                            {cp.is_active ? 'Active' : 'Paused'}
+                          </button>
+                          <button onClick={() => deleteCoupon(cp)} className="text-white/40 hover:text-red-400 cursor-pointer">
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="text-xs text-white/60 block mb-1">WhatsApp Business Number</label>
-                    <input
-                      type="text"
-                      value={settings.whatsapp_number || ''}
-                      onChange={(e) => setSettings({ ...settings, whatsapp_number: e.target.value })}
-                      className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-white/60 block mb-1">Surprise Box Auto Discount (%)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      max="30"
-                      value={settings.box_discount_pct ?? 5}
-                      onChange={(e) => setSettings({ ...settings, box_discount_pct: e.target.value })}
-                      className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-white/60 block mb-1">Store Location</label>
-                    <input
-                      type="text"
-                      value={settings.store_location || ''}
-                      onChange={(e) => setSettings({ ...settings, store_location: e.target.value })}
-                      className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-white/60 block mb-1">Opening Hours</label>
-                    <input
-                      type="text"
-                      value={settings.store_hours || ''}
-                      onChange={(e) => setSettings({ ...settings, store_hours: e.target.value })}
-                      className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-white/60 block mb-1">USD Rate (1 USD in GHS)</label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={settings.usd_rate || 15.2}
-                      onChange={(e) => setSettings({ ...settings, usd_rate: e.target.value })}
-                      className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-xs text-white/60 block mb-1">GBP Rate (1 GBP in GHS)</label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={settings.gbp_rate || 19.4}
-                      onChange={(e) => setSettings({ ...settings, gbp_rate: e.target.value })}
-                      className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  className="rounded-full bg-gold-gradient text-[#050505] px-7 py-3 text-xs font-bold cursor-pointer shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
+                {/* 2) FULL STORE, HERO FILM, WHOLESALE & SOCIALS SETTINGS FORM */}
+                <form
+                  onSubmit={handleSaveSettings}
+                  className="rounded-3xl border border-[#D4AF37]/30 bg-[#0D0D10] p-5 sm:p-7 space-y-6"
                 >
-                  Save &amp; Update Live Storefront
-                </button>
-              </form>
+                  {/* Hero Film & Headline */}
+                  <div className="space-y-3 border-b border-white/10 pb-6">
+                    <h2 className="font-royal text-xl text-[#F6E2A5]">Hero Cinema Film &amp; Headlines</h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">Hero Title</label>
+                        <input
+                          value={settings.hero_title || ''}
+                          onChange={(e) => setSettings({ ...settings, hero_title: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">Hero Subtitle</label>
+                        <input
+                          value={settings.hero_subtitle || ''}
+                          onChange={(e) => setSettings({ ...settings, hero_subtitle: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                    </div>
+                    <input
+                      value={settings.hero_description || ''}
+                      onChange={(e) => setSettings({ ...settings, hero_description: e.target.value })}
+                      placeholder="Hero description..."
+                      className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                    />
+                    <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/45 p-3.5 text-xs font-semibold text-[#F6E2A5] cursor-pointer">
+                      <Upload className="w-4 h-4" />
+                      {uploading === 'heroVideo'
+                        ? 'Uploading new Hero film...'
+                        : 'Upload New Seasonal Hero Video (.mp4)'}
+                      <input
+                        type="file"
+                        accept="video/mp4,video/webm"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const url = await uploadMedia(e.target.files?.[0], 'hero', 'heroVideo');
+                          if (url) setSettings((s) => ({ ...s, hero_video_url: url }));
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  {/* Promo Banner */}
+                  <div className="space-y-2 border-b border-white/10 pb-6">
+                    <h2 className="font-royal text-xl text-[#F6E2A5]">Top Promo Banner &amp; Delivery</h2>
+                    <input
+                      type="text"
+                      value={settings.announcement_text || ''}
+                      onChange={(e) => setSettings({ ...settings, announcement_text: e.target.value })}
+                      placeholder="Announcement bar text (blank to hide)..."
+                      className="w-full rounded-2xl bg-white/[0.05] border border-white/15 px-4 py-3 text-sm"
+                    />
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {BANNER_PRESETS.map((preset, i) => (
+                        <button
+                          type="button"
+                          key={i}
+                          onClick={() => setSettings({ ...settings, announcement_text: preset })}
+                          className="rounded-full border border-white/15 hover:border-[#D4AF37] px-3 py-1 text-[10.5px] text-white/70 cursor-pointer"
+                        >
+                          {preset ? `Preset ${i + 1}` : 'Hide Banner'}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">Kumasi Delivery (GHS)</label>
+                        <input
+                          type="number"
+                          value={settings.delivery_kumasi_ghs ?? 30}
+                          onChange={(e) => setSettings({ ...settings, delivery_kumasi_ghs: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">Nationwide Delivery (GHS)</label>
+                        <input
+                          type="number"
+                          value={settings.delivery_nationwide_ghs ?? 50}
+                          onChange={(e) => setSettings({ ...settings, delivery_nationwide_ghs: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">Surprise Box Discount (%)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="30"
+                          value={settings.box_discount_pct ?? 5}
+                          onChange={(e) => setSettings({ ...settings, box_discount_pct: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Contact, Order Alert Email, Socials & Exchange Rates */}
+                  <div className="space-y-3 border-b border-white/10 pb-6">
+                    <h2 className="font-royal text-xl text-[#F6E2A5]">Contact, Order Alerts, Socials &amp; Rates</h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">WhatsApp Business Number</label>
+                        <input
+                          value={settings.whatsapp_number || ''}
+                          onChange={(e) => setSettings({ ...settings, whatsapp_number: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">Order Alert Email (Resend)</label>
+                        <input
+                          type="email"
+                          value={settings.admin_notify_email || ''}
+                          onChange={(e) => setSettings({ ...settings, admin_notify_email: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">Public Contact Email</label>
+                        <input
+                          type="email"
+                          value={settings.contact_email || ''}
+                          onChange={(e) => setSettings({ ...settings, contact_email: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">TikTok / Linktree URL</label>
+                        <input
+                          value={settings.linktree_url || ''}
+                          onChange={(e) => setSettings({ ...settings, linktree_url: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">TikTok Handle</label>
+                        <input
+                          value={settings.tiktok_handle || ''}
+                          onChange={(e) => setSettings({ ...settings, tiktok_handle: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">Instagram Handle</label>
+                        <input
+                          value={settings.instagram_handle || ''}
+                          onChange={(e) => setSettings({ ...settings, instagram_handle: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">Store Location</label>
+                        <input
+                          value={settings.store_location || ''}
+                          onChange={(e) => setSettings({ ...settings, store_location: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">Opening Hours</label>
+                        <input
+                          value={settings.store_hours || ''}
+                          onChange={(e) => setSettings({ ...settings, store_hours: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">Live USD Rate (1 USD in GHS)</label>
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={settings.usd_rate || 15.2}
+                          onChange={(e) => setSettings({ ...settings, usd_rate: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs text-white/60 block mb-1">Live GBP Rate (1 GBP in GHS)</label>
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={settings.gbp_rate || 19.4}
+                          onChange={(e) => setSettings({ ...settings, gbp_rate: e.target.value })}
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Wholesale Tiers Live Editor */}
+                  <div className="space-y-3">
+                    <h2 className="font-royal text-xl text-[#F6E2A5]">Wholesale &amp; Reseller Tiers</h2>
+                    {(settings.wholesale_tiers || WHOLESALE_TIERS).map((tier, idx) => (
+                      <div key={tier.id || idx} className="rounded-2xl bg-black/45 border border-white/10 p-4 space-y-2.5">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          <input
+                            value={tier.title || ''}
+                            onChange={(e) => updateWholesaleTier(idx, 'title', e.target.value)}
+                            placeholder="Tier Title"
+                            className="rounded-xl bg-white/[0.05] border border-white/15 px-3 py-2 text-xs font-semibold"
+                          />
+                          <input
+                            value={tier.qty || ''}
+                            onChange={(e) => updateWholesaleTier(idx, 'qty', e.target.value)}
+                            placeholder="Bottle Range"
+                            className="rounded-xl bg-white/[0.05] border border-white/15 px-3 py-2 text-xs"
+                          />
+                          <input
+                            value={tier.discount || ''}
+                            onChange={(e) => updateWholesaleTier(idx, 'discount', e.target.value)}
+                            placeholder="Tier Badge"
+                            className="rounded-xl bg-white/[0.05] border border-white/15 px-3 py-2 text-xs"
+                          />
+                        </div>
+                        <input
+                          value={tier.perks || ''}
+                          onChange={(e) => updateWholesaleTier(idx, 'perks', e.target.value)}
+                          placeholder="Wholesale benefits..."
+                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3 py-2 text-xs text-white/80"
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full sm:w-auto rounded-full bg-gold-gradient text-[#050505] px-8 py-3.5 text-xs font-bold cursor-pointer shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
+                  >
+                    Save All Live Store Settings
+                  </button>
+                </form>
+              </div>
             )}
           </div>
         )}
       </main>
 
-      {/* FULL PRODUCT EDITOR MODAL (Add / Edit Product + Dual Phone Upload) */}
+      {/* FULL PRODUCT EDITOR MODAL (WITH LOW-STOCK QTY COUNTER) */}
       {editorOpen && (
         <div
           onClick={() => setEditorOpen(false)}
@@ -1384,9 +1841,10 @@ export default function AdminPortal() {
               />
               <input
                 type="number"
-                value={form.compare_at_ghs}
-                onChange={(e) => setForm({ ...form, compare_at_ghs: e.target.value })}
-                placeholder="Old Price GHS (optional)"
+                min="0"
+                value={form.stock_qty}
+                onChange={(e) => setForm({ ...form, stock_qty: e.target.value })}
+                placeholder="Bottles Left (blank = unlimited)"
                 className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
               />
               <select
@@ -1435,7 +1893,6 @@ export default function AdminPortal() {
               />
             </div>
 
-            {/* Dual Photo Uploads */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/50 p-4 text-xs font-semibold text-[#F6E2A5] cursor-pointer text-center">
                 {form.flacon_url ? (
@@ -1507,7 +1964,7 @@ export default function AdminPortal() {
         </div>
       )}
 
-      {/* NATIVE MOBILE BOTTOM NAVIGATION BAR (< md) */}
+      {/* NATIVE MOBILE BOTTOM TAB BAR (< md) */}
       {session && (
         <nav className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-[#050505]/96 backdrop-blur-xl border-t border-[#D4AF37]/25 px-2 py-2 grid grid-cols-5 gap-1">
           {NAV_TABS.map((t) => {

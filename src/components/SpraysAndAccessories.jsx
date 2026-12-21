@@ -28,9 +28,14 @@ export default function SpraysAndAccessories({
   settings,
   onAddToBag,
 }) {
+  const tiers =
+    Array.isArray(settings?.wholesale_tiers) && settings.wholesale_tiers.length > 0
+      ? settings.wholesale_tiers
+      : WHOLESALE_TIERS;
   const matelot = sprays[0] || SPRAYS_AND_DUOS[0];
   const [showMatelotBox, setShowMatelotBox] = useState(false);
-  const [selectedTier, setSelectedTier] = useState(WHOLESALE_TIERS[1]);
+  const [selectedTierIdx, setSelectedTierIdx] = useState(1);
+  const selectedTier = tiers[selectedTierIdx] || tiers[0];
   const [selectedBrandFocus, setSelectedBrandFocus] = useState(WHOLESALE_BRANDS[0]);
   const itemRefs = useRef({});
 
@@ -303,14 +308,14 @@ export default function SpraysAndAccessories({
             <div className="lg:col-span-7 space-y-3">
               {/* 3-Column Compact Tier Cards on Mobile, Stacked Detailed Rows on Desktop */}
               <div className="grid grid-cols-3 lg:grid-cols-1 gap-2 lg:gap-3">
-                {WHOLESALE_TIERS.map((tier) => {
-                  const active = selectedTier.id === tier.id;
+                {tiers.map((tier, idx) => {
+                  const active = selectedTierIdx === idx;
                   return (
                     <button
-                      key={tier.id}
+                      key={tier.id || idx}
                       onClick={() => {
                         fragranceSound.playCrystalClink();
-                        setSelectedTier(tier);
+                        setSelectedTierIdx(idx);
                       }}
                       className={`text-left p-3 lg:p-5 rounded-2xl border transition-all cursor-pointer ${
                         active

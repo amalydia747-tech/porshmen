@@ -5,7 +5,9 @@ import {
   GIFTSETS,
   ACCESSORIES,
   CLIENT_REVIEWS,
+  WHOLESALE_TIERS,
   BRAND,
+  setLiveCurrencyRates,
 } from '../data/catalog';
 
 export const DEFAULT_REELS = [
@@ -55,11 +57,34 @@ export const DEFAULT_SETTINGS = {
   box_discount_pct: 5,
   store_hours: BRAND.hours,
   store_location: BRAND.location,
+  hero_video_url: BRAND.assets.heroVideo,
+  hero_title: 'PORSHMENS PERFUME',
+  hero_subtitle: 'Beautiful Scents & Heartfelt Gifts for Every Moment',
+  hero_description:
+    'Retail & wholesale home of original Lattafa, Afnan & Armaf perfumes, curated birthday surprise boxes, body sprays, and 18k gold-tone jewelry.',
+  contact_email: BRAND.email,
+  admin_notify_email: BRAND.email,
+  tiktok_handle: BRAND.tiktok,
+  instagram_handle: BRAND.instagram,
+  linktree_url: BRAND.linktree,
+  delivery_kumasi_ghs: 30,
+  delivery_nationwide_ghs: 50,
+  delivery_note:
+    'Same-day rider dispatch across Kumasi. Next-day bubble-wrapped parcel delivery nationwide across Ghana.',
+  wholesale_tiers: WHOLESALE_TIERS,
 };
 
 export const DEFAULT_STORE = {
   perfumes: PERFUMES.map((p, i) => ({
     ...p,
+    stockQty:
+      p.id === 'supremacy-collectors-edition'
+        ? 3
+        : p.id === 'khamrah-lattafa'
+          ? 2
+          : p.inStock
+            ? null
+            : 0,
     badge:
       p.id === 'supremacy-collectors-edition'
         ? 'Trending'
@@ -97,16 +122,56 @@ export function buildStoreWhatsAppUrl(message, whatsappNumber) {
 }
 
 /**
+ * Validate a live promo/coupon code from Supabase
+ */
+export async function validateCouponCode(rawCode, subtotalGhs) {
+  const code = String(rawCode || '').trim().toUpperCase();
+  if (!code) return { valid: false, message: 'Enter a promo code first.' };
+  if (!isSupabaseConfigured || !supabase) {
+    if (code === 'PORSHMENS5') {
+      const discount = Math.round(subtotalGhs * 0.05);
+      return { valid: true, code, discountGhs: discount, label: '5% Off' };
+    }
+    return { valid: false, message: 'Invalid promo code.' };
+  }
+
+  const { data, error } = await supabase
+    .from('porshmens_coupons')
+    .select('*')
+    .ilike('code', code)
+    .eq('is_active', true)
+    .maybeSingle();
+
+  if (error || !data) return { valid: false, message: 'Code not found or expired.' };
+
+  const minOrder = Number(data.min_order_ghs || 0);
+  if (subtotalGhs < minOrder) {
+    return { valid: false, message: `Minimum order of GHS ${minOrder} required.` };
+  }
+
+  const val = Number(data.discount_value || 0);
+  const discountGhs =
+    data.discount_type === 'fixed'
+      ? Math.min(subtotalGhs, Math.round(val))
+      : Math.round(subtotalGhs * (val / 100));
+
+  const label = data.discount_type === 'fixed' ? `GHS ${val} Off` : `${val}% Off`;
+  return { valid: true, code: data.code.toUpperCase(), discountGhs, label };
+}
+
+/**
  * Logs any customer order, custom surprise box, wholesale inquiry, or restock reservation
- * into public.porshmens_orders so it appears immediately inside /admin -> Orders.
+ * into public.porshmens_orders, increments coupon usage if used, and fires the non-blocking
+ * Resend email alert Edge Function!
  */
 export async function logOrderToSupabase(payload) {
-  const orderCode = payload.orderCode || generateOrderCode(payload.orderType === 'wholesale' ? 'WH' : 'PP');
+  const orderCode =
+    payload.orderCode || generateOrderCode(payload.orderType === 'wholesale' ? 'WH' : 'PP');
   if (!isSupabaseConfigured || !supabase) {
     return { ok: false, orderCode };
   }
   try {
-    const { error } = await supabase.from('porshmens_orders').insert({
+    const row = {
       order_code: orderCode,
       order_type: payload.orderType || 'retail',
       status: 'new',
@@ -115,11 +180,25 @@ export async function logOrderToSupabase(payload) {
       delivery_zone: payload.deliveryZone || 'Kumasi (Same-Day)',
       delivery_note: payload.deliveryNote || '',
       gift_note: payload.giftNote || '',
+      coupon_code: payload.couponCode || '',
+      discount_ghs: Number(payload.discountGhs || 0),
       items: payload.items || [],
       total_ghs: Number(payload.totalGhs || 0),
       currency: payload.currency || 'GHS',
-    });
+    };
+
+    const { error } = await supabase.from('porshmens_orders').insert(row);
     if (error) console.warn('Order log warning:', error.message);
+
+    if (payload.couponCode) {
+      supabase.rpc('increment_coupon_usage', { p_code: payload.couponCode }).catch(() => {});
+    }
+
+    // Fire-and-forget instant email alert via Supabase Edge Function (non-blocking)
+    supabase.functions
+      .invoke('notify-porshmens-order', { body: row })
+      .catch(() => {});
+
     return { ok: !error, orderCode };
   } catch (err) {
     console.warn('Order log fallback:', err);
@@ -151,7 +230,7 @@ export async function compressImageFile(file, maxDim = 1100) {
 }
 
 /**
- * Hydrates live products, reels, reviews & store settings from Supabase.
+ * Hydrates live products, reels, reviews & full store settings from Supabase.
  */
 export async function fetchLiveStoreData() {
   if (!isSupabaseConfigured || !supabase) {
@@ -177,34 +256,39 @@ export async function fetchLiveStoreData() {
     const next = { ...DEFAULT_STORE };
 
     if (!prodRes.error && Array.isArray(prodRes.data) && prodRes.data.length > 0) {
-      const mapped = prodRes.data.map((row) => ({
-        id: row.slug || row.id,
-        dbId: row.id,
-        category: row.category,
-        name: row.name,
-        house: row.house || 'Porshmens',
-        concentration: row.concentration || 'Eau de Parfum · 100ml',
-        priceGhs: Number(row.price_ghs || 0),
-        compareAtGhs: row.compare_at_ghs ? Number(row.compare_at_ghs) : undefined,
-        gender: row.gender_label || 'Unisex',
-        genderFilter: row.gender_filter || 'unisex',
-        mood: row.mood || 'big-boss',
-        moodLabel: row.mood_label || 'Signature',
-        inStock: row.in_stock !== false,
-        badge: row.badge || '',
-        tagline: row.tagline || '',
-        auraColor: row.aura_color || '#D4AF37',
-        longevity: Number(row.longevity || 90),
-        projection: Number(row.projection || 86),
-        notes: row.notes || { top: ['Bergamot'], heart: ['Amber'], base: ['Musk'] },
-        images: {
-          flacon: row.flacon_url,
-          boxed: row.boxed_url || row.flacon_url,
-          studio: row.flacon_url,
-        },
-        image: row.flacon_url,
-        displayOrder: row.display_order || 99,
-      }));
+      const mapped = prodRes.data.map((row) => {
+        const qty = row.stock_qty === null || row.stock_qty === undefined ? null : Number(row.stock_qty);
+        const effectiveInStock = row.in_stock !== false && (qty === null || qty > 0);
+        return {
+          id: row.slug || row.id,
+          dbId: row.id,
+          category: row.category,
+          name: row.name,
+          house: row.house || 'Porshmens',
+          concentration: row.concentration || 'Eau de Parfum · 100ml',
+          priceGhs: Number(row.price_ghs || 0),
+          compareAtGhs: row.compare_at_ghs ? Number(row.compare_at_ghs) : undefined,
+          gender: row.gender_label || 'Unisex',
+          genderFilter: row.gender_filter || 'unisex',
+          mood: row.mood || 'big-boss',
+          moodLabel: row.mood_label || 'Signature',
+          inStock: effectiveInStock,
+          stockQty: qty,
+          badge: row.badge || '',
+          tagline: row.tagline || '',
+          auraColor: row.aura_color || '#D4AF37',
+          longevity: Number(row.longevity || 90),
+          projection: Number(row.projection || 86),
+          notes: row.notes || { top: ['Bergamot'], heart: ['Amber'], base: ['Musk'] },
+          images: {
+            flacon: row.flacon_url,
+            boxed: row.boxed_url || row.flacon_url,
+            studio: row.flacon_url,
+          },
+          image: row.flacon_url,
+          displayOrder: row.display_order || 99,
+        };
+      });
 
       const perfumes = mapped.filter((x) => x.category === 'perfume');
       const sprays = mapped.filter((x) => x.category === 'spray');
@@ -241,14 +325,35 @@ export async function fetchLiveStoreData() {
     }
 
     if (!setRes.error && setRes.data) {
+      const s = setRes.data;
+      const usdRate = Number(s.usd_rate || DEFAULT_SETTINGS.usd_rate);
+      const gbpRate = Number(s.gbp_rate || DEFAULT_SETTINGS.gbp_rate);
+      setLiveCurrencyRates(usdRate, gbpRate);
+
       next.settings = {
-        announcement_text: setRes.data.announcement_text ?? DEFAULT_SETTINGS.announcement_text,
-        whatsapp_number: setRes.data.whatsapp_number || DEFAULT_SETTINGS.whatsapp_number,
-        usd_rate: Number(setRes.data.usd_rate || DEFAULT_SETTINGS.usd_rate),
-        gbp_rate: Number(setRes.data.gbp_rate || DEFAULT_SETTINGS.gbp_rate),
-        box_discount_pct: Number(setRes.data.box_discount_pct ?? DEFAULT_SETTINGS.box_discount_pct),
-        store_hours: setRes.data.store_hours || DEFAULT_SETTINGS.store_hours,
-        store_location: setRes.data.store_location || DEFAULT_SETTINGS.store_location,
+        announcement_text: s.announcement_text ?? DEFAULT_SETTINGS.announcement_text,
+        whatsapp_number: s.whatsapp_number || DEFAULT_SETTINGS.whatsapp_number,
+        usd_rate: usdRate,
+        gbp_rate: gbpRate,
+        box_discount_pct: Number(s.box_discount_pct ?? DEFAULT_SETTINGS.box_discount_pct),
+        store_hours: s.store_hours || DEFAULT_SETTINGS.store_hours,
+        store_location: s.store_location || DEFAULT_SETTINGS.store_location,
+        hero_video_url: s.hero_video_url || DEFAULT_SETTINGS.hero_video_url,
+        hero_title: s.hero_title || DEFAULT_SETTINGS.hero_title,
+        hero_subtitle: s.hero_subtitle || DEFAULT_SETTINGS.hero_subtitle,
+        hero_description: s.hero_description || DEFAULT_SETTINGS.hero_description,
+        contact_email: s.contact_email || DEFAULT_SETTINGS.contact_email,
+        admin_notify_email: s.admin_notify_email || DEFAULT_SETTINGS.admin_notify_email,
+        tiktok_handle: s.tiktok_handle || DEFAULT_SETTINGS.tiktok_handle,
+        instagram_handle: s.instagram_handle || DEFAULT_SETTINGS.instagram_handle,
+        linktree_url: s.linktree_url || DEFAULT_SETTINGS.linktree_url,
+        delivery_kumasi_ghs: Number(s.delivery_kumasi_ghs ?? DEFAULT_SETTINGS.delivery_kumasi_ghs),
+        delivery_nationwide_ghs: Number(s.delivery_nationwide_ghs ?? DEFAULT_SETTINGS.delivery_nationwide_ghs),
+        delivery_note: s.delivery_note || DEFAULT_SETTINGS.delivery_note,
+        wholesale_tiers:
+          Array.isArray(s.wholesale_tiers) && s.wholesale_tiers.length > 0
+            ? s.wholesale_tiers
+            : WHOLESALE_TIERS,
       };
     }
 

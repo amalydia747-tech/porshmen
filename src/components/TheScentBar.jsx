@@ -257,6 +257,10 @@ export default function TheScentBar({
                 <span className="rounded-full bg-[#9E1B32]/85 text-white px-2 py-0.5 text-[8.5px] font-semibold flex-shrink-0">
                   Restocking
                 </span>
+              ) : item.stockQty !== null && item.stockQty !== undefined && item.stockQty > 0 && item.stockQty <= 3 ? (
+                <span className="rounded-full bg-amber-500/25 border border-amber-400/45 text-amber-200 px-2 py-0.5 text-[8.5px] font-semibold flex-shrink-0">
+                  Only {item.stockQty} left
+                </span>
               ) : item.badge ? (
                 <span className="rounded-full bg-[#D4AF37]/20 text-[#F6E2A5] px-2 py-0.5 text-[8.5px] font-semibold flex-shrink-0 inline-flex items-center gap-0.5">
                   <Flame className="w-2.5 h-2.5" />
@@ -358,6 +362,10 @@ export default function TheScentBar({
                   {!item.inStock ? (
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#9E1B32]/85 text-white">
                       Restocking Soon
+                    </span>
+                  ) : item.stockQty !== null && item.stockQty !== undefined && item.stockQty > 0 && item.stockQty <= 3 ? (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/25 border border-amber-400/45 text-amber-200">
+                      Only {item.stockQty} left
                     </span>
                   ) : item.badge ? (
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#D4AF37]/20 text-[#F6E2A5] inline-flex items-center gap-1">

@@ -4,7 +4,7 @@ import { X, ShieldCheck, Truck, CreditCard, MapPin } from 'lucide-react';
 import { BRAND, buildWhatsAppUrl } from '../data/catalog';
 import { LUXURY_EASE } from './ShowroomReveal';
 
-export default function StoreInfoModal({ open, onClose }) {
+export default function StoreInfoModal({ open, onClose, settings }) {
   return (
     <AnimatePresence>
       {open && (
@@ -63,9 +63,9 @@ export default function StoreInfoModal({ open, onClose }) {
                     Kumasi &amp; Nationwide Delivery
                   </p>
                   <p className="mt-1 leading-relaxed">
-                    Same-day rider dispatch across Kumasi (Atonsu, Adum, KNUST, Santasi, Ahodwo &amp;
-                    environs). Next-day bubble-wrapped parcel delivery to Accra, Takoradi, Cape Coast,
-                    Sunyani, Tamale &amp; all regions.
+                    {settings?.delivery_note ||
+                      'Same-day rider dispatch across Kumasi (Atonsu, Adum, KNUST, Santasi, Ahodwo & environs). Next-day bubble-wrapped parcel delivery nationwide across Ghana.'}
+                    {' '}Typical rates: Kumasi ~GHS {settings?.delivery_kumasi_ghs ?? 30} · Nationwide ~GHS {settings?.delivery_nationwide_ghs ?? 50} · Atonsu Pickup Free.
                   </p>
                 </div>
               </div>
@@ -85,7 +85,7 @@ export default function StoreInfoModal({ open, onClose }) {
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-white">Boutique Pickup</p>
                   <p className="mt-1 leading-relaxed">
-                    {BRAND.location} · {BRAND.hours} · Call/WhatsApp {BRAND.phone}
+                    {settings?.store_location || BRAND.location} · {settings?.store_hours || BRAND.hours} · Call/WhatsApp +{settings?.whatsapp_number || BRAND.whatsappNumber}
                   </p>
                 </div>
               </div>
