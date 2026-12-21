@@ -20,6 +20,7 @@ export default function Navbar({
   onOpenBag,
   onOpenSearch,
   onJumpTo,
+  onNavigate,
   activeRoom,
   lightSectionActive,
   soundEnabled,
@@ -71,7 +72,19 @@ export default function Navbar({
           </button>
 
           {/* Center Navigation */}
-          <nav className="hidden lg:flex items-center gap-7">
+          <nav className="hidden lg:flex items-center gap-6">
+            {onNavigate && (
+              <button
+                onClick={() => onNavigate('/shop')}
+                className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-all cursor-pointer ${
+                  lightSectionActive
+                    ? 'bg-[#050505] text-[#F6E2A5] hover:bg-[#B88B24] hover:text-[#050505]'
+                    : 'bg-[#D4AF37]/15 border border-[#D4AF37]/45 text-[#F6E2A5] hover:bg-[#D4AF37] hover:text-[#050505]'
+                }`}
+              >
+                Shop All
+              </button>
+            )}
             {NAV_LINKS.map((link) => {
               const active = activeRoom === link.id;
               return (
@@ -201,6 +214,18 @@ export default function Navbar({
             className="fixed top-[62px] left-0 right-0 z-40 bg-[#050505]/96 border-b border-[#D4AF37]/25 text-white px-6 py-6 lg:hidden backdrop-blur-2xl"
           >
             <div className="space-y-1">
+              {onNavigate && (
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onNavigate('/shop');
+                  }}
+                  className="flex items-center justify-between w-full py-3 border-b border-[#D4AF37]/30 text-left cursor-pointer"
+                >
+                  <span className="font-royal text-lg text-[#F6E2A5] font-semibold">Shop All Products</span>
+                  <span className="text-xs text-[#D4AF37]">→</span>
+                </button>
+              )}
               {NAV_LINKS.map((link) => (
                 <button
                   key={link.id}

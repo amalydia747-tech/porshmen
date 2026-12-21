@@ -52,6 +52,7 @@ export default function TheScentBar({
   settings,
   onAddToBag,
   onLockScroll,
+  onNavigate,
 }) {
   const scrollerRef = useRef(null);
   const inspectorImgRef = useRef(null);
@@ -222,6 +223,14 @@ export default function TheScentBar({
             </div>
 
             <div className="hidden md:flex items-center gap-2">
+              {onNavigate && (
+                <button
+                  onClick={() => onNavigate('/shop?category=perfume')}
+                  className="rounded-full border border-[#D4AF37]/45 bg-[#D4AF37]/10 hover:bg-[#D4AF37] hover:text-[#050505] text-[#F6E2A5] px-4 py-2 text-[11.5px] font-semibold transition-colors cursor-pointer mr-1"
+                >
+                  Shop All →
+                </button>
+              )}
               <button
                 onClick={() => scrollShelf(-1)}
                 aria-label="Scroll left"
@@ -686,6 +695,18 @@ export default function TheScentBar({
                   >
                     WhatsApp Order →
                   </a>
+                  {onNavigate && (
+                    <button
+                      onClick={() => {
+                        const slug = selected.id;
+                        closeInspector();
+                        onNavigate(`/product/${slug}`);
+                      }}
+                      className="sm:col-span-2 w-full rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 hover:bg-[#D4AF37]/20 text-[#F6E2A5] py-2.5 text-[11.5px] font-semibold cursor-pointer"
+                    >
+                      Open Full Product Page &amp; Share Link →
+                    </button>
+                  )}
                 </div>
               </div>
             </motion.div>

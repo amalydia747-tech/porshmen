@@ -36,6 +36,7 @@ import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
 import {
   DEFAULT_STORE,
+  DEFAULT_CATEGORIES,
   DEFAULT_TRUST_PILLARS,
   DEFAULT_WHOLESALE_BRANDS,
   buildStoreWhatsAppUrl,
@@ -230,6 +231,7 @@ export default function AdminPortal() {
 
   const [tab, setTab] = useState('overview'); // overview | orders | stock | reels | assets | store
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [orders, setOrders] = useState([]);
   const [reels, setReels] = useState([]);
   const [reviews, setReviews] = useState([]);
@@ -237,6 +239,15 @@ export default function AdminPortal() {
   const [assets, setAssets] = useState([]);
   const [settings, setSettings] = useState(DEFAULT_STORE.settings);
   const [statusMsg, setStatusMsg] = useState('');
+  const [loadError, setLoadError] = useState('');
+
+  // Dynamic Categories Creator
+  const [catManagerOpen, setCatManagerOpen] = useState(false);
+  const [newCat, setNewCat] = useState({
+    name: '',
+    description: '',
+    home_section: 'jewelry',
+  });
 
   // Stock filters & editor
   const [stockFilter, setStockFilter] = useState('all');
@@ -307,8 +318,10 @@ export default function AdminPortal() {
   const loadAdminData = async () => {
     if (!supabase) return;
     setLoading(true);
-    const [p, o, r, rv, cp, as, s] = await Promise.all([
+    setLoadError('');
+    const [p, c, o, r, rv, cp, as, s] = await Promise.all([
       supabase.from('porshmens_products').select('*').order('display_order', { ascending: true }),
+      supabase.from('porshmens_categories').select('*').order('display_order', { ascending: true }),
       supabase.from('porshmens_orders').select('*').order('created_at', { ascending: false }).limit(200),
       supabase.from('porshmens_reels').select('*').order('display_order', { ascending: true }),
       supabase.from('porshmens_reviews').select('*').order('display_order', { ascending: true }),
@@ -316,7 +329,12 @@ export default function AdminPortal() {
       supabase.from('porshmens_assets').select('*').order('folder', { ascending: true }).order('name', { ascending: true }),
       supabase.from('porshmens_settings').select('*').eq('id', 1).maybeSingle(),
     ]);
+    const errs = [p.error, c.error, o.error, r.error, rv.error, cp.error, as.error, s.error].filter(Boolean);
+    if (errs.length > 0) {
+      setLoadError(errs.map((e) => e.message).join(' · '));
+    }
     if (!p.error) setProducts(p.data || []);
+    if (!c.error && Array.isArray(c.data) && c.data.length > 0) setCategories(c.data);
     if (!o.error) setOrders(o.data || []);
     if (!r.error) setReels(r.data || []);
     if (!rv.error) setReviews(rv.data || []);
@@ -341,6 +359,43 @@ export default function AdminPortal() {
       });
     }
     setLoading(false);
+  };
+
+  const handleCreateCategory = async (e) => {
+    e.preventDefault();
+    if (!supabase || !newCat.name.trim()) return;
+    const slug = newCat.name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    if (!slug) return;
+    const { error } = await supabase.from('porshmens_categories').insert({
+      slug,
+      name: newCat.name.trim(),
+      description: newCat.description.trim(),
+      home_section: newCat.home_section || 'jewelry',
+      display_order: categories.length + 1,
+      is_active: true,
+    });
+    if (error) flash(`Category error: ${error.message}`);
+    else {
+      setNewCat({ name: '', description: '', home_section: 'jewelry' });
+      flash(`Category "${newCat.name.trim()}" created! Now available in Products & Shop.`);
+      loadAdminData();
+    }
+  };
+
+  const deleteCategory = async (cat) => {
+    if (!supabase) return;
+    if (['perfume', 'giftset', 'spray'].includes(cat.slug)) {
+      flash('Core categories (Perfumes, Gift Sets, Body Sprays) cannot be deleted.');
+      return;
+    }
+    if (!window.confirm(`Delete category "${cat.name}"?`)) return;
+    await supabase.from('porshmens_categories').delete().eq('id', cat.id);
+    flash(`Removed category "${cat.name}"`);
+    loadAdminData();
   };
 
   const handleLogin = async (e) => {
@@ -481,9 +536,10 @@ export default function AdminPortal() {
     const parsedQty = form.stock_qty === '' ? null : Math.max(0, parseInt(form.stock_qty, 10));
     const effectiveStock = parsedQty !== null ? parsedQty > 0 : Boolean(form.in_stock);
 
+    const matchedCat = categories.find((c) => c.slug === form.category);
     const payload = {
       category: form.category,
-      sub_category: form.category === 'accessory' ? form.sub_category.trim() || 'Gold Jewelry' : form.sub_category.trim(),
+      sub_category: form.sub_category.trim() || matchedCat?.name || form.category,
       name: form.name.trim(),
       house: form.house.trim() || 'Porshmens',
       concentration: form.concentration.trim() || 'Eau de Parfum · 100ml',
@@ -1167,6 +1223,12 @@ export default function AdminPortal() {
 
         {/* Main Wide Desktop Canvas */}
         <main className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 space-y-6">
+          {loadError && (
+            <div className="rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 bg-rose-500/15 border border-rose-400/50 text-rose-700 dark:text-rose-200">
+              <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+              Database sync warning: {loadError}
+            </div>
+          )}
           {statusMsg && (
             <div
               className={`rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 ${
@@ -1630,6 +1692,13 @@ export default function AdminPortal() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
+                    onClick={() => setCatManagerOpen((v) => !v)}
+                    className={`rounded-full px-4 py-2.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${ui.btnOutline}`}
+                  >
+                    <Tag className="w-3.5 h-3.5 text-[#B88B24]" />
+                    Manage Categories ({categories.length})
+                  </button>
+                  <button
                     onClick={() => openNewProduct('perfume')}
                     className="rounded-full bg-gold-gradient text-[#050505] px-5 py-2.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                   >
@@ -1639,13 +1708,88 @@ export default function AdminPortal() {
                 </div>
               </div>
 
+              {/* DYNAMIC CATEGORIES CREATOR & MANAGER */}
+              {catManagerOpen && (
+                <div className={`rounded-3xl p-5 space-y-4 ${ui.cardGold}`}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h3 className={`font-royal text-base font-semibold ${ui.goldText}`}>
+                        Storefront Categories (Unlimited)
+                      </h3>
+                      <p className={`text-[11px] ${ui.textMuted}`}>
+                        Add new categories (e.g. Watches, Body Oils, Oud Diffusers, Earrings) — they appear immediately on Home, Shop All &amp; Product Editor.
+                      </p>
+                    </div>
+                    <button onClick={() => setCatManagerOpen(false)} className={`${ui.textMuted} cursor-pointer`}>
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleCreateCategory} className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                    <input
+                      required
+                      value={newCat.name}
+                      onChange={(e) => setNewCat({ ...newCat, name: e.target.value })}
+                      placeholder="New Category (e.g. Body Oils)"
+                      className={`rounded-xl px-3.5 py-2 text-xs font-semibold ${ui.input}`}
+                    />
+                    <input
+                      value={newCat.description}
+                      onChange={(e) => setNewCat({ ...newCat, description: e.target.value })}
+                      placeholder="Short subtitle (optional)"
+                      className={`rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
+                    />
+                    <select
+                      value={newCat.home_section}
+                      onChange={(e) => setNewCat({ ...newCat, home_section: e.target.value })}
+                      className={`rounded-xl px-3 py-2 text-xs ${ui.select}`}
+                    >
+                      <option value="jewelry">Show in Accents &amp; Shop</option>
+                      <option value="scent-bar">Show in Scent Bar &amp; Shop</option>
+                      <option value="gift-atelier">Show in Gift Atelier &amp; Shop</option>
+                      <option value="sprays">Show in Body Sprays &amp; Shop</option>
+                      <option value="custom">Show in Custom Tabs &amp; Shop</option>
+                    </select>
+                    <button
+                      type="submit"
+                      className="rounded-full bg-gold-gradient text-[#050505] py-2 text-xs font-bold cursor-pointer"
+                    >
+                      + Add Category
+                    </button>
+                  </form>
+
+                  <div className="flex flex-wrap gap-2">
+                    {categories.map((c) => (
+                      <div
+                        key={c.slug}
+                        className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-semibold ${ui.card}`}
+                      >
+                        <span>{c.name}</span>
+                        <span className={`text-[10px] ${ui.textSoft}`}>
+                          ({products.filter((p) => p.category === c.slug).length})
+                        </span>
+                        {!['perfume', 'giftset', 'spray'].includes(c.slug) && (
+                          <button
+                            onClick={() => deleteCategory(c)}
+                            className={`${ui.textSoft} hover:text-rose-500 cursor-pointer`}
+                            title={`Delete ${c.name}`}
+                          >
+                            <X className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
                 {[
                   { id: 'all', label: `All (${products.length})` },
-                  { id: 'perfume', label: `Perfumes (${products.filter((p) => p.category === 'perfume').length})` },
-                  { id: 'giftset', label: `Gift Sets (${products.filter((p) => p.category === 'giftset').length})` },
-                  { id: 'spray', label: `Sprays (${products.filter((p) => p.category === 'spray').length})` },
-                  { id: 'accessory', label: `Jewelry (${products.filter((p) => p.category === 'accessory').length})` },
+                  ...categories.map((c) => ({
+                    id: c.slug,
+                    label: `${c.name} (${products.filter((p) => p.category === c.slug).length})`,
+                  })),
                   { id: 'soldout', label: `Sold Out (${soldOutProducts.length})` },
                 ].map((f) => (
                   <button
@@ -2609,13 +2753,22 @@ export default function AdminPortal() {
                     <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Section / Category</label>
                     <select
                       value={form.category}
-                      onChange={(e) => setForm({ ...form, category: e.target.value })}
+                      onChange={(e) => {
+                        const slug = e.target.value;
+                        const match = categories.find((c) => c.slug === slug);
+                        setForm({
+                          ...form,
+                          category: slug,
+                          sub_category: match ? match.name : form.sub_category,
+                        });
+                      }}
                       className={`w-full rounded-xl px-3 py-2.5 text-xs font-semibold ${ui.select}`}
                     >
-                      <option value="perfume">Perfume (Scent Bar)</option>
-                      <option value="giftset">Gift Set (Gift Atelier)</option>
-                      <option value="spray">Body Spray / Duo</option>
-                      <option value="accessory">Gold Jewelry</option>
+                      {categories.map((c) => (
+                        <option key={c.slug} value={c.slug}>
+                          {c.name}
+                        </option>
+                      ))}
                     </select>
                   </div>
 

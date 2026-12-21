@@ -18,6 +18,8 @@ import MobileBagBar from './components/MobileBagBar';
 import CartDrawer from './components/CartDrawer';
 import CatalogSearchModal from './components/CatalogSearchModal';
 import StoreInfoModal from './components/StoreInfoModal';
+import ShopPage from './components/ShopPage';
+import ProductDetailPage from './components/ProductDetailPage';
 import { BRAND } from './data/catalog';
 import { DEFAULT_STORE, buildStoreWhatsAppUrl, fetchLiveStoreData } from './lib/storeSync';
 import { fragranceSound } from './utils/soundEngine';
@@ -26,6 +28,11 @@ const ROOM_IDS = ['hero', 'scent-bar', 'mood-vault', 'gift-atelier', 'sprays-jew
 const LIGHT_ROOMS = new Set(['gift-atelier', 'sprays-jewelry', 'reviews']);
 
 export default function App() {
+  const [route, setRoute] = useState(() =>
+    typeof window !== 'undefined'
+      ? { pathname: window.location.pathname, search: window.location.search }
+      : { pathname: '/', search: '' }
+  );
   const [currency, setCurrency] = useState('GHS');
   const [cartItems, setCartItems] = useState([]);
   const [bagOpen, setBagOpen] = useState(false);
@@ -39,6 +46,22 @@ export default function App() {
   const [liveStore, setLiveStore] = useState(DEFAULT_STORE);
 
   const lenisRef = useRef(null);
+
+  useEffect(() => {
+    const onPop = () => {
+      setRoute({ pathname: window.location.pathname, search: window.location.search });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const navigate = useCallback((to) => {
+    if (typeof window === 'undefined') return;
+    window.history.pushState({}, '', to);
+    const parsed = new URL(to, window.location.origin);
+    setRoute({ pathname: parsed.pathname, search: parsed.search });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -165,6 +188,61 @@ export default function App() {
   const subtotalGhs = cartItems.reduce((sum, it) => sum + it.priceGhs * it.qty, 0);
   const lightSectionActive = LIGHT_ROOMS.has(activeRoom);
 
+  const cleanPath = route.pathname.replace(/\/+$/, '') || '/';
+  const isShopRoute = cleanPath === '/shop';
+  const productMatch = cleanPath.match(/^\/product\/([^/]+)$/);
+  const initialShopCat = new URLSearchParams(route.search).get('category') || 'all';
+
+  if (isShopRoute || productMatch) {
+    return (
+      <>
+        {isShopRoute ? (
+          <ShopPage
+            liveStore={liveStore}
+            initialCategory={initialShopCat}
+            currency={currency}
+            onCurrencyChange={setCurrency}
+            bagCount={totalBagCount}
+            onOpenBag={() => setBagOpen(true)}
+            onAddToBag={addToBag}
+            onNavigate={navigate}
+          />
+        ) : (
+          <ProductDetailPage
+            productSlug={decodeURIComponent(productMatch[1])}
+            liveStore={liveStore}
+            currency={currency}
+            onCurrencyChange={setCurrency}
+            bagCount={totalBagCount}
+            onOpenBag={() => setBagOpen(true)}
+            onAddToBag={addToBag}
+            onNavigate={navigate}
+          />
+        )}
+
+        <MobileBagBar
+          count={totalBagCount}
+          subtotalGhs={subtotalGhs}
+          currency={currency}
+          hidden={bagOpen || searchOpen || storeInfoOpen}
+          onOpenBag={() => setBagOpen(true)}
+        />
+        <MistBagDropOverlay dropEvent={dropEvent} onFinish={() => setDropEvent(null)} />
+        <CartDrawer
+          open={bagOpen}
+          onClose={() => setBagOpen(false)}
+          items={cartItems}
+          currency={currency}
+          settings={liveStore.settings}
+          onCurrencyChange={setCurrency}
+          onUpdateQty={updateQty}
+          onRemove={removeItem}
+          onClear={() => setCartItems([])}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#050505] text-white">
       <Preloader />
@@ -178,6 +256,7 @@ export default function App() {
         onOpenBag={() => setBagOpen(true)}
         onOpenSearch={() => setSearchOpen(true)}
         onJumpTo={jumpToRoom}
+        onNavigate={navigate}
         activeRoom={activeRoom}
         lightSectionActive={lightSectionActive}
         soundEnabled={soundEnabled}
@@ -205,6 +284,7 @@ export default function App() {
           settings={liveStore.settings}
           onAddToBag={addToBag}
           onLockScroll={handleLockScroll}
+          onNavigate={navigate}
         />
 
         <ScentMoodVault
@@ -224,14 +304,17 @@ export default function App() {
           accessories={liveStore.accessories}
           settings={liveStore.settings}
           onAddToBag={addToBag}
+          onNavigate={navigate}
         />
 
         <SpraysAndAccessories
           currency={currency}
           sprays={liveStore.sprays}
           accessories={liveStore.accessories}
+          categories={liveStore.categories}
           settings={liveStore.settings}
           onAddToBag={addToBag}
+          onNavigate={navigate}
         />
 
         <TikTokReelsWall
@@ -272,10 +355,16 @@ export default function App() {
             </p>
             <div className="mt-6 flex flex-wrap gap-2.5">
               <button
+                onClick={() => navigate('/shop')}
+                className="rounded-full px-4 py-2 bg-gold-gradient text-[#050505] text-xs font-bold cursor-pointer"
+              >
+                Shop All Products →
+              </button>
+              <button
                 onClick={() => setSearchOpen(true)}
                 className="rounded-full px-4 py-2 border border-white/20 text-xs font-semibold hover:border-[#D4AF37] hover:text-[#F6E2A5] transition-colors cursor-pointer"
               >
-                Search All Scents
+                Quick Search
               </button>
               <button
                 onClick={() => setStoreInfoOpen(true)}

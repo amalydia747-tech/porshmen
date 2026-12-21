@@ -108,38 +108,89 @@ export const DEFAULT_SETTINGS = {
   bag_image_url: BRAND.assets.bagFull,
 };
 
+export const DEFAULT_CATEGORIES = [
+  { slug: 'perfume', name: 'Perfumes', description: 'Original Middle Eastern & luxury Eau de Parfum bottles', home_section: 'scent-bar', accent_color: '#D4AF37', display_order: 1 },
+  { slug: 'giftset', name: 'Gift Sets', description: 'Ready-to-gift miniature collector sets & luxury boxes', home_section: 'gift-atelier', accent_color: '#C7798A', display_order: 2 },
+  { slug: 'spray', name: 'Body Sprays & Duos', description: 'Crisp everyday body sprays & perfumed deodorant duos', home_section: 'sprays', accent_color: '#28589C', display_order: 3 },
+  { slug: 'necklaces', name: 'Necklaces', description: '18k gold-tone minimalist bar pendants & chains', home_section: 'jewelry', accent_color: '#D4AF37', display_order: 4 },
+  { slug: 'bracelets', name: 'Bracelets', description: 'Sculpted satin-gold cuffs & wrist accents', home_section: 'jewelry', accent_color: '#D4AF37', display_order: 5 },
+  { slug: 'anklets', name: 'Anklets', description: 'Fine-link gleaming gold bead-station anklets', home_section: 'jewelry', accent_color: '#D4AF37', display_order: 6 },
+];
+
+const DEFAULT_PERFUMES_MAPPED = PERFUMES.map((p, i) => ({
+  ...p,
+  category: 'perfume',
+  subCategory: 'Perfumes',
+  stockQty:
+    p.id === 'supremacy-collectors-edition'
+      ? 3
+      : p.id === 'khamrah-lattafa'
+        ? 2
+        : p.inStock
+          ? null
+          : 0,
+  badge:
+    p.id === 'supremacy-collectors-edition'
+      ? 'Trending'
+      : p.id === 'khamrah-lattafa'
+        ? 'Best Seller'
+        : p.id === 'club-de-nuit-intense-man'
+          ? 'Iconic'
+          : p.id === 'fakhar-lattafa-gold'
+            ? 'Popular'
+            : '',
+  genderFilter:
+    p.id === 'club-de-nuit-intense-man' || p.id === 'monark-edp'
+      ? 'him'
+      : p.id === 'fakhar-lattafa-gold'
+        ? 'her'
+        : 'unisex',
+  displayOrder: i + 1,
+}));
+
+const DEFAULT_SPRAYS_MAPPED = SPRAYS_AND_DUOS.map((s, i) => ({
+  ...s,
+  category: 'spray',
+  subCategory: 'Body Sprays & Duos',
+  genderFilter: 'unisex',
+  displayOrder: 20 + i,
+}));
+
+const DEFAULT_GIFTSETS_MAPPED = GIFTSETS.map((g, i) => ({
+  ...g,
+  category: 'giftset',
+  subCategory: 'Gift Sets',
+  genderFilter: 'unisex',
+  images: { ...g.images, flacon: g.images.studio },
+  displayOrder: 30 + i,
+}));
+
+const DEFAULT_ACCESSORIES_MAPPED = ACCESSORIES.map((a, i) => {
+  const catSlug = String(a.category || 'accessory').toLowerCase();
+  return {
+    ...a,
+    category: catSlug,
+    subCategory: a.category,
+    house: 'Porshmens Fine Accents',
+    concentration: '18k Gold-Tone Finish',
+    genderFilter: 'unisex',
+    images: { flacon: a.image, boxed: a.image, studio: a.image },
+    displayOrder: 40 + i,
+  };
+});
+
 export const DEFAULT_STORE = {
-  perfumes: PERFUMES.map((p, i) => ({
-    ...p,
-    stockQty:
-      p.id === 'supremacy-collectors-edition'
-        ? 3
-        : p.id === 'khamrah-lattafa'
-          ? 2
-          : p.inStock
-            ? null
-            : 0,
-    badge:
-      p.id === 'supremacy-collectors-edition'
-        ? 'Trending'
-        : p.id === 'khamrah-lattafa'
-          ? 'Best Seller'
-          : p.id === 'club-de-nuit-intense-man'
-            ? 'Iconic'
-            : p.id === 'fakhar-lattafa-gold'
-              ? 'Popular'
-              : '',
-    genderFilter:
-      p.id === 'club-de-nuit-intense-man' || p.id === 'monark-edp'
-        ? 'him'
-        : p.id === 'fakhar-lattafa-gold'
-          ? 'her'
-          : 'unisex',
-    displayOrder: i + 1,
-  })),
-  sprays: SPRAYS_AND_DUOS,
-  giftsets: GIFTSETS,
-  accessories: ACCESSORIES,
+  categories: DEFAULT_CATEGORIES,
+  allProducts: [
+    ...DEFAULT_PERFUMES_MAPPED,
+    ...DEFAULT_SPRAYS_MAPPED,
+    ...DEFAULT_GIFTSETS_MAPPED,
+    ...DEFAULT_ACCESSORIES_MAPPED,
+  ],
+  perfumes: DEFAULT_PERFUMES_MAPPED,
+  sprays: DEFAULT_SPRAYS_MAPPED,
+  giftsets: DEFAULT_GIFTSETS_MAPPED,
+  accessories: DEFAULT_ACCESSORIES_MAPPED,
   reels: DEFAULT_REELS,
   reviews: CLIENT_REVIEWS,
   settings: DEFAULT_SETTINGS,
@@ -272,8 +323,13 @@ export async function fetchLiveStoreData() {
   }
 
   try {
-    const [prodRes, reelRes, revRes, setRes] = await Promise.all([
+    const [prodRes, catRes, reelRes, revRes, setRes] = await Promise.all([
       supabase.from('porshmens_products').select('*').order('display_order', { ascending: true }),
+      supabase
+        .from('porshmens_categories')
+        .select('*')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true }),
       supabase
         .from('porshmens_reels')
         .select('*')
@@ -289,15 +345,25 @@ export async function fetchLiveStoreData() {
 
     const next = { ...DEFAULT_STORE };
 
+    if (!catRes.error && Array.isArray(catRes.data) && catRes.data.length > 0) {
+      next.categories = catRes.data;
+    }
+
+    const catBySlug = Object.fromEntries((next.categories || DEFAULT_CATEGORIES).map((c) => [c.slug, c]));
+
     if (!prodRes.error && Array.isArray(prodRes.data) && prodRes.data.length > 0) {
       const mapped = prodRes.data.map((row) => {
         const qty = row.stock_qty === null || row.stock_qty === undefined ? null : Number(row.stock_qty);
         const effectiveInStock = row.in_stock !== false && (qty === null || qty > 0);
+        const catMeta = catBySlug[row.category];
         return {
           id: row.slug || row.id,
           dbId: row.id,
           category: row.category,
-          subCategory: row.sub_category || (row.category === 'accessory' ? 'Gold Jewelry' : row.category),
+          categoryName: catMeta?.name || row.sub_category || row.category,
+          homeSection: catMeta?.home_section || (row.category === 'accessory' ? 'jewelry' : 'custom'),
+          subCategory:
+            row.sub_category || catMeta?.name || (row.category === 'accessory' ? 'Gold Jewelry' : row.category),
           name: row.name,
           house: row.house || 'Porshmens',
           concentration: row.concentration || 'Eau de Parfum · 100ml',
@@ -325,10 +391,20 @@ export async function fetchLiveStoreData() {
         };
       });
 
-      const perfumes = mapped.filter((x) => x.category === 'perfume');
-      const sprays = mapped.filter((x) => x.category === 'spray');
-      const giftsets = mapped.filter((x) => x.category === 'giftset');
-      const accessories = mapped.filter((x) => x.category === 'accessory');
+      next.allProducts = mapped;
+
+      const perfumes = mapped.filter((x) => x.category === 'perfume' || x.homeSection === 'scent-bar');
+      const sprays = mapped.filter((x) => x.category === 'spray' || x.homeSection === 'sprays');
+      const giftsets = mapped.filter((x) => x.category === 'giftset' || x.homeSection === 'gift-atelier');
+      const accessories = mapped.filter(
+        (x) =>
+          x.category === 'accessory' ||
+          x.category === 'necklaces' ||
+          x.category === 'bracelets' ||
+          x.category === 'anklets' ||
+          x.homeSection === 'jewelry' ||
+          x.homeSection === 'custom'
+      );
 
       if (perfumes.length) next.perfumes = perfumes;
       if (sprays.length) next.sprays = sprays;

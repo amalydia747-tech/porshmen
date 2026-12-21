@@ -28,6 +28,7 @@ export default function GiftAtelier({
   accessories = ACCESSORIES,
   settings,
   onAddToBag,
+  onNavigate,
 }) {
   const inStockPerfumes = useMemo(() => perfumes.filter((p) => p.inStock), [perfumes]);
   const inStockSprays = useMemo(() => sprays.filter((s) => s.inStock !== false), [sprays]);
@@ -203,11 +204,14 @@ export default function GiftAtelier({
                   </div>
 
                   <div className="p-3 sm:p-6 flex-1 flex flex-col justify-between gap-2.5 bg-white">
-                    <div>
+                    <div
+                      onClick={() => onNavigate?.(`/product/${set.id}`)}
+                      className="cursor-pointer"
+                    >
                       <p className="text-[9.5px] sm:text-[11px] font-semibold uppercase tracking-[0.14em] text-[#B88B24]">
                         {set.house}
                       </p>
-                      <h3 className="font-editorial text-[15.5px] sm:text-2xl md:text-3xl text-[#050505] leading-snug mt-0.5">
+                      <h3 className="font-editorial text-[15.5px] sm:text-2xl md:text-3xl text-[#050505] hover:text-[#9C7218] leading-snug mt-0.5">
                         {set.name}
                       </h3>
                       <p className="hidden sm:block text-[13px] text-black/60 mt-1">{set.tagline}</p>

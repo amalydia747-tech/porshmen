@@ -25,8 +25,10 @@ export default function SpraysAndAccessories({
   currency,
   sprays = SPRAYS_AND_DUOS,
   accessories = ACCESSORIES,
+  categories = [],
   settings,
   onAddToBag,
+  onNavigate,
 }) {
   const tiers =
     Array.isArray(settings?.wholesale_tiers) && settings.wholesale_tiers.length > 0
@@ -38,10 +40,36 @@ export default function SpraysAndAccessories({
       : WHOLESALE_BRANDS;
   const sprayList = sprays.length > 0 ? sprays : SPRAYS_AND_DUOS;
   const [boxToggle, setBoxToggle] = useState({});
+  const [activeAccCat, setActiveAccCat] = useState('all');
   const [selectedTierIdx, setSelectedTierIdx] = useState(1);
   const selectedTier = tiers[selectedTierIdx] || tiers[0];
   const [selectedBrandFocus, setSelectedBrandFocus] = useState(wholesaleBrands[0]);
   const itemRefs = useRef({});
+
+  // Build dedicated section tabs for Necklaces, Bracelets, Anklets & any custom categories added in Admin!
+  const accentCategoryTabs = React.useMemo(() => {
+    const customOrJewelry = (categories || []).filter(
+      (c) =>
+        c.home_section === 'jewelry' ||
+        c.home_section === 'custom' ||
+        ['necklaces', 'bracelets', 'anklets', 'accessory'].includes(c.slug)
+    );
+    if (customOrJewelry.length > 0) return customOrJewelry;
+    return [
+      { slug: 'necklaces', name: 'Necklaces' },
+      { slug: 'bracelets', name: 'Bracelets' },
+      { slug: 'anklets', name: 'Anklets' },
+    ];
+  }, [categories]);
+
+  const visibleAccessories = React.useMemo(() => {
+    if (activeAccCat === 'all') return accessories;
+    return accessories.filter(
+      (a) =>
+        a.category === activeAccCat ||
+        String(a.subCategory || '').toLowerCase() === activeAccCat.toLowerCase()
+    );
+  }, [accessories, activeAccCat]);
 
   const addCutout = (item, image, subtitle) => {
     const rect = itemRefs.current[item.id]?.getBoundingClientRect();
@@ -88,12 +116,51 @@ export default function SpraysAndAccessories({
               Body Sprays &amp; <span className="font-editorial italic text-[#B88B24]">Gold Jewelry</span>
             </MaskedHeading>
           </div>
-          <p className="hidden md:block text-[14.5px] text-black/60 max-w-sm">
-            Layer crisp deodorant duos with 18k gold-tone necklaces, cuffs, and anklets crafted for
-            everyday shine and gifting.
-          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {onNavigate && (
+              <button
+                onClick={() => onNavigate('/shop')}
+                className="rounded-full bg-[#050505] text-[#F6E2A5] hover:bg-[#D4AF37] hover:text-[#050505] px-4 py-2 text-[11.5px] font-semibold transition-colors cursor-pointer"
+              >
+                Browse Full Shop →
+              </button>
+            )}
+          </div>
         </div>
         <DrawGoldRule light />
+
+        {/* Dedicated Category Tabs for Necklaces, Bracelets, Anklets & Any New Admin Categories */}
+        <div className="mt-4 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button
+            onClick={() => {
+              fragranceSound.playCrystalClink();
+              setActiveAccCat('all');
+            }}
+            className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+              activeAccCat === 'all'
+                ? 'bg-[#050505] text-[#F6E2A5] border-[#050505]'
+                : 'bg-white text-black/70 border-black/12 hover:border-[#D4AF37]'
+            }`}
+          >
+            All Sprays &amp; Gold
+          </button>
+          {accentCategoryTabs.map((cat) => (
+            <button
+              key={cat.slug}
+              onClick={() => {
+                fragranceSound.playCrystalClink();
+                setActiveAccCat(cat.slug);
+              }}
+              className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                activeAccCat === cat.slug
+                  ? 'bg-[#050505] text-[#F6E2A5] border-[#050505]'
+                  : 'bg-white text-black/70 border-black/12 hover:border-[#D4AF37]'
+              }`}
+            >
+              {cat.name}
+            </button>
+          ))}
+        </div>
 
         {/* MOBILE 2×2 NATIVE APP GRID (< lg): ALL Body Sprays + ALL Gold Jewelry Cards */}
         <div className="mt-5 grid grid-cols-2 gap-3 lg:hidden">
@@ -143,13 +210,14 @@ export default function SpraysAndAccessories({
             );
           })}
 
-          {/* Crisp White Gold Jewelry Cards */}
-          {accessories.map((acc) => {
+          {/* Crisp White Gold Jewelry & Custom Category Cards */}
+          {visibleAccessories.map((acc) => {
             const accLabel = acc.subCategory || acc.category;
             return (
               <div
                 key={acc.id}
-                className="rounded-2xl bg-white border border-black/8 p-3.5 flex flex-col justify-between shadow-sm"
+                onClick={() => onNavigate?.(`/product/${acc.id}`)}
+                className="rounded-2xl bg-white border border-black/8 p-3.5 flex flex-col justify-between shadow-sm cursor-pointer"
               >
                 <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#B88B24]">
                   {accLabel}
@@ -171,7 +239,10 @@ export default function SpraysAndAccessories({
                       {formatPrice(acc.priceGhs, currency)}
                     </span>
                     <button
-                      onClick={() => addCutout(acc, acc.image, accLabel)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        addCutout(acc, acc.image, accLabel);
+                      }}
                       aria-label={`Add ${acc.name}`}
                       className="w-7 h-7 rounded-full bg-[#050505] text-white flex items-center justify-center cursor-pointer"
                     >
@@ -247,7 +318,7 @@ export default function SpraysAndAccessories({
           </div>
 
           <div className="col-span-7 grid grid-cols-3 gap-6">
-            {accessories.map((acc, idx) => {
+            {visibleAccessories.map((acc, idx) => {
               const accLabel = acc.subCategory || acc.category;
               return (
                 <EditorialRise
@@ -259,7 +330,10 @@ export default function SpraysAndAccessories({
                     {accLabel}
                   </span>
 
-                  <div className="relative h-[240px] flex items-center justify-center my-4 overflow-hidden">
+                  <div
+                    onClick={() => onNavigate?.(`/product/${acc.id}`)}
+                    className="relative h-[240px] flex items-center justify-center my-4 overflow-hidden cursor-pointer"
+                  >
                     <div className="sheen-bar absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-[#F6E2A5]/65 to-transparent -translate-x-[180%] pointer-events-none z-20" />
                     <motion.img
                       src={acc.image}
@@ -271,8 +345,13 @@ export default function SpraysAndAccessories({
                   </div>
 
                   <div className="space-y-3 border-t border-black/8 pt-4">
-                    <div>
-                      <h4 className="font-editorial text-xl text-[#050505] leading-snug">{acc.name}</h4>
+                    <div
+                      onClick={() => onNavigate?.(`/product/${acc.id}`)}
+                      className="cursor-pointer"
+                    >
+                      <h4 className="font-editorial text-xl text-[#050505] hover:text-[#9C7218] leading-snug">
+                        {acc.name}
+                      </h4>
                       <p className="text-xs text-black/55 mt-1 leading-relaxed">{acc.tagline}</p>
                     </div>
                     <div className="flex items-center justify-between pt-1">
