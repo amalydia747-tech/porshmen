@@ -300,6 +300,83 @@ export async function logOrderToSupabase(payload) {
 }
 
 /**
+ * Automatically extracts a crisp WebP cover thumbnail frame from a local Video File or CORS video URL
+ */
+export function extractVideoThumbnail(videoSource, seekSec = 0.6) {
+  return new Promise((resolve) => {
+    try {
+      const video = document.createElement('video');
+      video.muted = true;
+      video.playsInline = true;
+      video.crossOrigin = 'anonymous';
+      video.preload = 'auto';
+
+      const isFile = typeof videoSource !== 'string';
+      const objUrl = isFile ? URL.createObjectURL(videoSource) : videoSource;
+      let done = false;
+
+      const finish = (file) => {
+        if (done) return;
+        done = true;
+        if (isFile) URL.revokeObjectURL(objUrl);
+        resolve(file);
+      };
+
+      const timeout = setTimeout(() => finish(null), 9000);
+
+      video.onloadeddata = () => {
+        const target = Math.min(seekSec, Math.max(0.05, (video.duration || 1) * 0.2));
+        try {
+          video.currentTime = target;
+        } catch {
+          capture();
+        }
+      };
+
+      const capture = () => {
+        try {
+          const vw = video.videoWidth || 720;
+          const vh = video.videoHeight || 1280;
+          const scale = Math.min(1, 720 / Math.max(vw, vh));
+          const w = Math.max(1, Math.round(vw * scale));
+          const h = Math.max(1, Math.round(vh * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(video, 0, 0, w, h);
+          canvas.toBlob(
+            (blob) => {
+              clearTimeout(timeout);
+              if (!blob) return finish(null);
+              const out = new File([blob], `reel-thumb-${Date.now().toString(36)}.webp`, {
+                type: 'image/webp',
+              });
+              finish(out);
+            },
+            'image/webp',
+            0.88
+          );
+        } catch {
+          clearTimeout(timeout);
+          finish(null);
+        }
+      };
+
+      video.onseeked = capture;
+      video.onerror = () => {
+        clearTimeout(timeout);
+        finish(null);
+      };
+
+      video.src = objUrl;
+      video.load();
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+/**
  * Client-side fast photo optimizer for phone uploads in /admin (resizes to max 1100px WebP)
  */
 export async function compressImageFile(file, maxDim = 1100) {

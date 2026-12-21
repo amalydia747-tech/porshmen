@@ -44,6 +44,7 @@ import {
   DEFAULT_WHOLESALE_BRANDS,
   buildStoreWhatsAppUrl,
   compressImageFile,
+  extractVideoThumbnail,
   generateOrderCode,
 } from '../lib/storeSync';
 import { removeBackgroundAI, removeSolidBackgroundFast } from '../utils/bgRemover';
@@ -2501,40 +2502,104 @@ export default function AdminPortal() {
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className={`flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/60 p-4 text-xs font-semibold cursor-pointer ${ui.goldText}`}>
+                    <label className={`flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-[#D4AF37]/60 p-4 text-xs font-semibold cursor-pointer text-center ${ui.goldText}`}>
                       <Upload className="w-4 h-4" />
-                      {uploading === 'reel'
-                        ? 'Uploading video...'
-                        : reelForm.video_url
-                          ? '✓ Video Ready'
-                          : 'Upload 9:16 MP4 Video'}
+                      <span>
+                        {uploading === 'reel'
+                          ? 'Uploading video & auto-capturing cover...'
+                          : reelForm.video_url
+                            ? '✓ Video Ready (Tap to replace)'
+                            : 'Upload 9:16 MP4 Video (Auto-Thumb!)'}
+                      </span>
                       <input
                         type="file"
                         accept="video/mp4,video/webm"
                         className="hidden"
                         onChange={async (e) => {
-                          const url = await uploadMedia(e.target.files?.[0], 'video', 'reel', reelForm.title);
-                          if (url) setReelForm((f) => ({ ...f, video_url: url }));
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          const url = await uploadMedia(file, 'video', 'reel', reelForm.title || 'TikTok Reel');
+                          if (url) {
+                            setReelForm((f) => ({ ...f, video_url: url }));
+                            // Auto-capture crisp cover thumbnail from the uploaded video!
+                            setUploading('reelPoster');
+                            const thumbFile = await extractVideoThumbnail(file, 0.6);
+                            if (thumbFile) {
+                              const thumbUrl = await uploadMedia(
+                                thumbFile,
+                                'boxed',
+                                'reelPoster',
+                                `${reelForm.title || 'Reel'} Cover`,
+                                true
+                              );
+                              if (thumbUrl) {
+                                setReelForm((f) => ({ ...f, poster_url: thumbUrl }));
+                                flash('Video uploaded & cover thumbnail captured automatically!');
+                              }
+                            } else {
+                              setUploading('');
+                            }
+                          }
                         }}
                       />
                     </label>
-                    <label className={`flex items-center justify-center gap-2 rounded-2xl border border-dashed p-4 text-xs font-semibold cursor-pointer ${ui.border} ${ui.textMuted}`}>
-                      <Upload className="w-4 h-4" />
-                      {uploading === 'reelPoster'
-                        ? 'Uploading poster...'
-                        : reelForm.poster_url
-                          ? '✓ Poster Ready'
-                          : 'Cover Thumbnail (Optional)'}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const url = await uploadMedia(e.target.files?.[0], 'boxed', 'reelPoster');
-                          if (url) setReelForm((f) => ({ ...f, poster_url: url }));
-                        }}
-                      />
-                    </label>
+                    <div className={`rounded-2xl border border-dashed p-3 flex flex-col items-center justify-center gap-2 text-center ${ui.border}`}>
+                      {reelForm.poster_url ? (
+                        <img
+                          src={reelForm.poster_url}
+                          alt="Reel Cover"
+                          className="h-20 w-14 object-cover rounded-lg border border-black/15"
+                        />
+                      ) : null}
+                      <div className="flex flex-wrap items-center justify-center gap-1.5">
+                        <label className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold cursor-pointer ${ui.btnOutline}`}>
+                          <Upload className="w-3 h-3" />
+                          {uploading === 'reelPoster'
+                            ? 'Capturing...'
+                            : reelForm.poster_url
+                              ? 'Replace Cover'
+                              : 'Custom Cover'}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const url = await uploadMedia(e.target.files?.[0], 'boxed', 'reelPoster', `${reelForm.title || 'Reel'} Cover`);
+                              if (url) setReelForm((f) => ({ ...f, poster_url: url }));
+                            }}
+                          />
+                        </label>
+                        {reelForm.video_url && (
+                          <button
+                            type="button"
+                            disabled={uploading === 'reelPoster'}
+                            onClick={async () => {
+                              setUploading('reelPoster');
+                              const thumbFile = await extractVideoThumbnail(reelForm.video_url, 1.0);
+                              if (thumbFile) {
+                                const thumbUrl = await uploadMedia(
+                                  thumbFile,
+                                  'boxed',
+                                  'reelPoster',
+                                  `${reelForm.title || 'Reel'} Cover`,
+                                  true
+                                );
+                                if (thumbUrl) {
+                                  setReelForm((f) => ({ ...f, poster_url: thumbUrl }));
+                                  flash('Auto-captured fresh cover frame from video!');
+                                }
+                              } else {
+                                setUploading('');
+                                flash('Could not capture frame from this video URL.');
+                              }
+                            }}
+                            className="rounded-full bg-[#D4AF37]/20 text-[#9C7218] dark:text-[#F6E2A5] px-3 py-1 text-[11px] font-semibold cursor-pointer"
+                          >
+                            Auto-Grab Frame
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
                   <button
                     type="submit"
