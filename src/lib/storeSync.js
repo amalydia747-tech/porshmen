@@ -107,6 +107,8 @@ export const DEFAULT_SETTINGS = {
   logo_url: BRAND.assets.crestGoldSvg,
   gift_box_url: BRAND.assets.giftBoxOpen,
   bag_image_url: BRAND.assets.bagFull,
+  paystack_enabled: true,
+  paystack_public_key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || '',
 };
 
 export const DEFAULT_CATEGORIES = [
@@ -260,17 +262,22 @@ export async function logOrderToSupabase(payload) {
     const row = {
       order_code: orderCode,
       order_type: payload.orderType || 'retail',
-      status: 'new',
+      status: payload.status || 'new',
       customer_name: payload.customerName || '',
       customer_phone: payload.customerPhone || '',
+      customer_email: payload.customerEmail || '',
       delivery_zone: payload.deliveryZone || 'Kumasi (Same-Day)',
       delivery_note: payload.deliveryNote || '',
+      delivery_fee_ghs: Number(payload.deliveryFeeGhs || 0),
       gift_note: payload.giftNote || '',
       coupon_code: payload.couponCode || '',
       discount_ghs: Number(payload.discountGhs || 0),
       items: payload.items || [],
       total_ghs: Number(payload.totalGhs || 0),
       currency: payload.currency || 'GHS',
+      payment_method: payload.paymentMethod || 'whatsapp',
+      payment_reference: payload.paymentReference || '',
+      payment_status: payload.paymentStatus || 'unpaid',
     };
 
     const { error } = await supabase.from('porshmens_orders').insert(row);
@@ -312,6 +319,32 @@ export async function compressImageFile(file, maxDim = 1100) {
     return new File([blob], file.name.replace(/\.[^.]+$/, '.webp'), { type: 'image/webp' });
   } catch {
     return file;
+  }
+}
+
+/**
+ * Verifies a Paystack transaction via Supabase Edge Function `verify-paystack-payment`,
+ * marks the order PAID, decrements stock_qty, and triggers confirmation email.
+ */
+export async function verifyPaystackOrder({ reference, orderCode, orderPayload }) {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: true, verified: false, reference, orderCode };
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke('verify-paystack-payment', {
+      body: { reference, orderCode, orderPayload },
+    });
+    if (error) {
+      console.warn('Paystack verify function warning:', error.message);
+      return { ok: false, error: error.message };
+    }
+    if (orderPayload?.coupon_code) {
+      supabase.rpc('increment_coupon_usage', { p_code: orderPayload.coupon_code }).catch(() => {});
+    }
+    return data || { ok: true, reference, orderCode };
+  } catch (err) {
+    console.warn('Paystack verify fallback:', err);
+    return { ok: false, error: String(err) };
   }
 }
 
@@ -510,6 +543,9 @@ export async function fetchLiveStoreData() {
         logo_url: s.logo_url || DEFAULT_SETTINGS.logo_url,
         gift_box_url: s.gift_box_url || DEFAULT_SETTINGS.gift_box_url,
         bag_image_url: s.bag_image_url || DEFAULT_SETTINGS.bag_image_url,
+        paystack_enabled: s.paystack_enabled !== false,
+        paystack_public_key:
+          s.paystack_public_key || import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || '',
       };
     }
 

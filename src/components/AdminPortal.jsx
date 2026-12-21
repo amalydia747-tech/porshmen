@@ -755,6 +755,9 @@ export default function AdminPortal() {
       'Gift Note',
       'Promo Code',
       'Discount GHS',
+      'Payment Method',
+      'Payment Status',
+      'Paystack Ref',
       'Total GHS',
     ];
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -774,6 +777,9 @@ export default function AdminPortal() {
         o.gift_note || '',
         o.coupon_code || '',
         o.discount_ghs || 0,
+        o.payment_method || 'whatsapp',
+        o.payment_status || 'unpaid',
+        o.payment_reference || '',
         o.total_ghs || 0,
       ]
         .map(esc)
@@ -1073,6 +1079,8 @@ export default function AdminPortal() {
       logo_url: settings.logo_url || BRAND.assets.crestGoldSvg,
       gift_box_url: settings.gift_box_url || BRAND.assets.giftBoxOpen,
       bag_image_url: settings.bag_image_url || BRAND.assets.bagFull,
+      paystack_enabled: settings.paystack_enabled !== false,
+      paystack_public_key: settings.paystack_public_key || '',
       updated_at: new Date().toISOString(),
     });
     if (error) flash(`Error: ${error.message}`);
@@ -1808,6 +1816,16 @@ export default function AdminPortal() {
                                     ? `GHS ${Number(order.total_ghs).toLocaleString()}`
                                     : 'Quote'}
                                 </p>
+                                {order.payment_method === 'paystack' && (
+                                  <span className="inline-block mt-1 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 px-2 py-0.5 text-[9.5px] font-bold">
+                                    Paystack {order.payment_channel || 'Paid'}
+                                  </span>
+                                )}
+                                {order.payment_reference && (
+                                  <p className={`text-[9.5px] font-mono mt-0.5 ${ui.textSoft}`}>
+                                    {order.payment_reference}
+                                  </p>
+                                )}
                               </td>
                               <td className="py-3.5 px-4 align-top">
                                 <select
@@ -3246,6 +3264,33 @@ export default function AdminPortal() {
                         className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
                       />
                     </div>
+                  </div>
+
+                  {/* Paystack MoMo & Card Checkout Controls */}
+                  <div className={`rounded-2xl p-4 mt-3 space-y-3 ${ui.cardSub}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold">Paystack Instant Checkout (MTN MoMo · Telecel · Card)</p>
+                        <p className={`text-[11px] ${ui.textMuted}`}>
+                          Paste your Live Public Key (`pk_live_...`) here anytime to switch from Test Mode to Live Mode.
+                        </p>
+                      </div>
+                      <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={settings.paystack_enabled !== false}
+                          onChange={(e) => setSettings({ ...settings, paystack_enabled: e.target.checked })}
+                          className="accent-[#D4AF37]"
+                        />
+                        Paystack Enabled
+                      </label>
+                    </div>
+                    <input
+                      value={settings.paystack_public_key || ''}
+                      onChange={(e) => setSettings({ ...settings, paystack_public_key: e.target.value.trim() })}
+                      placeholder="pk_test_... or pk_live_..."
+                      className={`w-full rounded-xl px-3.5 py-2 text-xs font-mono ${ui.input}`}
+                    />
                   </div>
                 </div>
 
