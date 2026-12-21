@@ -33,6 +33,7 @@ import {
   Gift,
   Wand2,
   Zap,
+  Users,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
@@ -234,10 +235,11 @@ export default function AdminPortal() {
   const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const [tab, setTab] = useState('overview'); // overview | orders | stock | reels | assets | store
+  const [tab, setTab] = useState('overview'); // overview | orders | customers | stock | reels | assets | store
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [orders, setOrders] = useState([]);
+  const [savedCustomers, setSavedCustomers] = useState([]);
   const [reels, setReels] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [coupons, setCoupons] = useState([]);
@@ -245,6 +247,19 @@ export default function AdminPortal() {
   const [settings, setSettings] = useState(DEFAULT_STORE.settings);
   const [statusMsg, setStatusMsg] = useState('');
   const [loadError, setLoadError] = useState('');
+
+  // Customers CRM state
+  const [customerSearch, setCustomerSearch] = useState('');
+  const [customerModalOpen, setCustomerModalOpen] = useState(false);
+  const [customerForm, setCustomerForm] = useState({
+    id: null,
+    full_name: '',
+    phone: '',
+    email: '',
+    city: 'Kumasi',
+    vip_tier: 'Regular',
+    scent_notes: '',
+  });
 
   // Dynamic Categories Creator
   const [catManagerOpen, setCatManagerOpen] = useState(false);
@@ -282,6 +297,7 @@ export default function AdminPortal() {
 
   // Reels, reviews & coupon forms
   const [reelForm, setReelForm] = useState({
+    id: null,
     title: '',
     tag: 'TIKTOK UNBOXING',
     product_name: '',
@@ -325,23 +341,25 @@ export default function AdminPortal() {
     if (!supabase) return;
     setLoading(true);
     setLoadError('');
-    const [p, c, o, r, rv, cp, as, s] = await Promise.all([
+    const [p, c, o, cust, r, rv, cp, as, s] = await Promise.all([
       supabase.from('porshmens_products').select('*').order('display_order', { ascending: true }),
       supabase.from('porshmens_categories').select('*').order('display_order', { ascending: true }),
       supabase.from('porshmens_orders').select('*').order('created_at', { ascending: false }).limit(200),
+      supabase.from('porshmens_customers').select('*').order('updated_at', { ascending: false }),
       supabase.from('porshmens_reels').select('*').order('display_order', { ascending: true }),
-      supabase.from('porshmens_reviews').select('*').order('display_order', { ascending: true }),
+      supabase.from('porshmens_reviews').select('*').order('created_at', { ascending: false }),
       supabase.from('porshmens_coupons').select('*').order('created_at', { ascending: false }),
       supabase.from('porshmens_assets').select('*').order('folder', { ascending: true }).order('name', { ascending: true }),
       supabase.from('porshmens_settings').select('*').eq('id', 1).maybeSingle(),
     ]);
-    const errs = [p.error, c.error, o.error, r.error, rv.error, cp.error, as.error, s.error].filter(Boolean);
+    const errs = [p.error, c.error, o.error, cust.error, r.error, rv.error, cp.error, as.error, s.error].filter(Boolean);
     if (errs.length > 0) {
       setLoadError(errs.map((e) => e.message).join(' · '));
     }
     if (!p.error) setProducts(p.data || []);
     if (!c.error && Array.isArray(c.data) && c.data.length > 0) setCategories(c.data);
     if (!o.error) setOrders(o.data || []);
+    if (!cust.error) setSavedCustomers(cust.data || []);
     if (!r.error) setReels(r.data || []);
     if (!rv.error) setReviews(rv.data || []);
     if (!cp.error) setCoupons(cp.data || []);
@@ -805,29 +823,110 @@ export default function AdminPortal() {
     }
   };
 
-  // --- REELS & REVIEWS ---
+  // --- CUSTOMERS CRM ---
+  const handleSaveCustomer = async (e) => {
+    e.preventDefault();
+    if (!supabase || !customerForm.full_name.trim() || !customerForm.phone.trim()) {
+      flash('Customer name and phone number are required.');
+      return;
+    }
+    const payload = {
+      full_name: customerForm.full_name.trim(),
+      phone: customerForm.phone.trim(),
+      email: customerForm.email.trim(),
+      city: customerForm.city.trim() || 'Kumasi',
+      vip_tier: customerForm.vip_tier || 'Regular',
+      scent_notes: customerForm.scent_notes.trim(),
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = customerForm.id
+      ? await supabase.from('porshmens_customers').update(payload).eq('id', customerForm.id)
+      : await supabase.from('porshmens_customers').upsert(payload, { onConflict: 'phone' });
+    if (error) flash(`Customer error: ${error.message}`);
+    else {
+      setCustomerModalOpen(false);
+      setCustomerForm({ id: null, full_name: '', phone: '', email: '', city: 'Kumasi', vip_tier: 'Regular', scent_notes: '' });
+      flash(`Saved customer "${payload.full_name}"`);
+      loadAdminData();
+    }
+  };
+
+  const deleteCustomer = async (cust) => {
+    if (!supabase || !cust.dbId || !window.confirm(`Delete saved CRM profile for "${cust.full_name}"?`)) return;
+    await supabase.from('porshmens_customers').delete().eq('id', cust.dbId);
+    flash(`Removed CRM profile for "${cust.full_name}"`);
+    loadAdminData();
+  };
+
+  const exportCustomersCsv = () => {
+    const headers = ['Name', 'Phone', 'Email', 'City', 'Tier', 'Orders', 'Total Spent GHS', 'Last Order', 'Notes'];
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = mergedCustomers.map((c) =>
+      [c.full_name, c.phone, c.email, c.city, c.vip_tier, c.orderCount, c.totalSpent, c.lastOrder || '', c.scent_notes]
+        .map(esc)
+        .join(',')
+    );
+    const csv = '\uFEFF' + [headers.map(esc).join(','), ...rows].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `porshmens-customers-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    flash(`Exported ${mergedCustomers.length} customers to CSV!`);
+  };
+
+  // --- REELS (ADD + EDIT + REORDER + DELETE) & REVIEWS (APPROVE / REJECT / EDIT) ---
   const handleSaveReel = async (e) => {
     e.preventDefault();
     if (!supabase || !reelForm.title.trim() || !reelForm.video_url) {
       flash('Please add a title and upload an MP4 video.');
       return;
     }
-    const { error } = await supabase.from('porshmens_reels').insert({
+    const payload = {
       title: reelForm.title.trim(),
       tag: reelForm.tag || 'TIKTOK UNBOXING',
       product_name: reelForm.product_name.trim(),
       price_ghs: Number(reelForm.price_ghs || 0),
       video_url: reelForm.video_url,
       poster_url: reelForm.poster_url || '',
-      display_order: reels.length + 1,
       is_active: true,
-    });
+    };
+    const { error } = reelForm.id
+      ? await supabase.from('porshmens_reels').update(payload).eq('id', reelForm.id)
+      : await supabase.from('porshmens_reels').insert({ ...payload, display_order: reels.length + 1 });
+
     if (error) flash(`Error: ${error.message}`);
     else {
-      setReelForm({ title: '', tag: 'TIKTOK UNBOXING', product_name: '', price_ghs: '', video_url: '', poster_url: '' });
-      flash('Reel published to storefront!');
+      setReelForm({ id: null, title: '', tag: 'TIKTOK UNBOXING', product_name: '', price_ghs: '', video_url: '', poster_url: '' });
+      flash(reelForm.id ? 'Reel updated live!' : 'Reel published to storefront!');
       loadAdminData();
     }
+  };
+
+  const approveReview = async (rev) => {
+    if (!supabase) return;
+    setReviews((prev) =>
+      prev.map((r) => (r.id === rev.id ? { ...r, is_active: true, status: 'approved' } : r))
+    );
+    await supabase
+      .from('porshmens_reviews')
+      .update({ is_active: true, status: 'approved' })
+      .eq('id', rev.id);
+    flash(`Approved review from ${rev.customer} — now live on Home!`);
+  };
+
+  const hideReview = async (rev) => {
+    if (!supabase) return;
+    setReviews((prev) =>
+      prev.map((r) => (r.id === rev.id ? { ...r, is_active: false, status: 'pending' } : r))
+    );
+    await supabase
+      .from('porshmens_reviews')
+      .update({ is_active: false, status: 'pending' })
+      .eq('id', rev.id);
+    flash(`Moved ${rev.customer}'s review back to pending`);
   };
 
   const moveReel = async (reel, dir) => {
@@ -862,6 +961,7 @@ export default function AdminPortal() {
       tag: reviewForm.tag.trim() || 'VERIFIED BUYER',
       quote: reviewForm.quote.trim(),
       rating: 5,
+      status: 'approved',
       is_active: true,
     };
     const { error } = reviewForm.id
@@ -1028,11 +1128,78 @@ export default function AdminPortal() {
 
   const imageAssets = useMemo(() => assets.filter((a) => !String(a.mime_type || '').startsWith('video/')), [assets]);
 
+  const pendingReviews = useMemo(
+    () => reviews.filter((r) => !r.is_active || r.status === 'pending'),
+    [reviews]
+  );
+  const liveReviews = useMemo(
+    () => reviews.filter((r) => r.is_active && r.status !== 'pending'),
+    [reviews]
+  );
+
+  // Merge saved CRM customers + automatic order buyers by normalized phone/name
+  const mergedCustomers = useMemo(() => {
+    const map = new Map();
+    const normPhone = (p) => String(p || '').replace(/[^\d]/g, '').slice(-9);
+
+    savedCustomers.forEach((c) => {
+      const key = normPhone(c.phone) || c.full_name.toLowerCase();
+      map.set(key, {
+        key,
+        dbId: c.id,
+        full_name: c.full_name,
+        phone: c.phone,
+        email: c.email || '',
+        city: c.city || 'Kumasi',
+        vip_tier: c.vip_tier || 'Regular',
+        scent_notes: c.scent_notes || '',
+        orderCount: 0,
+        totalSpent: 0,
+        lastOrder: null,
+      });
+    });
+
+    orders.forEach((o) => {
+      const pKey = normPhone(o.customer_phone);
+      const nKey = String(o.customer_name || '').trim().toLowerCase();
+      const key = pKey || nKey;
+      if (!key) return;
+      const existing = map.get(key) || {
+        key,
+        dbId: null,
+        full_name: o.customer_name || 'Storefront Buyer',
+        phone: o.customer_phone || '',
+        email: '',
+        city: o.delivery_zone || 'Kumasi',
+        vip_tier: o.order_type === 'wholesale' ? 'Wholesale' : 'Regular',
+        scent_notes: '',
+        orderCount: 0,
+        totalSpent: 0,
+        lastOrder: null,
+      };
+      existing.orderCount += 1;
+      if (o.status !== 'cancelled') existing.totalSpent += Number(o.total_ghs || 0);
+      if (!existing.lastOrder || new Date(o.created_at) > new Date(existing.lastOrder)) {
+        existing.lastOrder = o.created_at;
+      }
+      if (!existing.dbId && (existing.totalSpent >= 1000 || existing.orderCount >= 2)) {
+        existing.vip_tier = 'VIP';
+      }
+      map.set(key, existing);
+    });
+
+    const q = customerSearch.trim().toLowerCase();
+    return Array.from(map.values())
+      .filter((c) => !q || `${c.full_name} ${c.phone} ${c.city} ${c.vip_tier} ${c.scent_notes}`.toLowerCase().includes(q))
+      .sort((a, b) => b.totalSpent - a.totalSpent || b.orderCount - a.orderCount);
+  }, [savedCustomers, orders, customerSearch]);
+
   const NAV_TABS = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'orders', label: 'Orders', icon: ClipboardList, badge: newOrdersCount },
+    { id: 'customers', label: 'Customers', shortLabel: 'Clients', icon: Users, badge: mergedCustomers.length },
     { id: 'stock', label: 'Inventory', icon: Package, badge: soldOutProducts.length },
-    { id: 'reels', label: 'Reels & Reviews', shortLabel: 'Reels', icon: Film },
+    { id: 'reels', label: 'Reels & Reviews', shortLabel: 'Reels', icon: Film, badge: pendingReviews.length },
     { id: 'assets', label: 'Asset Library', shortLabel: 'Assets', icon: ImageIcon, badge: assets.length },
     { id: 'store', label: 'Store & Home', shortLabel: 'Store', icon: Settings },
   ];
@@ -1735,6 +1902,208 @@ export default function AdminPortal() {
             </div>
           )}
 
+          {/* ==================== TAB 2B: CUSTOMERS CRM ==================== */}
+          {tab === 'customers' && (
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-md">
+                  <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${ui.textSoft}`} />
+                  <input
+                    value={customerSearch}
+                    onChange={(e) => setCustomerSearch(e.target.value)}
+                    placeholder="Search client name, phone, city, or scent preference..."
+                    className={`w-full rounded-full pl-10 pr-4 py-2.5 text-xs ${ui.input}`}
+                  />
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={exportCustomersCsv}
+                    disabled={mergedCustomers.length === 0}
+                    className={`rounded-full px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 ${ui.btnOutline}`}
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#B88B24]" />
+                    Export CSV
+                  </button>
+                  <button
+                    onClick={() => {
+                      setCustomerForm({ id: null, full_name: '', phone: '', email: '', city: 'Kumasi', vip_tier: 'Regular', scent_notes: '' });
+                      setCustomerModalOpen((v) => !v);
+                    }}
+                    className="rounded-full bg-gold-gradient text-[#050505] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add Client
+                  </button>
+                </div>
+              </div>
+
+              {customerModalOpen && (
+                <form onSubmit={handleSaveCustomer} className={`rounded-3xl p-5 space-y-3 ${ui.cardGold}`}>
+                  <div className="flex items-center justify-between">
+                    <h3 className={`font-royal text-base font-semibold ${ui.goldText}`}>
+                      {customerForm.id ? `Edit ${customerForm.full_name}` : 'Save Customer / VIP Profile'}
+                    </h3>
+                    <button type="button" onClick={() => setCustomerModalOpen(false)} className={`${ui.textMuted} cursor-pointer`}>
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <input
+                      required
+                      value={customerForm.full_name}
+                      onChange={(e) => setCustomerForm({ ...customerForm, full_name: e.target.value })}
+                      placeholder="Full Name *"
+                      className={`rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
+                    />
+                    <input
+                      required
+                      value={customerForm.phone}
+                      onChange={(e) => setCustomerForm({ ...customerForm, phone: e.target.value })}
+                      placeholder="Phone (e.g. 055...) *"
+                      className={`rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
+                    />
+                    <input
+                      value={customerForm.city}
+                      onChange={(e) => setCustomerForm({ ...customerForm, city: e.target.value })}
+                      placeholder="City / Area"
+                      className={`rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
+                    />
+                    <select
+                      value={customerForm.vip_tier}
+                      onChange={(e) => setCustomerForm({ ...customerForm, vip_tier: e.target.value })}
+                      className={`rounded-xl px-3 py-2 text-xs font-semibold ${ui.select}`}
+                    >
+                      <option value="Regular">Regular</option>
+                      <option value="VIP">VIP Client</option>
+                      <option value="Wholesale">Wholesale Reseller</option>
+                    </select>
+                    <input
+                      value={customerForm.email}
+                      onChange={(e) => setCustomerForm({ ...customerForm, email: e.target.value })}
+                      placeholder="Email (optional)"
+                      className={`rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
+                    />
+                  </div>
+                  <input
+                    value={customerForm.scent_notes}
+                    onChange={(e) => setCustomerForm({ ...customerForm, scent_notes: e.target.value })}
+                    placeholder="Preferences & Notes (e.g. Loves Khamrah & sweet vanilla, birthday in October...)"
+                    className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-full bg-gold-gradient text-[#050505] px-6 py-2.5 text-xs font-bold cursor-pointer"
+                  >
+                    Save Client Profile
+                  </button>
+                </form>
+              )}
+
+              {mergedCustomers.length === 0 ? (
+                <div className={`rounded-3xl p-10 text-center space-y-2 ${ui.card}`}>
+                  <Users className="w-8 h-8 text-[#B88B24] mx-auto opacity-80" />
+                  <p className="font-editorial text-xl">Your Customer Directory Starts Here</p>
+                  <p className={`text-xs max-w-md mx-auto ${ui.textMuted}`}>
+                    Every shopper who places an order on your storefront is automatically added here with their spend &amp; order history — or click “Add Client” to save VIP &amp; walk-in buyers.
+                  </p>
+                </div>
+              ) : (
+                <div className={`rounded-3xl overflow-x-auto ${ui.card}`}>
+                  <table className="w-full text-left border-collapse min-w-[680px]">
+                    <thead>
+                      <tr className={`text-[10.5px] uppercase tracking-wider font-semibold ${ui.tableHead}`}>
+                        <th className="py-3.5 px-4">Customer</th>
+                        <th className="py-3.5 px-4">Tier</th>
+                        <th className="py-3.5 px-4">Orders</th>
+                        <th className="py-3.5 px-4">Total Spent</th>
+                        <th className="py-3.5 px-4">Preferences / Notes</th>
+                        <th className="py-3.5 px-4 text-right">Follow-Up</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {mergedCustomers.map((c) => {
+                        const cleanPhone = String(c.phone || '').replace(/[^\d]/g, '');
+                        const waPhone = cleanPhone.startsWith('0') ? `233${cleanPhone.slice(1)}` : cleanPhone;
+                        return (
+                          <tr key={c.key} className={`text-xs ${ui.tableRow}`}>
+                            <td className="py-3.5 px-4">
+                              <p className="font-semibold text-sm">{c.full_name}</p>
+                              <p className={`text-[11px] ${ui.textMuted}`}>
+                                {c.phone || 'No phone'} · {c.city}
+                              </p>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                  c.vip_tier === 'VIP'
+                                    ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-400/50'
+                                    : c.vip_tier === 'Wholesale'
+                                      ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-400/50'
+                                      : `${ui.cardSub}`
+                                }`}
+                              >
+                                {c.vip_tier}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-4 font-semibold">{c.orderCount}</td>
+                            <td className="py-3.5 px-4 font-royal text-sm font-bold">
+                              GHS {Number(c.totalSpent || 0).toLocaleString()}
+                            </td>
+                            <td className={`py-3.5 px-4 max-w-xs truncate ${ui.textMuted}`}>
+                              {c.scent_notes || '—'}
+                            </td>
+                            <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
+                              {waPhone && (
+                                <a
+                                  href={buildStoreWhatsAppUrl(
+                                    `Hello ${c.full_name}! New original Dubai scents just arrived at Porshmens Perfume Kumasi — wanted to share first with you!`,
+                                    waPhone
+                                  )}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-full bg-emerald-600 text-white px-3 py-1.5 text-[10.5px] font-semibold"
+                                >
+                                  <MessageCircle className="w-3 h-3" />
+                                  WhatsApp
+                                </a>
+                              )}
+                              <button
+                                onClick={() => {
+                                  setCustomerForm({
+                                    id: c.dbId,
+                                    full_name: c.full_name,
+                                    phone: c.phone,
+                                    email: c.email || '',
+                                    city: c.city || 'Kumasi',
+                                    vip_tier: c.vip_tier || 'Regular',
+                                    scent_notes: c.scent_notes || '',
+                                  });
+                                  setCustomerModalOpen(true);
+                                }}
+                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[10.5px] font-semibold cursor-pointer ${ui.btnOutline}`}
+                              >
+                                <Pencil className="w-3 h-3" />
+                                Edit
+                              </button>
+                              {c.dbId && (
+                                <button
+                                  onClick={() => deleteCustomer(c)}
+                                  className={`p-1.5 rounded-full cursor-pointer ${ui.textSoft} hover:text-rose-500`}
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
           {/* ==================== TAB 3: INVENTORY (DESKTOP TABLE + FULL SYNC) ==================== */}
           {tab === 'stock' && (
             <div className="space-y-4">
@@ -2069,9 +2438,22 @@ export default function AdminPortal() {
               {/* Left: TikTok Reels */}
               <div className="xl:col-span-7 space-y-5">
                 <form onSubmit={handleSaveReel} className={`rounded-3xl p-5 sm:p-6 space-y-3 ${ui.card}`}>
-                  <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
-                    Upload TikTok Unboxing / Review Video
-                  </h2>
+                  <div className="flex items-center justify-between">
+                    <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                      {reelForm.id ? `Edit Reel: ${reelForm.title}` : 'Upload TikTok Unboxing / Review Video'}
+                    </h2>
+                    {reelForm.id && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReelForm({ id: null, title: '', tag: 'TIKTOK UNBOXING', product_name: '', price_ghs: '', video_url: '', poster_url: '' })
+                        }
+                        className={`text-xs font-semibold cursor-pointer ${ui.textMuted}`}
+                      >
+                        Cancel Edit
+                      </button>
+                    )}
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <input
                       required
@@ -2140,7 +2522,7 @@ export default function AdminPortal() {
                     type="submit"
                     className="w-full rounded-full bg-gold-gradient text-[#050505] py-3 text-xs font-bold cursor-pointer"
                   >
-                    Publish TikTok Reel Live
+                    {reelForm.id ? 'Save Reel Changes' : 'Publish TikTok Reel Live'}
                   </button>
                 </form>
 
@@ -2164,17 +2546,77 @@ export default function AdminPortal() {
                             <ArrowDown className="w-3 h-3" />
                           </button>
                         </div>
-                        <button onClick={() => deleteReel(r)} className={`${ui.textSoft} hover:text-rose-500 cursor-pointer`}>
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() =>
+                              setReelForm({
+                                id: r.id,
+                                title: r.title || '',
+                                tag: r.tag || 'TIKTOK UNBOXING',
+                                product_name: r.product_name || '',
+                                price_ghs: r.price_ghs ?? '',
+                                video_url: r.video_url || '',
+                                poster_url: r.poster_url || '',
+                              })
+                            }
+                            title="Edit reel"
+                            className={`w-6 h-6 rounded flex items-center justify-center cursor-pointer ${ui.btnOutline}`}
+                          >
+                            <Pencil className="w-3 h-3" />
+                          </button>
+                          <button onClick={() => deleteReel(r)} className={`${ui.textSoft} hover:text-rose-500 cursor-pointer`}>
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Right: Verified Client Reviews (Add + Edit + Delete) */}
+              {/* Right: Pending Customer Review Approvals + Live Reviews */}
               <div className="xl:col-span-5 space-y-5">
+                {pendingReviews.length > 0 && (
+                  <div className={`rounded-3xl p-5 space-y-3 ${ui.cardGold}`}>
+                    <div className="flex items-center justify-between">
+                      <h2 className={`font-royal text-base font-semibold ${ui.goldText}`}>
+                        Pending Customer Reviews ({pendingReviews.length})
+                      </h2>
+                      <span className="text-[10.5px] font-semibold text-amber-700 dark:text-amber-300">
+                        Needs Approval
+                      </span>
+                    </div>
+                    <div className="space-y-2.5">
+                      {pendingReviews.map((rv) => (
+                        <div key={rv.id} className={`rounded-2xl p-3.5 space-y-2.5 ${ui.card}`}>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold">{rv.customer}</span>
+                            <span className="text-[11px] font-semibold text-[#D4AF37]">
+                              {'★'.repeat(rv.rating || 5)}
+                            </span>
+                          </div>
+                          <p className="font-editorial text-sm">“{rv.quote}”</p>
+                          <p className={`text-[10.5px] ${ui.textMuted}`}>Product: {rv.product}</p>
+                          <div className="flex items-center gap-2 pt-1">
+                            <button
+                              onClick={() => approveReview(rv)}
+                              className="flex-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 text-[11px] font-bold cursor-pointer"
+                            >
+                              Approve Live ✓
+                            </button>
+                            <button
+                              onClick={() => deleteReview(rv)}
+                              className="rounded-full border border-rose-300 text-rose-600 px-3.5 py-1.5 text-[11px] font-semibold cursor-pointer"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <form onSubmit={handleSaveReview} className={`rounded-3xl p-5 sm:p-6 space-y-3 ${ui.card}`}>
                   <div className="flex items-center justify-between">
                     <h2 className="font-royal text-lg font-semibold flex items-center gap-2">
@@ -2229,12 +2671,18 @@ export default function AdminPortal() {
                 </form>
 
                 <div className="space-y-3">
-                  {reviews.map((rv) => (
+                  <p className={`text-[11px] font-bold uppercase tracking-wider px-1 ${ui.textMuted}`}>
+                    Live Approved Reviews ({liveReviews.length})
+                  </p>
+                  {liveReviews.map((rv) => (
                     <div key={rv.id} className={`rounded-2xl p-4 flex justify-between gap-3 ${ui.card}`}>
                       <div className="min-w-0">
-                        <span className={`inline-block rounded-full px-2 py-0.5 text-[9.5px] font-semibold mb-1.5 ${isLight ? 'bg-amber-100 text-amber-900' : 'bg-[#D4AF37]/20 text-[#F6E2A5]'}`}>
-                          {rv.tag}
-                        </span>
+                        <div className="flex items-center gap-2 mb-1.5">
+                          <span className={`inline-block rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${isLight ? 'bg-amber-100 text-amber-900' : 'bg-[#D4AF37]/20 text-[#F6E2A5]'}`}>
+                            {rv.tag}
+                          </span>
+                          <span className="text-[11px] text-[#D4AF37]">{'★'.repeat(rv.rating || 5)}</span>
+                        </div>
                         <p className="font-editorial text-base">“{rv.quote}”</p>
                         <p className={`text-[11px] mt-1.5 ${ui.textMuted}`}>
                           {rv.customer} · {rv.product}
@@ -2251,12 +2699,21 @@ export default function AdminPortal() {
                               quote: rv.quote,
                             })
                           }
+                          title="Edit review"
                           className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer ${ui.btnOutline}`}
                         >
                           <Pencil className="w-3 h-3" />
                         </button>
                         <button
+                          onClick={() => hideReview(rv)}
+                          title="Unpublish to pending"
+                          className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer text-[10px] font-bold ${ui.btnOutline}`}
+                        >
+                          ⏸
+                        </button>
+                        <button
                           onClick={() => deleteReview(rv)}
+                          title="Delete review"
                           className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer ${ui.textSoft} hover:text-rose-500`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -3402,7 +3859,7 @@ export default function AdminPortal() {
       )}
 
       {/* NATIVE MOBILE BOTTOM TAB BAR (< lg) */}
-      <nav className={`fixed bottom-0 inset-x-0 z-40 lg:hidden backdrop-blur-xl px-1.5 py-2 grid grid-cols-6 gap-0.5 ${ui.bottomNav}`}>
+      <nav className={`fixed bottom-0 inset-x-0 z-40 lg:hidden backdrop-blur-xl px-1 py-2 grid grid-cols-7 gap-0.5 ${ui.bottomNav}`}>
         {NAV_TABS.map((t) => {
           const Icon = t.icon;
           const active = tab === t.id;

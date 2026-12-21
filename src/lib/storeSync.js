@@ -316,6 +316,35 @@ export async function compressImageFile(file, maxDim = 1100) {
 }
 
 /**
+ * Submits a storefront customer review directly to the Admin Approval Queue (status='pending', is_active=false)
+ */
+export async function submitCustomerReview({ customer, city, product, rating = 5, quote }) {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, message: 'Store database is offline.' };
+  }
+  const cleanName = String(customer || '').trim();
+  const cleanCity = String(city || '').trim();
+  const cleanQuote = String(quote || '').trim();
+  if (!cleanName || !cleanQuote) {
+    return { ok: false, message: 'Please enter your name and review.' };
+  }
+  const displayCustomer = cleanCity ? `${cleanName} · ${cleanCity}` : cleanName;
+  const { error } = await supabase.from('porshmens_reviews').insert({
+    customer: displayCustomer,
+    customer_city: cleanCity,
+    product: String(product || 'Porshmens Perfume').trim(),
+    tag: 'CUSTOMER REVIEW',
+    quote: cleanQuote,
+    rating: Math.max(1, Math.min(5, Number(rating || 5))),
+    status: 'pending',
+    is_active: false,
+    display_order: 50,
+  });
+  if (error) return { ok: false, message: error.message };
+  return { ok: true };
+}
+
+/**
  * Hydrates live products, reels, reviews & full store settings from Supabase.
  */
 export async function fetchLiveStoreData() {

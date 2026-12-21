@@ -326,6 +326,7 @@ export default function App() {
 
         <SocialProofAndStore
           reviews={liveStore.reviews}
+          products={liveStore.allProducts}
           settings={liveStore.settings}
           onOpenStoreInfo={() => setStoreInfoOpen(true)}
         />
