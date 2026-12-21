@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+:root {
+  --jet-black: #050505;
+  --obsidian-card: #0D0D0F;
+  --gold-light: #F6E2A5;
+  --gold-main: #D4AF37;
+  --gold-deep: #A67C20;
+  --pure-white: #FFFFFF;
+  --pearl: #F7F7F9;
+  --ruby: #9E1B32;
+  --sapphire: #11284B;
+}
+
+@layer base {
+  html {
+    background-color: var(--jet-black);
+    color: #ffffff;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Regal Crest & Brand Serif (Cinzel) */
+.font-royal {
+  font-family: 'Cinzel', Georgia, serif;
+}
+
+/* Expressive Haute-Parfumerie Editorial Serif (Playfair Display) */
+.font-editorial {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+/* Clean Luxury UI Sans (Plus Jakarta Sans) */
+.font-ui {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+/* Metallic Liquid Gold Gradient Text */
+.text-gold-gradient {
+  background: linear-gradient(125deg, #FBF0C8 0%, #D4AF37 45%, #F2D680 72%, #B58724 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Metallic Liquid Gold Button Surface */
+.bg-gold-gradient {
+  background: linear-gradient(120deg, #F2D98D 0%, #D4AF37 50%, #B88B24 100%);
+}
+.bg-gold-gradient:hover {
+  background: linear-gradient(120deg, #FBF0C8 0%, #E3BF4F 50%, #C99B30 100%);
+}
+
+/* Hide native cursor only inside custom magnetic cursor zones on desktop */
+@media (hover: hover) and (pointer: fine) {
+  [data-cursor] {
+    cursor: none !important;
+  }
+}
+
+/* Glass reflection beneath standing flacons */
+.bottle-reflect {
+  -webkit-box-reflect: below 2px linear-gradient(transparent 74%, rgba(255, 255, 255, 0.14));
+}
+
+/* Metallic sheen sweep on jewelry hover */
+@keyframes goldSheen {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+  }
+}
+
+.hover-sheen:hover .sheen-bar {
+  animation: goldSheen 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Rising Champagne-Gold Bokeh Motes (CSS-only, 60fps GPU composited) */
+@keyframes floatBokeh {
+  0% {
+    transform: translate3d(0, 28px, 0) scale(0.75);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.65;
+  }
+  80% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translate3d(14px, -110px, 0) scale(1.15);
+    opacity: 0;
+  }
+}
+
+.bokeh-mote {
+  animation: floatBokeh var(--dur, 9s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

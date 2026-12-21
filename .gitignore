@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+.env.local
+Screenshot_*.jpg
+VID_*.mp4
+*.log

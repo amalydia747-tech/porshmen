@@ -1,0 +1,312 @@
+{
+  "brand": {
+    "name": "PORSHMENS",
+    "fullName": "Porshmens Perfume",
+    "tagline": "Your destination for beautiful scents and thoughtful gifts",
+    "subTagline": "From luxurious perfumes to heartfelt presents for birthdays, surprises & special moments.",
+    "location": "Atonsu, Kumasi · Ashanti, Ghana",
+    "hours": "Mon – Sat · 9:00 AM – 6:00 PM",
+    "phone": "+233 55 324 1877",
+    "whatsappNumber": "233553241877",
+    "email": "portiaagy801@gmail.com",
+    "instagram": "@porshmens_perfume",
+    "tiktok": "@porshmens2",
+    "linktree": "https://linktr.ee/Porshmens_Perfume",
+    "assets": {
+      "logoCrest": "/assets/brand/logo-crest.webp",
+      "crestGoldSvg": "/assets/brand/pp-crest-gold.svg",
+      "crestDarkSvg": "/assets/brand/pp-crest-dark.svg",
+      "ribbonDiamondSvg": "/assets/brand/mist-diamond-gold.svg",
+      "bagFull": "/assets/brand/bag-full.webp",
+      "bagBack": "/assets/brand/bag-back.webp",
+      "bagFront": "/assets/brand/bag-front.webp",
+      "giftBoxOpen": "/assets/brand/gift-box-open.webp",
+      "heroVideo": "/assets/video/hero-scent.mp4"
+    }
+  },
+  "perfumes": [
+    {
+      "id": "supremacy-collectors-edition",
+      "name": "Supremacy Collector's Edition",
+      "house": "Afnan",
+      "concentration": "Eau de Parfum · 100ml",
+      "priceGhs": 700,
+      "gender": "Men / Bold Unisex",
+      "mood": "big-boss",
+      "moodLabel": "Big Boss & Oud",
+      "inStock": true,
+      "featured": true,
+      "tagline": "Sweet & rich long-lasting signature built for big-boss presence.",
+      "auraColor": "#8C96A0",
+      "longevity": 95,
+      "projection": 92,
+      "notes": {
+        "top": ["Pineapple", "Bergamot", "White Blossom", "Apple"],
+        "heart": ["Orange Blossom", "Birch", "Amber"],
+        "base": ["Oakmoss", "Musk", "Ambergris"]
+      },
+      "images": {
+        "flacon": "/assets/products/flacons/supremacy-collectors-edition-flacon.webp",
+        "boxed": "/assets/products/boxed/supremacy-collectors-edition-boxed.webp"
+      }
+    },
+    {
+      "id": "club-de-nuit-intense-man",
+      "name": "Club de Nuit Intense Man",
+      "house": "Armaf",
+      "concentration": "Eau de Toilette · 105ml",
+      "priceGhs": 500,
+      "gender": "Men",
+      "mood": "big-boss",
+      "moodLabel": "Big Boss & Oud",
+      "inStock": true,
+      "featured": true,
+      "tagline": "Iconic smoky birch & zesty citrus powerhouse that commands every room.",
+      "auraColor": "#6A727A",
+      "longevity": 94,
+      "projection": 95,
+      "notes": {
+        "top": ["Lemon", "Pineapple", "Bergamot", "Black Currant"],
+        "heart": ["Smoky Birch", "Jasmine", "Rose"],
+        "base": ["Musk", "Ambergris", "Patchouli", "Vanilla"]
+      },
+      "images": {
+        "flacon": "/assets/products/flacons/club-de-nuit-intense-man-flacon.webp",
+        "boxed": "/assets/products/boxed/club-de-nuit-intense-man-boxed.webp"
+      }
+    },
+    {
+      "id": "khamrah-lattafa",
+      "name": "Khamrah",
+      "house": "Lattafa",
+      "concentration": "Eau de Parfum · 100ml",
+      "priceGhs": 400,
+      "gender": "Unisex",
+      "mood": "sweet-gourmand",
+      "moodLabel": "Sweet & Gourmand",
+      "inStock": true,
+      "featured": true,
+      "tagline": "Warm spiced cinnamon, sweet dates & praline poured into cut crystal.",
+      "auraColor": "#D4842A",
+      "longevity": 96,
+      "projection": 90,
+      "notes": {
+        "top": ["Cinnamon", "Nutmeg", "Bergamot"],
+        "heart": ["Dates", "Praline", "Tuberose", "Mahonial"],
+        "base": ["Vanilla", "Tonka Bean", "Amberwood", "Myrrh"]
+      },
+      "images": {
+        "flacon": "/assets/products/flacons/khamrah-lattafa-flacon.webp",
+        "boxed": "/assets/products/boxed/khamrah-lattafa-boxed.webp"
+      }
+    },
+    {
+      "id": "9pm-rebel",
+      "name": "9pm Rebel",
+      "house": "Afnan",
+      "concentration": "Eau de Parfum · 100ml",
+      "priceGhs": 470,
+      "gender": "Unisex",
+      "mood": "night-intense",
+      "moodLabel": "Night Out & Intense",
+      "inStock": false,
+      "stockNote": "Restocking Soon — Tap to Pre-Order",
+      "featured": true,
+      "tagline": "Juicy pineapple, mandarin & caramelised oakmoss made for after-dark energy.",
+      "auraColor": "#B92838",
+      "longevity": 92,
+      "projection": 91,
+      "notes": {
+        "top": ["Pineapple", "Mandarin", "Granny Smith Apple"],
+        "heart": ["Cedarwood", "Oakmoss", "Vanilla"],
+        "base": ["Caramel", "Dry Woods", "Ambergris", "Musk"]
+      },
+      "images": {
+        "flacon": "/assets/products/flacons/9pm-rebel-flacon.webp",
+        "boxed": "/assets/products/boxed/9pm-rebel-boxed.webp"
+      }
+    },
+    {
+      "id": "asad-bourbon",
+      "name": "Asad Bourbon",
+      "house": "Lattafa",
+      "concentration": "Eau de Parfum · 100ml",
+      "priceGhs": 300,
+      "gender": "Unisex",
+      "mood": "big-boss",
+      "moodLabel": "Big Boss & Oud",
+      "inStock": false,
+      "stockNote": "Out of Stock — Reserve Next Drop",
+      "featured": false,
+      "tagline": "Spiced cacao, warm bourbon vanilla & lavender wrapped in bronze elegance.",
+      "auraColor": "#9C5B34",
+      "longevity": 90,
+      "projection": 86,
+      "notes": {
+        "top": ["Pink Pepper", "Lavender", "Mirabelle Plum"],
+        "heart": ["Cacao", "Nutmeg", "Davana"],
+        "base": ["Bourbon Vanilla", "Amber", "Vetiver"]
+      },
+      "images": {
+        "flacon": "/assets/products/flacons/asad-bourbon-flacon.webp",
+        "boxed": "/assets/products/boxed/asad-bourbon-boxed.webp"
+      }
+    },
+    {
+      "id": "fakhar-lattafa-gold",
+      "name": "Fakhar Gold Extrait",
+      "house": "Lattafa",
+      "concentration": "Eau de Parfum · 100ml",
+      "priceGhs": 290,
+      "gender": "Unisex",
+      "mood": "sweet-gourmand",
+      "moodLabel": "Sweet & Gourmand",
+      "inStock": true,
+      "featured": true,
+      "tagline": "Luxurious, long-lasting golden aura with luminous solar tuberose & amber.",
+      "auraColor": "#D6B05A",
+      "longevity": 88,
+      "projection": 85,
+      "notes": {
+        "top": ["Grapefruit", "Pink Pepper", "Cardamom"],
+        "heart": ["Tuberose", "Solar Notes", "Artemisia"],
+        "base": ["Amber", "Cashmeran", "Labdanum", "Leather"]
+      },
+      "images": {
+        "flacon": "/assets/products/flacons/fakhar-lattafa-gold-flacon.webp",
+        "boxed": "/assets/products/boxed/fakhar-lattafa-gold-boxed.webp"
+      }
+    },
+    {
+      "id": "rave-now",
+      "name": "Now by Rave",
+      "house": "Lattafa · Rave",
+      "concentration": "Eau de Parfum · 100ml",
+      "priceGhs": 200,
+      "gender": "Men & Women (Unisex)",
+      "mood": "fresh-everyday",
+      "moodLabel": "Fresh & Everyday",
+      "inStock": true,
+      "featured": false,
+      "tagline": "Bursting caramelized pineapple & crisp woods in a matte-obsidian lattice flacon.",
+      "auraColor": "#BFA15F",
+      "longevity": 85,
+      "projection": 84,
+      "notes": {
+        "top": ["Pineapple", "Black Currant", "Bergamot", "Apple"],
+        "heart": ["Birch", "Patchouli", "Moroccan Jasmine", "Rose"],
+        "base": ["Musk", "Oakmoss", "Vanilla", "Ambergris"]
+      },
+      "images": {
+        "flacon": "/assets/products/flacons/rave-now-flacon.webp",
+        "boxed": "/assets/products/boxed/rave-now-boxed.webp"
+      }
+    },
+    {
+      "id": "monark-edp",
+      "name": "Monark",
+      "house": "Monark",
+      "concentration": "Eau de Parfum · 100ml",
+      "priceGhs": 200,
+      "gender": "Men",
+      "mood": "night-intense",
+      "moodLabel": "Night Out & Intense",
+      "inStock": true,
+      "featured": false,
+      "tagline": "Regal smoky-woody evening scent etched with the crowned lion seal.",
+      "auraColor": "#7E242E",
+      "longevity": 84,
+      "projection": 82,
+      "notes": {
+        "top": ["Bergamot", "Cardamom", "Black Pepper"],
+        "heart": ["Cedarwood", "Lavender", "Clary Sage"],
+        "base": ["Smoky Amber", "Vetiver", "Dark Musk"]
+      },
+      "images": {
+        "flacon": "/assets/products/flacons/monark-edp-flacon.webp",
+        "boxed": "/assets/products/boxed/monark-edp-boxed.webp"
+      }
+    }
+  ],
+  "spraysAndDuos": [
+    {
+      "id": "matelot-duo",
+      "name": "Matelot Spray & Deodorant",
+      "house": "Matelot",
+      "concentration": "EDP + Perfumed Body Spray Duo",
+      "priceGhs": 210,
+      "gender": "Men / Fresh Unisex",
+      "mood": "fresh-everyday",
+      "inStock": true,
+      "tagline": "Crisp marine breeze, nautical freshness & all-day layering duo.",
+      "auraColor": "#28589C",
+      "notes": {
+        "top": ["Sea Salt", "Mint", "Bergamot"],
+        "heart": ["Lavender", "Marine Accord"],
+        "base": ["Driftwood", "Clean White Musk"]
+      },
+      "images": {
+        "flacon": "/assets/products/flacons/matelot-duo-flacon.webp",
+        "boxed": "/assets/products/boxed/matelot-duo-boxed.webp"
+      }
+    }
+  ],
+  "giftsets": [
+    {
+      "id": "supremacy-giftset",
+      "name": "Supremacy 4-in-1 Giftset",
+      "house": "Afnan",
+      "priceGhs": 200,
+      "compareAtGhs": 220,
+      "gender": "Unisex",
+      "inStock": true,
+      "tagline": "Four miniature Supremacy editions in one ready-to-gift collector's presentation box.",
+      "images": {
+        "studio": "/assets/products/flacons/supremacy-giftset-studio.webp",
+        "boxed": "/assets/products/boxed/supremacy-giftset-boxed.webp"
+      }
+    },
+    {
+      "id": "lattafa-pride-giftset",
+      "name": "Lattafa Pride 5-in-1 Giftset",
+      "house": "Lattafa Pride",
+      "priceGhs": 280,
+      "gender": "Unisex",
+      "inStock": true,
+      "tagline": "Five artisanal Lattafa Pride signatures curated for birthdays & thoughtful surprises.",
+      "images": {
+        "studio": "/assets/products/flacons/lattafa-pride-giftset-studio.webp",
+        "boxed": "/assets/products/boxed/lattafa-pride-giftset-boxed.webp"
+      }
+    }
+  ],
+  "accessories": [
+    {
+      "id": "champagne-gold-necklace",
+      "name": "Signature Gold Bar Necklace",
+      "category": "Necklaces",
+      "priceGhs": 85,
+      "inStock": true,
+      "tagline": "Warm 18k gold-toned chain with minimalist bar pendant — perfect gift-box pairing.",
+      "image": "/assets/accessories/necklace-gold.webp"
+    },
+    {
+      "id": "champagne-gold-cuff",
+      "name": "Sculpted Gold Cuff Bracelet",
+      "category": "Bracelets",
+      "priceGhs": 75,
+      "inStock": true,
+      "tagline": "Brushed satin finish with mirror-polished edges for effortless wrist layering.",
+      "image": "/assets/accessories/cuff-bracelet-gold.webp"
+    },
+    {
+      "id": "champagne-gold-anklet",
+      "name": "Delicate Gold Bead Anklet",
+      "category": "Anklets",
+      "priceGhs": 60,
+      "inStock": true,
+      "tagline": "Fine-link gleaming bead-station anklet crafted for special-occasion gifting.",
+      "image": "/assets/accessories/bead-anklet-gold.webp"
+    }
+  ]
+}

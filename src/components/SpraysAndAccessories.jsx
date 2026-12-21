@@ -1,0 +1,342 @@
+import React, { useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { ShoppingBag, Package, ArrowUpRight, Plus } from 'lucide-react';
+import {
+  SPRAYS_AND_DUOS,
+  ACCESSORIES,
+  WHOLESALE_TIERS,
+  formatPrice,
+  buildWhatsAppUrl,
+} from '../data/catalog';
+import { MaskedHeading, DrawGoldRule, EditorialRise } from './ShowroomReveal';
+import { fragranceSound } from '../utils/soundEngine';
+
+const WHOLESALE_BRANDS = ['Mixed Bestsellers', 'Lattafa', 'Afnan', 'Armaf', 'Giftsets & Sprays'];
+
+/**
+ * Mobile (< lg): Compact 2×2 Native App Grid (Matelot Sapphire + 3 Gold Jewelry pieces) + Compact Wholesale Tabs
+ * Desktop (lg+): Featured Sapphire Matelot Editorial Card + 3-Col Floating Gold Jewelry + Full Wholesale Desk
+ */
+export default function SpraysAndAccessories({ currency, onAddToBag }) {
+  const matelot = SPRAYS_AND_DUOS[0];
+  const [showMatelotBox, setShowMatelotBox] = useState(false);
+  const [selectedTier, setSelectedTier] = useState(WHOLESALE_TIERS[1]);
+  const [selectedBrandFocus, setSelectedBrandFocus] = useState(WHOLESALE_BRANDS[0]);
+  const itemRefs = useRef({});
+
+  const addCutout = (item, image, subtitle) => {
+    const rect = itemRefs.current[item.id]?.getBoundingClientRect();
+    onAddToBag(
+      {
+        id: item.id,
+        name: item.name,
+        priceGhs: item.priceGhs,
+        image,
+        subtitle,
+      },
+      rect
+    );
+  };
+
+  const wholesaleUrl = buildWhatsAppUrl(
+    `Hello Porshmens Perfume! I'm interested in your WHOLESALE pricing.\n• Tier: ${selectedTier.title} (${selectedTier.qty})\n• Focus: ${selectedBrandFocus}\nPlease share your latest wholesale price list!`
+  );
+
+  return (
+    <section
+      id="sprays-jewelry"
+      className="py-10 sm:py-16 md:py-24 bg-[#F7F7F9] text-[#050505] overflow-hidden"
+    >
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 md:px-12">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-2 pb-4 md:pb-7">
+          <div>
+            <p className="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.22em] text-[#B88B24] mb-1">
+              Everyday Freshness &amp; Fine Accents
+            </p>
+            <MaskedHeading className="font-royal text-2xl sm:text-4xl md:text-[52px] font-medium leading-[1.08]">
+              Body Sprays &amp; <span className="font-editorial italic text-[#B88B24]">Gold Jewelry</span>
+            </MaskedHeading>
+          </div>
+          <p className="hidden md:block text-[14.5px] text-black/60 max-w-sm">
+            Layer crisp deodorant duos with 18k gold-tone necklaces, cuffs, and anklets crafted for
+            everyday shine and gifting.
+          </p>
+        </div>
+        <DrawGoldRule light />
+
+        {/* MOBILE 2×2 NATIVE APP GRID (< lg): Matelot + 3 Gold Jewelry Cards cleanly aligned! */}
+        <div className="mt-5 grid grid-cols-2 gap-3 lg:hidden">
+          {/* Card 1: Midnight Sapphire Matelot Duo */}
+          <div className="rounded-2xl bg-gradient-to-br from-[#0B192C] to-[#122D52] text-white p-3.5 flex flex-col justify-between shadow-md">
+            <div className="flex items-center justify-between text-[9.5px]">
+              <span className="text-[#93C5FD] font-semibold uppercase">Spray Duo</span>
+              <button
+                onClick={() => setShowMatelotBox((v) => !v)}
+                className="text-white/75 underline cursor-pointer"
+              >
+                {showMatelotBox ? 'Studio' : 'Real'}
+              </button>
+            </div>
+            <div
+              onClick={() => setShowMatelotBox((v) => !v)}
+              className="relative h-[126px] my-2 flex items-center justify-center overflow-hidden rounded-xl"
+            >
+              <img
+                ref={(el) => (itemRefs.current[matelot.id] = el)}
+                src={showMatelotBox ? matelot.images.boxed : matelot.images.flacon}
+                alt={matelot.name}
+                className={showMatelotBox ? 'w-full h-full object-cover' : 'max-h-full w-auto object-contain'}
+              />
+            </div>
+            <div className="pt-2 border-t border-white/15 space-y-1.5">
+              <h3 className="font-editorial text-[15px] leading-tight line-clamp-1">{matelot.name}</h3>
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-bold text-[#F6E2A5]">
+                  {formatPrice(matelot.priceGhs, currency)}
+                </span>
+                <button
+                  onClick={() => addCutout(matelot, matelot.images.flacon, matelot.concentration)}
+                  aria-label="Add Matelot Duo"
+                  className="w-7 h-7 rounded-full bg-gold-gradient text-[#050505] flex items-center justify-center cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Cards 2–4: 3 Crisp White Gold Jewelry Cards */}
+          {ACCESSORIES.map((acc) => (
+            <div
+              key={acc.id}
+              className="rounded-2xl bg-white border border-black/8 p-3.5 flex flex-col justify-between shadow-sm"
+            >
+              <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#B88B24]">
+                {acc.category}
+              </span>
+              <div className="h-[126px] my-2 flex items-center justify-center">
+                <img
+                  ref={(el) => (itemRefs.current[acc.id] = el)}
+                  src={acc.image}
+                  alt={acc.name}
+                  className="max-h-[115px] w-auto object-contain drop-shadow-[0_12px_16px_rgba(0,0,0,0.14)]"
+                />
+              </div>
+              <div className="pt-2 border-t border-black/8 space-y-1.5">
+                <h4 className="font-editorial text-[15px] text-[#050505] leading-tight line-clamp-1">
+                  {acc.name}
+                </h4>
+                <div className="flex items-center justify-between">
+                  <span className="text-[13px] font-bold text-[#050505]">
+                    {formatPrice(acc.priceGhs, currency)}
+                  </span>
+                  <button
+                    onClick={() => addCutout(acc, acc.image, acc.category)}
+                    aria-label={`Add ${acc.name}`}
+                    className="w-7 h-7 rounded-full bg-[#050505] text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* DESKTOP EDITORIAL LAYOUT (lg+) */}
+        <div className="hidden lg:grid mt-12 grid-cols-12 gap-7 items-stretch">
+          <EditorialRise className="col-span-5 rounded-3xl flex flex-col justify-between bg-gradient-to-br from-[#0B192C] via-[#102644] to-[#081322] text-white p-8 shadow-[0_20px_50px_rgba(11,25,44,0.2)]">
+            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider">
+              <span className="text-[#93C5FD]">Everyday Bestseller</span>
+              <button
+                onClick={() => setShowMatelotBox((v) => !v)}
+                className="rounded-full border border-white/25 px-3 py-1 text-[10.5px] hover:bg-white hover:text-[#0B192C] transition-colors cursor-pointer"
+              >
+                {showMatelotBox ? 'Studio View' : 'Real Stock Photo'}
+              </button>
+            </div>
+
+            <div
+              onClick={() => setShowMatelotBox((v) => !v)}
+              data-cursor="Inspect"
+              className="relative my-6 h-[310px] flex items-center justify-center cursor-pointer overflow-hidden rounded-2xl"
+            >
+              <img
+                src={matelot.images.flacon}
+                alt={matelot.name}
+                className={`max-h-full w-auto object-contain drop-shadow-[0_22px_32px_rgba(0,0,0,0.55)] transition-all duration-500 ${
+                  showMatelotBox ? 'opacity-0 scale-95' : 'opacity-100 hover:-translate-y-1.5'
+                }`}
+              />
+              <img
+                src={matelot.images.boxed}
+                alt={`${matelot.name} real photo`}
+                className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ${
+                  showMatelotBox ? 'opacity-100 scale-100' : 'opacity-0 scale-105 pointer-events-none'
+                }`}
+              />
+            </div>
+
+            <div className="pt-4 border-t border-white/15 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-xs text-blue-200/75">{matelot.concentration}</p>
+                <h3 className="font-editorial text-3xl text-white mt-0.5">{matelot.name}</h3>
+                <p className="text-lg font-bold text-[#F6E2A5] mt-1">
+                  {formatPrice(matelot.priceGhs, currency)}
+                </p>
+              </div>
+              <button
+                onClick={() => addCutout(matelot, matelot.images.flacon, matelot.concentration)}
+                className="rounded-full bg-gold-gradient text-[#050505] px-5 py-3 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer flex-shrink-0"
+              >
+                <ShoppingBag className="w-3.5 h-3.5" />
+                Add Duo
+              </button>
+            </div>
+          </EditorialRise>
+
+          <div className="col-span-7 grid grid-cols-3 gap-6">
+            {ACCESSORIES.map((acc, idx) => (
+              <EditorialRise
+                key={acc.id}
+                delay={0.08 * (idx + 1)}
+                className="hover-sheen group relative rounded-3xl bg-white border border-black/8 hover:border-[#D4AF37]/60 p-5 flex flex-col justify-between overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.03)] transition-all"
+              >
+                <span className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#B88B24]">
+                  {acc.category}
+                </span>
+
+                <div className="relative h-[240px] flex items-center justify-center my-4 overflow-hidden">
+                  <div className="sheen-bar absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-[#F6E2A5]/65 to-transparent -translate-x-[180%] pointer-events-none z-20" />
+                  <motion.img
+                    src={acc.image}
+                    alt={acc.name}
+                    whileHover={{ y: -8, scale: 1.05 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 18 }}
+                    className="max-h-[190px] w-auto object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.16)]"
+                  />
+                </div>
+
+                <div className="space-y-3 border-t border-black/8 pt-4">
+                  <div>
+                    <h4 className="font-editorial text-xl text-[#050505] leading-snug">{acc.name}</h4>
+                    <p className="text-xs text-black/55 mt-1 leading-relaxed">{acc.tagline}</p>
+                  </div>
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-sm font-bold text-[#050505]">
+                      {formatPrice(acc.priceGhs, currency)}
+                    </span>
+                    <button
+                      onClick={() => addCutout(acc, acc.image, acc.category)}
+                      className="rounded-full bg-[#050505] text-white hover:bg-[#D4AF37] hover:text-[#050505] transition-colors px-3.5 py-1.5 text-[11px] font-semibold cursor-pointer"
+                    >
+                      + Add
+                    </button>
+                  </div>
+                </div>
+              </EditorialRise>
+            ))}
+          </div>
+        </div>
+
+        {/* DEEP ROYAL EMERALD-BLACK (#061812) & METALLIC GOLD WHOLESALE DESK */}
+        <EditorialRise className="mt-8 md:mt-20 rounded-3xl md:rounded-[32px] bg-gradient-to-br from-[#061812] via-[#0A251C] to-[#040E0A] text-white p-5 sm:p-10 md:p-14 border border-[#D4AF37]/35 relative overflow-hidden shadow-[0_24px_70px_rgba(6,24,18,0.34)]">
+          <div className="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-[radial-gradient(circle,rgba(212,175,55,0.22)_0%,rgba(16,185,129,0.1)_40%,transparent_70%)] pointer-events-none" />
+          <div className="absolute -left-24 -bottom-24 w-80 h-80 rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.16)_0%,transparent_70%)] pointer-events-none" />
+
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start">
+            <div className="lg:col-span-5 space-y-3">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#D4AF37]/40 bg-[#D4AF37]/10 px-3 py-1 text-[10.5px] font-semibold text-[#F6E2A5]">
+                <Package className="w-3.5 h-3.5" />
+                Wholesale &amp; Reseller Desk
+              </div>
+              <h3 className="font-royal text-2xl sm:text-4xl md:text-5xl text-white leading-[1.08]">
+                Stock Your Shop With <span className="text-gold-gradient">Original Scents</span>
+              </h3>
+              <p className="text-[13px] md:text-[14.5px] text-white/70 leading-relaxed">
+                Direct reseller pricing for vendors, campus sellers, salons &amp; event gifting
+                across Kumasi, Accra, and nationwide.
+              </p>
+
+              <div className="pt-1 flex gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap">
+                {WHOLESALE_BRANDS.map((b) => (
+                  <button
+                    key={b}
+                    onClick={() => {
+                      fragranceSound.playCrystalClink();
+                      setSelectedBrandFocus(b);
+                    }}
+                    className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                      selectedBrandFocus === b
+                        ? 'bg-gold-gradient text-[#050505] border-transparent'
+                        : 'border-white/15 bg-white/[0.04] text-white/75'
+                    }`}
+                  >
+                    {b}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="lg:col-span-7 space-y-3">
+              {/* 3-Column Compact Tier Cards on Mobile, Stacked Detailed Rows on Desktop */}
+              <div className="grid grid-cols-3 lg:grid-cols-1 gap-2 lg:gap-3">
+                {WHOLESALE_TIERS.map((tier) => {
+                  const active = selectedTier.id === tier.id;
+                  return (
+                    <button
+                      key={tier.id}
+                      onClick={() => {
+                        fragranceSound.playCrystalClink();
+                        setSelectedTier(tier);
+                      }}
+                      className={`text-left p-3 lg:p-5 rounded-2xl border transition-all cursor-pointer ${
+                        active
+                          ? 'border-[#D4AF37] bg-[#D4AF37]/[0.12]'
+                          : 'border-white/12 bg-white/[0.03] hover:border-white/30'
+                      }`}
+                    >
+                      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-1">
+                        <span className="font-editorial text-[14.5px] lg:text-2xl text-white leading-tight">
+                          {tier.title.split(' ')[0]}
+                          <span className="hidden lg:inline"> {tier.title.split(' ').slice(1).join(' ')}</span>
+                        </span>
+                        <span className="text-[10.5px] lg:text-[11px] font-semibold text-[#F6E2A5]">
+                          {tier.qty}
+                        </span>
+                      </div>
+                      <p className="hidden lg:block text-[13px] text-white/65 mt-2 leading-relaxed">
+                        {tier.perks}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Active tier details summary on mobile */}
+              <p className="lg:hidden text-[12px] text-white/70 bg-white/[0.03] border border-white/10 rounded-xl px-3.5 py-2.5 leading-relaxed">
+                <span className="text-[#F6E2A5] font-semibold">{selectedTier.title}:</span> {selectedTier.perks}
+              </p>
+
+              <div className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="hidden sm:block text-xs text-white/55">
+                  Selected: <span className="text-[#F6E2A5] font-medium">{selectedTier.title} · {selectedBrandFocus}</span>
+                </p>
+                <a
+                  href={wholesaleUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full sm:w-auto rounded-full bg-gold-gradient text-[#050505] px-6 py-3 text-[12.5px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
+                >
+                  Request Wholesale Price List
+                  <ArrowUpRight className="w-4 h-4" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </EditorialRise>
+      </div>
+    </section>
+  );
+}
