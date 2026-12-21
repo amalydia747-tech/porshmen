@@ -4,6 +4,7 @@ import {
   SPRAYS_AND_DUOS,
   GIFTSETS,
   ACCESSORIES,
+  CLIENT_REVIEWS,
   BRAND,
 } from '../data/catalog';
 
@@ -51,6 +52,9 @@ export const DEFAULT_SETTINGS = {
   whatsapp_number: BRAND.whatsappNumber,
   usd_rate: 15.2,
   gbp_rate: 19.4,
+  box_discount_pct: 5,
+  store_hours: BRAND.hours,
+  store_location: BRAND.location,
 };
 
 export const DEFAULT_STORE = {
@@ -78,12 +82,76 @@ export const DEFAULT_STORE = {
   giftsets: GIFTSETS,
   accessories: ACCESSORIES,
   reels: DEFAULT_REELS,
+  reviews: CLIENT_REVIEWS,
   settings: DEFAULT_SETTINGS,
 };
 
+export function generateOrderCode(prefix = 'PP') {
+  const num = Math.floor(1000 + Math.random() * 9000);
+  return `${prefix}-${num}`;
+}
+
+export function buildStoreWhatsAppUrl(message, whatsappNumber) {
+  const cleanNum = String(whatsappNumber || BRAND.whatsappNumber).replace(/[^\d]/g, '');
+  return `https://wa.me/${cleanNum}?text=${encodeURIComponent(message)}`;
+}
+
 /**
- * Hydrates live products, reels & store settings from Supabase if configured.
- * Falls back cleanly to local DEFAULT_STORE for instant first render.
+ * Logs any customer order, custom surprise box, wholesale inquiry, or restock reservation
+ * into public.porshmens_orders so it appears immediately inside /admin -> Orders.
+ */
+export async function logOrderToSupabase(payload) {
+  const orderCode = payload.orderCode || generateOrderCode(payload.orderType === 'wholesale' ? 'WH' : 'PP');
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, orderCode };
+  }
+  try {
+    const { error } = await supabase.from('porshmens_orders').insert({
+      order_code: orderCode,
+      order_type: payload.orderType || 'retail',
+      status: 'new',
+      customer_name: payload.customerName || '',
+      customer_phone: payload.customerPhone || '',
+      delivery_zone: payload.deliveryZone || 'Kumasi (Same-Day)',
+      delivery_note: payload.deliveryNote || '',
+      gift_note: payload.giftNote || '',
+      items: payload.items || [],
+      total_ghs: Number(payload.totalGhs || 0),
+      currency: payload.currency || 'GHS',
+    });
+    if (error) console.warn('Order log warning:', error.message);
+    return { ok: !error, orderCode };
+  } catch (err) {
+    console.warn('Order log fallback:', err);
+    return { ok: false, orderCode };
+  }
+}
+
+/**
+ * Client-side fast photo optimizer for phone uploads in /admin (resizes to max 1100px WebP)
+ */
+export async function compressImageFile(file, maxDim = 1100) {
+  if (!file || !file.type.startsWith('image/')) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
+    const w = Math.round(bitmap.width * scale);
+    const h = Math.round(bitmap.height * scale);
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.88));
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.[^.]+$/, '.webp'), { type: 'image/webp' });
+  } catch {
+    return file;
+  }
+}
+
+/**
+ * Hydrates live products, reels, reviews & store settings from Supabase.
  */
 export async function fetchLiveStoreData() {
   if (!isSupabaseConfigured || !supabase) {
@@ -91,9 +159,18 @@ export async function fetchLiveStoreData() {
   }
 
   try {
-    const [prodRes, reelRes, setRes] = await Promise.all([
+    const [prodRes, reelRes, revRes, setRes] = await Promise.all([
       supabase.from('porshmens_products').select('*').order('display_order', { ascending: true }),
-      supabase.from('porshmens_reels').select('*').order('display_order', { ascending: true }),
+      supabase
+        .from('porshmens_reels')
+        .select('*')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true }),
+      supabase
+        .from('porshmens_reviews')
+        .select('*')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true }),
       supabase.from('porshmens_settings').select('*').eq('id', 1).maybeSingle(),
     ]);
 
@@ -152,12 +229,26 @@ export async function fetchLiveStoreData() {
       }));
     }
 
+    if (!revRes.error && Array.isArray(revRes.data) && revRes.data.length > 0) {
+      next.reviews = revRes.data.map((r) => ({
+        id: r.id,
+        customer: r.customer,
+        product: r.product,
+        tag: r.tag || 'VERIFIED BUYER',
+        quote: r.quote,
+        rating: Number(r.rating || 5),
+      }));
+    }
+
     if (!setRes.error && setRes.data) {
       next.settings = {
         announcement_text: setRes.data.announcement_text ?? DEFAULT_SETTINGS.announcement_text,
         whatsapp_number: setRes.data.whatsapp_number || DEFAULT_SETTINGS.whatsapp_number,
         usd_rate: Number(setRes.data.usd_rate || DEFAULT_SETTINGS.usd_rate),
         gbp_rate: Number(setRes.data.gbp_rate || DEFAULT_SETTINGS.gbp_rate),
+        box_discount_pct: Number(setRes.data.box_discount_pct ?? DEFAULT_SETTINGS.box_discount_pct),
+        store_hours: setRes.data.store_hours || DEFAULT_SETTINGS.store_hours,
+        store_location: setRes.data.store_location || DEFAULT_SETTINGS.store_location,
       };
     }
 

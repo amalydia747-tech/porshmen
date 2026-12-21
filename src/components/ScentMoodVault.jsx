@@ -17,8 +17,13 @@ const JEWEL_MOODS = [
  * 3D Perspective Scent Mood Vault on Deep Jet Black (#08080A)
  * Continuous rAF drag-scrubbing + jewel-coded mood filters + 2.2x Crystal Engraving Loupe
  */
-export default function ScentMoodVault({ currency, onAddToBag }) {
-  const allVaultItems = useMemo(() => [...PERFUMES, ...SPRAYS_AND_DUOS], []);
+export default function ScentMoodVault({
+  currency,
+  perfumes = PERFUMES,
+  sprays = SPRAYS_AND_DUOS,
+  onAddToBag,
+}) {
+  const allVaultItems = useMemo(() => [...perfumes, ...sprays], [perfumes, sprays]);
   const [mood, setMood] = useState('all');
 
   const items = useMemo(() => {

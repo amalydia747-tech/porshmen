@@ -6,7 +6,11 @@ import { MaskedHeading, DrawGoldRule, EditorialRise } from './ShowroomReveal';
 /**
  * Compact 3-Col Trust Strip + 2-Col Native App Reviews Grid on Mobile + Kumasi Boutique Card
  */
-export default function SocialProofAndStore({ onOpenStoreInfo }) {
+export default function SocialProofAndStore({
+  reviews = CLIENT_REVIEWS,
+  settings,
+  onOpenStoreInfo,
+}) {
   return (
     <section id="reviews" className="py-10 sm:py-16 md:py-24 bg-white text-[#050505]">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8 md:px-12">
@@ -78,7 +82,7 @@ export default function SocialProofAndStore({ onOpenStoreInfo }) {
 
         {/* 2-Column Native App Client Reviews Grid on Mobile, 4-Column on Desktop */}
         <div className="mt-6 md:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
-          {CLIENT_REVIEWS.map((rev, idx) => (
+          {reviews.map((rev, idx) => (
             <EditorialRise
               key={rev.id}
               delay={idx * 0.06}
@@ -119,7 +123,7 @@ export default function SocialProofAndStore({ onOpenStoreInfo }) {
                   Boutique
                 </p>
                 <p className="font-editorial text-[15px] sm:text-2xl text-[#050505] leading-tight">
-                  {BRAND.location}
+                  {settings?.store_location || BRAND.location}
                 </p>
               </div>
             </div>
@@ -132,7 +136,7 @@ export default function SocialProofAndStore({ onOpenStoreInfo }) {
                   Hours
                 </p>
                 <p className="font-editorial text-[15px] sm:text-2xl text-[#050505] leading-tight">
-                  {BRAND.hours}
+                  {settings?.store_hours || BRAND.hours}
                 </p>
               </div>
             </div>

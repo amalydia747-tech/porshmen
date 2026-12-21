@@ -6,8 +6,12 @@ import {
   ACCESSORIES,
   WHOLESALE_TIERS,
   formatPrice,
-  buildWhatsAppUrl,
 } from '../data/catalog';
+import {
+  buildStoreWhatsAppUrl,
+  generateOrderCode,
+  logOrderToSupabase,
+} from '../lib/storeSync';
 import { MaskedHeading, DrawGoldRule, EditorialRise } from './ShowroomReveal';
 import { fragranceSound } from '../utils/soundEngine';
 
@@ -17,8 +21,14 @@ const WHOLESALE_BRANDS = ['Mixed Bestsellers', 'Lattafa', 'Afnan', 'Armaf', 'Gif
  * Mobile (< lg): Compact 2×2 Native App Grid (Matelot Sapphire + 3 Gold Jewelry pieces) + Compact Wholesale Tabs
  * Desktop (lg+): Featured Sapphire Matelot Editorial Card + 3-Col Floating Gold Jewelry + Full Wholesale Desk
  */
-export default function SpraysAndAccessories({ currency, onAddToBag }) {
-  const matelot = SPRAYS_AND_DUOS[0];
+export default function SpraysAndAccessories({
+  currency,
+  sprays = SPRAYS_AND_DUOS,
+  accessories = ACCESSORIES,
+  settings,
+  onAddToBag,
+}) {
+  const matelot = sprays[0] || SPRAYS_AND_DUOS[0];
   const [showMatelotBox, setShowMatelotBox] = useState(false);
   const [selectedTier, setSelectedTier] = useState(WHOLESALE_TIERS[1]);
   const [selectedBrandFocus, setSelectedBrandFocus] = useState(WHOLESALE_BRANDS[0]);
@@ -38,9 +48,20 @@ export default function SpraysAndAccessories({ currency, onAddToBag }) {
     );
   };
 
-  const wholesaleUrl = buildWhatsAppUrl(
-    `Hello Porshmens Perfume! I'm interested in your WHOLESALE pricing.\n• Tier: ${selectedTier.title} (${selectedTier.qty})\n• Focus: ${selectedBrandFocus}\nPlease share your latest wholesale price list!`
-  );
+  const handleWholesaleInquiry = async () => {
+    const orderCode = generateOrderCode('WH');
+    await logOrderToSupabase({
+      orderCode,
+      orderType: 'wholesale',
+      deliveryZone: 'Wholesale Inquiry',
+      deliveryNote: `${selectedTier.title} (${selectedTier.qty}) · Focus: ${selectedBrandFocus}`,
+      items: [{ name: `${selectedTier.title} — ${selectedBrandFocus}`, qty: 1, priceGhs: 0 }],
+      totalGhs: 0,
+      currency,
+    });
+    const msg = `Hello Porshmens Perfume! Wholesale Inquiry Ref: *${orderCode}*\n• Tier: ${selectedTier.title} (${selectedTier.qty})\n• Focus: ${selectedBrandFocus}\nPlease share your latest wholesale price list!`;
+    window.open(buildStoreWhatsAppUrl(msg, settings?.whatsapp_number), '_blank', 'noopener,noreferrer');
+  };
 
   return (
     <section
@@ -107,7 +128,7 @@ export default function SpraysAndAccessories({ currency, onAddToBag }) {
           </div>
 
           {/* Cards 2–4: 3 Crisp White Gold Jewelry Cards */}
-          {ACCESSORIES.map((acc) => (
+          {accessories.map((acc) => (
             <div
               key={acc.id}
               className="rounded-2xl bg-white border border-black/8 p-3.5 flex flex-col justify-between shadow-sm"
@@ -197,7 +218,7 @@ export default function SpraysAndAccessories({ currency, onAddToBag }) {
           </EditorialRise>
 
           <div className="col-span-7 grid grid-cols-3 gap-6">
-            {ACCESSORIES.map((acc, idx) => (
+            {accessories.map((acc, idx) => (
               <EditorialRise
                 key={acc.id}
                 delay={0.08 * (idx + 1)}
@@ -323,15 +344,13 @@ export default function SpraysAndAccessories({ currency, onAddToBag }) {
                 <p className="hidden sm:block text-xs text-white/55">
                   Selected: <span className="text-[#F6E2A5] font-medium">{selectedTier.title} · {selectedBrandFocus}</span>
                 </p>
-                <a
-                  href={wholesaleUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full sm:w-auto rounded-full bg-gold-gradient text-[#050505] px-6 py-3 text-[12.5px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
+                <button
+                  onClick={handleWholesaleInquiry}
+                  className="w-full sm:w-auto rounded-full bg-gold-gradient text-[#050505] px-6 py-3 text-[12.5px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_10px_28px_rgba(212,175,55,0.28)] cursor-pointer"
                 >
                   Request Wholesale Price List
                   <ArrowUpRight className="w-4 h-4" />
-                </a>
+                </button>
               </div>
             </div>
           </div>

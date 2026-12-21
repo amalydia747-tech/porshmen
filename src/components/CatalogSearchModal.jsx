@@ -6,19 +6,45 @@ import { LUXURY_EASE } from './ShowroomReveal';
 
 const CATEGORIES = ['All', 'Perfume', 'Gift Set', 'Body Spray & Duo', 'Necklaces', 'Bracelets', 'Anklets'];
 
-export default function CatalogSearchModal({ open, onClose, currency, onAddToBag }) {
+export default function CatalogSearchModal({ open, onClose, currency, liveStore, onAddToBag }) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
 
+  const allItems = useMemo(() => {
+    if (!liveStore) return ALL_SHOPPABLE_ITEMS;
+    return [
+      ...(liveStore.perfumes || []).map((p) => ({
+        ...p,
+        kind: 'Perfume',
+        primaryImage: p.images?.flacon || p.image,
+      })),
+      ...(liveStore.sprays || []).map((s) => ({
+        ...s,
+        kind: 'Body Spray & Duo',
+        primaryImage: s.images?.flacon || s.image,
+      })),
+      ...(liveStore.giftsets || []).map((g) => ({
+        ...g,
+        kind: 'Gift Set',
+        primaryImage: g.images?.studio || g.images?.flacon || g.image,
+      })),
+      ...(liveStore.accessories || []).map((a) => ({
+        ...a,
+        kind: a.house || a.category || 'Accessories',
+        primaryImage: a.image || a.images?.flacon,
+      })),
+    ];
+  }, [liveStore]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return ALL_SHOPPABLE_ITEMS.filter((item) => {
+    return allItems.filter((item) => {
       if (category !== 'All' && item.kind !== category) return false;
       if (!q) return true;
       const hay = `${item.name} ${item.house || ''} ${item.kind} ${item.tagline || ''}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [query, category]);
+  }, [allItems, query, category]);
 
   return (
     <AnimatePresence>

@@ -8,21 +8,33 @@ import {
   GIFTSETS,
   ACCESSORIES,
   formatPrice,
-  buildWhatsAppUrl,
 } from '../data/catalog';
+import {
+  buildStoreWhatsAppUrl,
+  generateOrderCode,
+  logOrderToSupabase,
+} from '../lib/storeSync';
 import { MaskedHeading, DrawGoldRule, EditorialRise } from './ShowroomReveal';
 import { fragranceSound } from '../utils/soundEngine';
 
 /**
  * Pure Crisp White (#FFFFFF) + Gold Luxury Gift Atelier & Birthday Surprise Box Builder
  */
-export default function GiftAtelier({ currency, onAddToBag }) {
-  const inStockPerfumes = useMemo(() => PERFUMES.filter((p) => p.inStock), []);
+export default function GiftAtelier({
+  currency,
+  perfumes = PERFUMES,
+  sprays = SPRAYS_AND_DUOS,
+  giftsets = GIFTSETS,
+  accessories = ACCESSORIES,
+  settings,
+  onAddToBag,
+}) {
+  const inStockPerfumes = useMemo(() => perfumes.filter((p) => p.inStock), [perfumes]);
   const [selectedPerfume, setSelectedPerfume] = useState(
     inStockPerfumes.find((p) => p.id === 'khamrah-lattafa') || inStockPerfumes[0]
   );
   const [includeSpray, setIncludeSpray] = useState(false);
-  const [selectedJewelry, setSelectedJewelry] = useState(ACCESSORIES[1]);
+  const [selectedJewelry, setSelectedJewelry] = useState(accessories[1] || accessories[0] || null);
   const [cardNote, setCardNote] = useState('');
   const [activeSetPreview, setActiveSetPreview] = useState({});
   const [mobileStep, setMobileStep] = useState(1); // 1=Perfume, 2=Spray, 3=Jewelry, 4=Note
@@ -30,7 +42,7 @@ export default function GiftAtelier({ currency, onAddToBag }) {
 
   const boxStageRef = useRef(null);
   const setImgRefs = useRef({});
-  const sprayItem = SPRAYS_AND_DUOS[0];
+  const sprayItem = sprays[0] || SPRAYS_AND_DUOS[0];
 
   const boxItems = useMemo(() => {
     const list = [];
@@ -40,8 +52,9 @@ export default function GiftAtelier({ currency, onAddToBag }) {
     return list;
   }, [selectedPerfume, includeSpray, sprayItem, selectedJewelry]);
 
+  const discountPct = Number(settings?.box_discount_pct ?? 5);
   const rawTotal = boxItems.reduce((sum, it) => sum + it.priceGhs, 0);
-  const bundleDiscount = boxItems.length >= 2 ? Math.round(rawTotal * 0.05) : 0;
+  const bundleDiscount = boxItems.length >= 2 && discountPct > 0 ? Math.round(rawTotal * (discountPct / 100)) : 0;
   const finalTotal = rawTotal - bundleDiscount;
 
   const handleAddGiftset = (set) => {
@@ -85,18 +98,28 @@ export default function GiftAtelier({ currency, onAddToBag }) {
     }, 520);
   };
 
-  const whatsappBoxText = () => {
+  const handleWhatsAppBoxOrder = async () => {
+    const orderCode = generateOrderCode('BX');
+    await logOrderToSupabase({
+      orderCode,
+      orderType: 'surprise_box',
+      deliveryZone: 'Kumasi (Same-Day)',
+      giftNote: cardNote.trim(),
+      items: boxItems.map((it) => ({ id: it.id, name: it.name, qty: 1, priceGhs: it.priceGhs })),
+      totalGhs: finalTotal,
+      currency,
+    });
     const lines = [
-      'Hello Porshmens Perfume! I just built a Custom Surprise Box on your website:',
+      `Hello Porshmens Perfume! Custom Surprise Box Ref: *${orderCode}*`,
       `• Perfume: ${selectedPerfume.name} (GHS ${selectedPerfume.priceGhs})`,
       includeSpray ? `• Spray Duo: ${sprayItem.name} (GHS ${sprayItem.priceGhs})` : null,
       selectedJewelry ? `• Jewelry Accent: ${selectedJewelry.name} (GHS ${selectedJewelry.priceGhs})` : null,
-      bundleDiscount > 0 ? `• 5% Surprise Box Savings: -GHS ${bundleDiscount}` : null,
+      bundleDiscount > 0 ? `• ${discountPct}% Surprise Box Savings: -GHS ${bundleDiscount}` : null,
       `• Box Total: GHS ${finalTotal}`,
       cardNote.trim() ? `• Gift Card Message: "${cardNote.trim()}"` : null,
       'Please confirm delivery availability!',
     ].filter(Boolean);
-    return buildWhatsAppUrl(lines.join('\n'));
+    window.open(buildStoreWhatsAppUrl(lines.join('\n'), settings?.whatsapp_number), '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -127,7 +150,7 @@ export default function GiftAtelier({ currency, onAddToBag }) {
 
         {/* Ready-to-Gift Collector Sets — 2-Column Native App Grid on Mobile & Desktop! */}
         <div className="mt-6 md:mt-12 grid grid-cols-2 gap-3 sm:gap-6 md:gap-8">
-          {GIFTSETS.map((set, idx) => {
+          {giftsets.map((set, idx) => {
             const showReal = Boolean(activeSetPreview[set.id]);
             return (
               <EditorialRise key={set.id} delay={idx * 0.08}>
@@ -435,7 +458,7 @@ export default function GiftAtelier({ currency, onAddToBag }) {
                       <p className="text-xs font-semibold">No Jewelry</p>
                       <p className="text-[10.5px] opacity-65 mt-0.5">Perfume only</p>
                     </button>
-                    {ACCESSORIES.map((acc) => {
+                    {accessories.map((acc) => {
                       const active = selectedJewelry?.id === acc.id;
                       return (
                         <button
@@ -502,15 +525,13 @@ export default function GiftAtelier({ currency, onAddToBag }) {
                     <ShoppingBag className="w-3.5 h-3.5" />
                     Add Box
                   </button>
-                  <a
-                    href={whatsappBoxText()}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="rounded-full bg-gold-gradient text-[#050505] py-3 text-[12px] font-semibold flex items-center justify-center gap-1.5"
+                  <button
+                    onClick={handleWhatsAppBoxOrder}
+                    className="rounded-full bg-gold-gradient text-[#050505] py-3 text-[12px] font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
                     WhatsApp →
-                  </a>
+                  </button>
                 </div>
               </div>
             </div>
@@ -599,7 +620,7 @@ export default function GiftAtelier({ currency, onAddToBag }) {
                     <p className="text-[11px] sm:text-xs font-semibold">None</p>
                     <p className="text-[10px] opacity-65 mt-0.5 truncate">Only scent</p>
                   </button>
-                  {ACCESSORIES.map((acc) => {
+                  {accessories.map((acc) => {
                     const active = selectedJewelry?.id === acc.id;
                     return (
                       <button
@@ -664,15 +685,13 @@ export default function GiftAtelier({ currency, onAddToBag }) {
                     <ShoppingBag className="w-4 h-4" />
                     Add Box to Bag
                   </button>
-                  <a
-                    href={whatsappBoxText()}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="rounded-full border border-[#050505] text-[#050505] hover:bg-[#050505] hover:text-white transition-colors py-3.5 text-[12.5px] font-semibold flex items-center justify-center gap-2"
+                  <button
+                    onClick={handleWhatsAppBoxOrder}
+                    className="rounded-full border border-[#050505] text-[#050505] hover:bg-[#050505] hover:text-white transition-colors py-3.5 text-[12.5px] font-semibold flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <MessageCircle className="w-4 h-4" />
                     Order on WhatsApp →
-                  </a>
+                  </button>
                 </div>
               </div>
             </div>

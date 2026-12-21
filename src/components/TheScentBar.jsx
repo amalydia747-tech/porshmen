@@ -12,7 +12,7 @@ import {
   BellRing,
 } from 'lucide-react';
 import { formatPrice, buildWhatsAppUrl } from '../data/catalog';
-import { DEFAULT_STORE } from '../lib/storeSync';
+import { DEFAULT_STORE, generateOrderCode, logOrderToSupabase } from '../lib/storeSync';
 import { LUXURY_EASE, MaskedHeading, DrawGoldRule } from './ShowroomReveal';
 import { fragranceSound } from '../utils/soundEngine';
 
@@ -300,7 +300,17 @@ export default function TheScentBar({
                     )}
                     target="_blank"
                     rel="noreferrer"
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      logOrderToSupabase({
+                        orderCode: generateOrderCode('RS'),
+                        orderType: 'restock',
+                        deliveryZone: 'Restock Reservation',
+                        items: [{ id: item.id, name: item.name, qty: 1, priceGhs: item.priceGhs }],
+                        totalGhs: item.priceGhs,
+                        currency,
+                      });
+                    }}
                     className="rounded-full border border-[#D4AF37]/50 text-[#F6E2A5] px-2 py-1 text-[9px] font-semibold inline-flex items-center gap-0.5"
                   >
                     <BellRing className="w-2.5 h-2.5" />

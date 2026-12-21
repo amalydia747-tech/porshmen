@@ -202,13 +202,32 @@ export default function App() {
           onLockScroll={handleLockScroll}
         />
 
-        <ScentMoodVault currency={currency} onAddToBag={addToBag} />
+        <ScentMoodVault
+          currency={currency}
+          perfumes={liveStore.perfumes}
+          sprays={liveStore.sprays}
+          onAddToBag={addToBag}
+        />
 
         <KineticScentRibbon />
 
-        <GiftAtelier currency={currency} onAddToBag={addToBag} />
+        <GiftAtelier
+          currency={currency}
+          perfumes={liveStore.perfumes}
+          sprays={liveStore.sprays}
+          giftsets={liveStore.giftsets}
+          accessories={liveStore.accessories}
+          settings={liveStore.settings}
+          onAddToBag={addToBag}
+        />
 
-        <SpraysAndAccessories currency={currency} onAddToBag={addToBag} />
+        <SpraysAndAccessories
+          currency={currency}
+          sprays={liveStore.sprays}
+          accessories={liveStore.accessories}
+          settings={liveStore.settings}
+          onAddToBag={addToBag}
+        />
 
         <TikTokReelsWall
           reels={liveStore.reels}
@@ -216,7 +235,11 @@ export default function App() {
           onLockScroll={handleLockScroll}
         />
 
-        <SocialProofAndStore onOpenStoreInfo={() => setStoreInfoOpen(true)} />
+        <SocialProofAndStore
+          reviews={liveStore.reviews}
+          settings={liveStore.settings}
+          onOpenStoreInfo={() => setStoreInfoOpen(true)}
+        />
       </main>
 
       {/* Deep Jet-Black & Liquid-Gold Footer */}
@@ -328,6 +351,7 @@ export default function App() {
         onClose={() => setBagOpen(false)}
         items={cartItems}
         currency={currency}
+        settings={liveStore.settings}
         onCurrencyChange={setCurrency}
         onUpdateQty={updateQty}
         onRemove={removeItem}
@@ -338,6 +362,7 @@ export default function App() {
         open={searchOpen}
         onClose={() => setSearchOpen(false)}
         currency={currency}
+        liveStore={liveStore}
         onAddToBag={addToBag}
       />
 

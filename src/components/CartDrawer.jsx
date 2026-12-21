@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Plus, Minus, Trash2, MessageCircle } from 'lucide-react';
-import { BRAND, formatPrice, buildWhatsAppUrl } from '../data/catalog';
+import { BRAND, formatPrice } from '../data/catalog';
+import { buildStoreWhatsAppUrl, generateOrderCode, logOrderToSupabase } from '../lib/storeSync';
 import { LUXURY_EASE } from './ShowroomReveal';
 
 export default function CartDrawer({
@@ -9,19 +10,48 @@ export default function CartDrawer({
   onClose,
   items,
   currency,
+  settings,
   onCurrencyChange,
   onUpdateQty,
   onRemove,
   onClear,
 }) {
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
   const [deliveryZone, setDeliveryZone] = useState('Kumasi (Same-Day)');
   const [customerNote, setCustomerNote] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const subtotalGhs = items.reduce((sum, it) => sum + it.priceGhs * it.qty, 0);
 
-  const buildOrderMessage = () => {
+  const handleCheckoutWhatsApp = async () => {
+    if (submitting || items.length === 0) return;
+    setSubmitting(true);
+    const hasCustomBox = items.some((it) => String(it.id).startsWith('custom-box'));
+    const orderCode = generateOrderCode(hasCustomBox ? 'BX' : 'PP');
+
+    await logOrderToSupabase({
+      orderCode,
+      orderType: hasCustomBox ? 'surprise_box' : 'retail',
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      deliveryZone,
+      deliveryNote: customerNote.trim(),
+      items: items.map((it) => ({
+        id: it.id,
+        name: it.name,
+        qty: it.qty,
+        priceGhs: it.priceGhs,
+        subtitle: it.subtitle || '',
+      })),
+      totalGhs: subtotalGhs,
+      currency,
+    });
+
     const lines = [
-      'Hello Porshmens Perfume! I would like to place this order from your website:',
+      `Hello Porshmens Perfume! Order Ref: *${orderCode}*`,
+      customerName.trim() ? `Name: ${customerName.trim()}` : null,
+      customerPhone.trim() ? `Phone: ${customerPhone.trim()}` : null,
       '',
       ...items.map(
         (it, i) =>
@@ -36,7 +66,9 @@ export default function CartDrawer({
       '',
       'Please confirm total & MoMo/payment details!',
     ].filter((x) => x !== null);
-    return buildWhatsAppUrl(lines.join('\n'));
+
+    setSubmitting(false);
+    window.open(buildStoreWhatsAppUrl(lines.join('\n'), settings?.whatsapp_number), '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -163,12 +195,29 @@ export default function CartDrawer({
                   </div>
                 </div>
 
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    placeholder="Your name"
+                    className="w-full rounded-xl bg-white/[0.05] border border-white/15 focus:border-[#D4AF37] focus:outline-none px-3 py-2 text-[12.5px] text-white"
+                  />
+                  <input
+                    type="tel"
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    placeholder="Phone / MoMo no."
+                    className="w-full rounded-xl bg-white/[0.05] border border-white/15 focus:border-[#D4AF37] focus:outline-none px-3 py-2 text-[12.5px] text-white"
+                  />
+                </div>
+
                 <input
                   type="text"
                   value={customerNote}
                   onChange={(e) => setCustomerNote(e.target.value)}
                   placeholder="Delivery area / recipient phone or gift note..."
-                  className="w-full rounded-2xl bg-white/[0.05] border border-white/15 focus:border-[#D4AF37] focus:outline-none px-4 py-2.5 text-[13px] text-white"
+                  className="w-full rounded-xl bg-white/[0.05] border border-white/15 focus:border-[#D4AF37] focus:outline-none px-3.5 py-2 text-[12.5px] text-white"
                 />
 
                 <div className="flex items-center justify-between pt-1">
@@ -195,15 +244,14 @@ export default function CartDrawer({
                   </p>
                 </div>
 
-                <a
-                  href={buildOrderMessage()}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-[13px] font-semibold flex items-center justify-center gap-2 shadow-[0_12px_32px_rgba(212,175,55,0.28)]"
+                <button
+                  onClick={handleCheckoutWhatsApp}
+                  disabled={submitting}
+                  className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-[13px] font-semibold flex items-center justify-center gap-2 shadow-[0_12px_32px_rgba(212,175,55,0.28)] cursor-pointer"
                 >
                   <MessageCircle className="w-4 h-4" />
-                  Complete Order on WhatsApp →
-                </a>
+                  {submitting ? 'Saving Order...' : 'Complete Order on WhatsApp →'}
+                </button>
 
                 <button
                   onClick={onClear}
