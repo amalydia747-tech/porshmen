@@ -19,6 +19,12 @@ function serveLocalAssetsPlugin() {
   return {
     name: 'serve-local-assets',
     configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (req.url === '/admin' || req.url === '/admin/') {
+          req.url = '/admin.html';
+        }
+        next();
+      });
       server.middlewares.use('/assets', (req, res, next) => {
         const cleanUrl = decodeURIComponent((req.url || '/').split('?')[0]);
         const ext = path.extname(cleanUrl).toLowerCase();
@@ -75,7 +81,15 @@ function serveLocalAssetsPlugin() {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), serveLocalAssetsPlugin()],
-  publicDir: false,
+  publicDir: 'public',
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        admin: path.resolve(__dirname, 'admin.html'),
+      },
+    },
+  },
   server: {
     port: 5173,
     strictPort: false,

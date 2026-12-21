@@ -48,6 +48,7 @@ import {
   generateOrderCode,
 } from '../lib/storeSync';
 import { removeBackgroundAI, removeSolidBackgroundFast } from '../utils/bgRemover';
+import InstallAppButton from './InstallAppButton';
 
 const EMPTY_PRODUCT = {
   id: null,
@@ -1222,13 +1223,16 @@ export default function AdminPortal() {
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Storefront
           </a>
-          <button
-            onClick={toggleTheme}
-            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer ${ui.btnOutline}`}
-          >
-            {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5 text-[#D4AF37]" />}
-            {isLight ? 'Obsidian Mode' : 'White Theme'}
-          </button>
+          <div className="flex items-center gap-2">
+            <InstallAppButton mode="admin" />
+            <button
+              onClick={toggleTheme}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer ${ui.btnOutline}`}
+            >
+              {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5 text-[#D4AF37]" />}
+              {isLight ? 'Obsidian Mode' : 'White Theme'}
+            </button>
+          </div>
         </div>
 
         <div className="max-w-md w-full mx-auto my-auto py-10">
@@ -1364,6 +1368,7 @@ export default function AdminPortal() {
 
         {/* Sidebar Footer Controls */}
         <div className={`space-y-2.5 pt-4 border-t ${ui.border}`}>
+          <InstallAppButton mode="admin" variant="sidebar" />
           <button
             onClick={toggleTheme}
             className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between cursor-pointer ${ui.btnOutline}`}
@@ -1424,6 +1429,9 @@ export default function AdminPortal() {
           </div>
 
           <div className="flex items-center gap-2">
+            <div className="lg:hidden">
+              <InstallAppButton mode="admin" className="!px-2.5 !py-1.5 !text-[10.5px]" />
+            </div>
             <button
               onClick={toggleTheme}
               aria-label="Toggle theme"
@@ -2967,7 +2975,7 @@ export default function AdminPortal() {
                   <Tag className="w-5 h-5 text-[#D4AF37]" />
                   Promo &amp; TikTok Discount Codes
                 </h2>
-                <form onSubmit={handleAddCoupon} className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                <form onSubmit={handleAddCoupon} className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
                   <input
                     required
                     value={couponForm.code}
@@ -2988,7 +2996,15 @@ export default function AdminPortal() {
                     type="number"
                     value={couponForm.discount_value}
                     onChange={(e) => setCouponForm({ ...couponForm, discount_value: e.target.value })}
-                    placeholder="Amount"
+                    placeholder="Discount"
+                    className={`rounded-xl px-3.5 py-2.5 text-xs ${ui.input}`}
+                  />
+                  <input
+                    type="number"
+                    min="0"
+                    value={couponForm.min_order_ghs}
+                    onChange={(e) => setCouponForm({ ...couponForm, min_order_ghs: e.target.value })}
+                    placeholder="Min GHS (0=none)"
                     className={`rounded-xl px-3.5 py-2.5 text-xs ${ui.input}`}
                   />
                   <button

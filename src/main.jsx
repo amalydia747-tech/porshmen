@@ -1,12 +1,16 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.jsx';
-import AdminPortal from './components/AdminPortal.jsx';
 import './index.css';
 
-const isAdminRoute =
-  typeof window !== 'undefined' && window.location.pathname.replace(/\/+$/, '') === '/admin';
+if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  });
+}
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>{isAdminRoute ? <AdminPortal /> : <App />}</React.StrictMode>
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
 );

@@ -20,6 +20,7 @@ import CatalogSearchModal from './components/CatalogSearchModal';
 import StoreInfoModal from './components/StoreInfoModal';
 import ShopPage from './components/ShopPage';
 import ProductDetailPage from './components/ProductDetailPage';
+import InstallAppButton from './components/InstallAppButton';
 import { BRAND } from './data/catalog';
 import { DEFAULT_STORE, buildStoreWhatsAppUrl, fetchLiveStoreData } from './lib/storeSync';
 import { fragranceSound } from './utils/soundEngine';
@@ -362,6 +363,7 @@ export default function App() {
               >
                 Shop All Products →
               </button>
+              <InstallAppButton mode="store" />
               <button
                 onClick={() => setSearchOpen(true)}
                 className="rounded-full px-4 py-2 border border-white/20 text-xs font-semibold hover:border-[#D4AF37] hover:text-[#F6E2A5] transition-colors cursor-pointer"

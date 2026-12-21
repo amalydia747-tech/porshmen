@@ -1,0 +1,27 @@
+{
+  "id": "/porshmens-studio-admin",
+  "name": "Porshmens Studio — Admin Command Board",
+  "short_name": "Porshmens Studio",
+  "description": "Standalone Porshmens Perfume owner management app for orders, inventory, AI photo cutouts, customers, reels & Paystack.",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F6F6F8",
+  "theme_color": "#FFFFFF",
+  "categories": ["business", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/admin-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/admin-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

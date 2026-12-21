@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Volume2, VolumeX, ShoppingBag, Menu, X } from 'lucide-react';
 import { BRAND } from '../data/catalog';
+import InstallAppButton from './InstallAppButton';
 
 const NAV_LINKS = [
   { id: 'hero', label: 'Home' },
@@ -260,6 +261,9 @@ export default function Navbar({
                 {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
                 {soundEnabled ? 'Sound On' : 'Sound Off'}
               </button>
+            </div>
+            <div className="mt-4 pt-4 border-t border-white/10">
+              <InstallAppButton mode="store" className="w-full justify-center py-2.5" />
             </div>
           </motion.div>
         )}
