@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ShoppingBag, Package, ArrowUpRight, Plus } from 'lucide-react';
+import { ShoppingBag, Package, ArrowUpRight, ArrowRight, Plus, Sparkles } from 'lucide-react';
 import {
   SPRAYS_AND_DUOS,
   ACCESSORIES,
@@ -26,6 +26,7 @@ export default function SpraysAndAccessories({
   sprays = SPRAYS_AND_DUOS,
   accessories = ACCESSORIES,
   categories = [],
+  totalProductsCount = 14,
   settings,
   onAddToBag,
   onNavigate,
@@ -372,8 +373,65 @@ export default function SpraysAndAccessories({
           </div>
         </div>
 
+        {/* PROMINENT ANIMATED "VIEW ALL PRODUCTS" SHOWCASE GATEWAY (RIGHT BEFORE WHOLESALE) */}
+        {onNavigate && (
+          <EditorialRise className="mt-9 md:mt-16 flex flex-col items-center text-center">
+            <div className="w-full rounded-3xl border border-[#D4AF37]/35 bg-gradient-to-b from-white via-[#FFFDF8] to-[#FAF4E6] px-5 py-7 sm:px-10 sm:py-10 shadow-[0_16px_48px_rgba(184,139,36,0.1)] flex flex-col items-center gap-4 relative overflow-hidden">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#050505] text-[#F6E2A5] px-3.5 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em]">
+                <Sparkles className="w-3 h-3 text-[#D4AF37]" />
+                Complete Boutique Catalog · {totalProductsCount} Items
+              </div>
+
+              <div className="space-y-1 max-w-xl">
+                <h3 className="font-royal text-2xl sm:text-3xl md:text-4xl text-[#050505] leading-tight">
+                  Want to Filter Every Scent, <span className="font-editorial italic text-[#B88B24]">Gift Set &amp; Gold Piece?</span>
+                </h3>
+                <p className="text-xs sm:text-sm text-black/60">
+                  Search by mood, gender, price, or category across Perfumes, Necklaces, Bracelets, Anklets &amp; more.
+                </p>
+              </div>
+
+              <div className="relative mt-1">
+                {/* Pulsing Metallic Gold Halo Ring */}
+                <motion.div
+                  aria-hidden="true"
+                  animate={{ scale: [1, 1.09, 1], opacity: [0.45, 0.85, 0.45] }}
+                  transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                  className="absolute -inset-1.5 rounded-full bg-gradient-to-r from-[#B88B24] via-[#F6E2A5] to-[#D4AF37] blur-md pointer-events-none"
+                />
+
+                <motion.button
+                  onClick={() => {
+                    fragranceSound.playCrystalClink();
+                    onNavigate('/shop');
+                  }}
+                  whileHover={{ scale: 1.04, y: -2 }}
+                  whileTap={{ scale: 0.97 }}
+                  className="relative overflow-hidden rounded-full bg-[#050505] text-[#F6E2A5] border-2 border-[#D4AF37] px-8 sm:px-11 py-4 sm:py-4.5 text-sm sm:text-base font-royal font-semibold tracking-[0.14em] uppercase inline-flex items-center gap-3 shadow-[0_14px_36px_rgba(5,5,5,0.28)] cursor-pointer"
+                >
+                  {/* Continuous Liquid-Gold Shimmer Sweep */}
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ x: ['-160%', '240%'] }}
+                    transition={{ duration: 2.6, repeat: Infinity, repeatDelay: 0.9, ease: 'easeInOut' }}
+                    className="absolute inset-y-0 w-24 bg-gradient-to-r from-transparent via-[#F6E2A5]/45 to-transparent -skew-x-12 pointer-events-none"
+                  />
+                  <span className="relative z-10">View All Products</span>
+                  <motion.span
+                    animate={{ x: [0, 5, 0] }}
+                    transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+                    className="relative z-10 w-7 h-7 rounded-full bg-gold-gradient text-[#050505] flex items-center justify-center"
+                  >
+                    <ArrowRight className="w-4 h-4 stroke-[2.5]" />
+                  </motion.span>
+                </motion.button>
+              </div>
+            </div>
+          </EditorialRise>
+        )}
+
         {/* DEEP ROYAL EMERALD-BLACK (#061812) & METALLIC GOLD WHOLESALE DESK */}
-        <EditorialRise className="mt-8 md:mt-20 rounded-3xl md:rounded-[32px] bg-gradient-to-br from-[#061812] via-[#0A251C] to-[#040E0A] text-white p-5 sm:p-10 md:p-14 border border-[#D4AF37]/35 relative overflow-hidden shadow-[0_24px_70px_rgba(6,24,18,0.34)]">
+        <EditorialRise className="mt-8 md:mt-14 rounded-3xl md:rounded-[32px] bg-gradient-to-br from-[#061812] via-[#0A251C] to-[#040E0A] text-white p-5 sm:p-10 md:p-14 border border-[#D4AF37]/35 relative overflow-hidden shadow-[0_24px_70px_rgba(6,24,18,0.34)]">
           <div className="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-[radial-gradient(circle,rgba(212,175,55,0.22)_0%,rgba(16,185,129,0.1)_40%,transparent_70%)] pointer-events-none" />
           <div className="absolute -left-24 -bottom-24 w-80 h-80 rounded-full bg-[radial-gradient(circle,rgba(16,185,129,0.16)_0%,transparent_70%)] pointer-events-none" />
 

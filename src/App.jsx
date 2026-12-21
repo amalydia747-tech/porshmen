@@ -312,6 +312,7 @@ export default function App() {
           sprays={liveStore.sprays}
           accessories={liveStore.accessories}
           categories={liveStore.categories}
+          totalProductsCount={liveStore.allProducts.length}
           settings={liveStore.settings}
           onAddToBag={addToBag}
           onNavigate={navigate}
