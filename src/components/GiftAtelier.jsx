@@ -30,16 +30,32 @@ export default function GiftAtelier({
   onAddToBag,
   onNavigate,
 }) {
-  const inStockPerfumes = useMemo(() => perfumes.filter((p) => p.inStock), [perfumes]);
-  const inStockSprays = useMemo(() => sprays.filter((s) => s.inStock !== false), [sprays]);
+  const inStockPerfumes = useMemo(
+    () =>
+      perfumes.filter(
+        (p) => p.inStock && p.inSurpriseBox !== false && (p.boxSlot === 'auto' || !p.boxSlot || p.boxSlot === 'perfume')
+      ),
+    [perfumes]
+  );
+  const inStockSprays = useMemo(
+    () =>
+      sprays.filter(
+        (s) => s.inStock !== false && s.inSurpriseBox !== false && (s.boxSlot === 'auto' || !s.boxSlot || s.boxSlot === 'spray')
+      ),
+    [sprays]
+  );
+  const boxAddons = useMemo(
+    () => accessories.filter((a) => a.inStock !== false && a.inSurpriseBox !== false),
+    [accessories]
+  );
   const [selectedPerfume, setSelectedPerfume] = useState(
     inStockPerfumes.find((p) => p.id === 'khamrah-lattafa') || inStockPerfumes[0]
   );
   const [selectedSpray, setSelectedSpray] = useState(null);
-  const [selectedJewelry, setSelectedJewelry] = useState(accessories[1] || accessories[0] || null);
+  const [selectedJewelry, setSelectedJewelry] = useState(boxAddons[1] || boxAddons[0] || null);
   const [cardNote, setCardNote] = useState('');
   const [activeSetPreview, setActiveSetPreview] = useState({});
-  const [mobileStep, setMobileStep] = useState(1); // 1=Perfume, 2=Spray, 3=Jewelry, 4=Note
+  const [mobileStep, setMobileStep] = useState(1); // 1=Perfume, 2=Spray, 3=Jewelry/Addon, 4=Note
   const [wrapping, setWrapping] = useState(false);
 
   useEffect(() => {
@@ -47,6 +63,12 @@ export default function GiftAtelier({
       setSelectedPerfume(inStockPerfumes.find((p) => p.id === 'khamrah-lattafa') || inStockPerfumes[0]);
     }
   }, [inStockPerfumes, selectedPerfume]);
+
+  useEffect(() => {
+    if (selectedJewelry && !boxAddons.some((a) => a.id === selectedJewelry.id)) {
+      setSelectedJewelry(boxAddons[0] || null);
+    }
+  }, [boxAddons, selectedJewelry]);
 
   const boxStageRef = useRef(null);
   const setImgRefs = useRef({});
@@ -61,9 +83,10 @@ export default function GiftAtelier({
   }, [selectedPerfume, selectedSpray, selectedJewelry]);
 
   const discountPct = Number(settings?.box_discount_pct ?? 5);
-  const rawTotal = boxItems.reduce((sum, it) => sum + it.priceGhs, 0);
-  const bundleDiscount = boxItems.length >= 2 && discountPct > 0 ? Math.round(rawTotal * (discountPct / 100)) : 0;
-  const finalTotal = rawTotal - bundleDiscount;
+  const baseBoxFee = Number(settings?.box_base_fee_ghs ?? 0);
+  const itemsTotal = boxItems.reduce((sum, it) => sum + it.priceGhs, 0);
+  const bundleDiscount = boxItems.length >= 2 && discountPct > 0 ? Math.round(itemsTotal * (discountPct / 100)) : 0;
+  const finalTotal = itemsTotal - bundleDiscount + baseBoxFee;
 
   const handleAddGiftset = (set) => {
     const rect = setImgRefs.current[set.id]?.getBoundingClientRect();
@@ -121,7 +144,8 @@ export default function GiftAtelier({
       `Hello Porshmens Perfume! Custom Surprise Box Ref: *${orderCode}*`,
       `• Perfume: ${selectedPerfume.name} (GHS ${selectedPerfume.priceGhs})`,
       selectedSpray ? `• Spray Duo: ${selectedSpray.name} (GHS ${selectedSpray.priceGhs})` : null,
-      selectedJewelry ? `• Jewelry Accent: ${selectedJewelry.name} (GHS ${selectedJewelry.priceGhs})` : null,
+      selectedJewelry ? `• Box Add-On / Jewelry: ${selectedJewelry.name} (GHS ${selectedJewelry.priceGhs})` : null,
+      baseBoxFee > 0 ? `• Luxury Velvet Box & Ribbon: +GHS ${baseBoxFee}` : null,
       bundleDiscount > 0 ? `• ${discountPct}% Surprise Box Savings: -GHS ${bundleDiscount}` : null,
       `• Box Total: GHS ${finalTotal}`,
       cardNote.trim() ? `• Gift Card Message: "${cardNote.trim()}"` : null,
@@ -475,7 +499,7 @@ export default function GiftAtelier({
                       <p className="text-xs font-semibold">No Jewelry</p>
                       <p className="text-[10.5px] opacity-65 mt-0.5">Perfume only</p>
                     </button>
-                    {accessories.map((acc) => {
+                    {boxAddons.map((acc) => {
                       const active = selectedJewelry?.id === acc.id;
                       return (
                         <button
@@ -645,7 +669,7 @@ export default function GiftAtelier({
                     <p className="text-[11px] sm:text-xs font-semibold">None</p>
                     <p className="text-[10px] opacity-65 mt-0.5 truncate">Only scent</p>
                   </button>
-                  {accessories.map((acc) => {
+                  {boxAddons.map((acc) => {
                     const active = selectedJewelry?.id === acc.id;
                     return (
                       <button
@@ -692,6 +716,11 @@ export default function GiftAtelier({
                     <p className="text-xs font-semibold uppercase tracking-wider text-black/55">
                       Custom Box Total
                     </p>
+                    {baseBoxFee > 0 && (
+                      <p className="text-[11px] text-black/55 mt-0.5">
+                        Includes Velvet Box &amp; Ribbon (+{formatPrice(baseBoxFee, currency)})
+                      </p>
+                    )}
                     {bundleDiscount > 0 && (
                       <p className="text-xs font-semibold text-[#B88B24] flex items-center gap-1 mt-0.5">
                         <Sparkles className="w-3.5 h-3.5" />

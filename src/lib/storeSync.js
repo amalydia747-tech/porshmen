@@ -84,6 +84,7 @@ export const DEFAULT_SETTINGS = {
   usd_rate: 15.2,
   gbp_rate: 19.4,
   box_discount_pct: 5,
+  box_base_fee_ghs: 0,
   store_hours: BRAND.hours,
   store_location: BRAND.location,
   hero_video_url: BRAND.assets.heroVideo,
@@ -374,6 +375,8 @@ export async function fetchLiveStoreData() {
           mood: row.mood || 'big-boss',
           moodLabel: row.mood_label || 'Signature',
           inStock: effectiveInStock,
+          inSurpriseBox: row.in_surprise_box !== false,
+          boxSlot: row.box_slot || 'auto',
           stockQty: qty,
           badge: row.badge || '',
           tagline: row.tagline || '',
@@ -402,6 +405,7 @@ export async function fetchLiveStoreData() {
           x.category === 'necklaces' ||
           x.category === 'bracelets' ||
           x.category === 'anklets' ||
+          x.category === 'box-addons' ||
           x.homeSection === 'jewelry' ||
           x.homeSection === 'custom'
       );
@@ -447,6 +451,7 @@ export async function fetchLiveStoreData() {
         usd_rate: usdRate,
         gbp_rate: gbpRate,
         box_discount_pct: Number(s.box_discount_pct ?? DEFAULT_SETTINGS.box_discount_pct),
+        box_base_fee_ghs: Number(s.box_base_fee_ghs ?? DEFAULT_SETTINGS.box_base_fee_ghs),
         store_hours: s.store_hours || DEFAULT_SETTINGS.store_hours,
         store_location: s.store_location || DEFAULT_SETTINGS.store_location,
         hero_video_url: s.hero_video_url || DEFAULT_SETTINGS.hero_video_url,

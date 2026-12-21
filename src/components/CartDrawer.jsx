@@ -143,7 +143,7 @@ export default function CartDrawer({
               {items.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-10">
                   <img
-                    src={BRAND.assets.bagFull}
+                    src={settings?.bag_image_url || BRAND.assets.bagFull}
                     alt="Porshmens Luxury Bag"
                     className="w-36 h-auto object-contain opacity-95 drop-shadow-[0_18px_32px_rgba(0,0,0,0.7)]"
                   />

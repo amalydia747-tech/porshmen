@@ -31,6 +31,8 @@ import {
   Flame,
   ShieldCheck,
   Gift,
+  Wand2,
+  Zap,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
@@ -43,6 +45,7 @@ import {
   compressImageFile,
   generateOrderCode,
 } from '../lib/storeSync';
+import { removeBackgroundAI, removeSolidBackgroundFast } from '../utils/bgRemover';
 
 const EMPTY_PRODUCT = {
   id: null,
@@ -68,6 +71,8 @@ const EMPTY_PRODUCT = {
   flacon_url: '',
   boxed_url: '',
   in_stock: true,
+  in_surprise_box: true,
+  box_slot: 'auto',
   stock_qty: '',
   display_order: 10,
 };
@@ -255,6 +260,7 @@ export default function AdminPortal() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_PRODUCT);
   const [uploading, setUploading] = useState('');
+  const [bgStatus, setBgStatus] = useState('');
 
   // Assets filter & upload
   const [assetFilter, setAssetFilter] = useState('all');
@@ -413,12 +419,13 @@ export default function AdminPortal() {
     await supabase.auth.signOut();
   };
 
-  const uploadMedia = async (file, folder = 'flacons', slot = 'flacon', displayLabel = '') => {
+  const uploadMedia = async (file, folder = 'flacons', slot = 'flacon', displayLabel = '', skipRecompress = false) => {
     if (!supabase || !file) return '';
     setUploading(slot);
-    const optimized = file.type.startsWith('image/') && !file.type.includes('svg')
-      ? await compressImageFile(file)
-      : file;
+    const optimized =
+      !skipRecompress && file.type.startsWith('image/') && !file.type.includes('svg')
+        ? await compressImageFile(file)
+        : file;
     const ext = optimized.name.split('.').pop() || 'webp';
     const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
     const { error } = await supabase.storage.from('porshmens-media').upload(path, optimized, {
@@ -433,7 +440,6 @@ export default function AdminPortal() {
     const { data } = supabase.storage.from('porshmens-media').getPublicUrl(path);
     const publicUrl = data.publicUrl;
 
-    // Register in porshmens_assets so it appears in the Asset Library immediately
     const slug = `${folder}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
     const cleanName = displayLabel || file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
     await supabase.from('porshmens_assets').insert({
@@ -444,10 +450,51 @@ export default function AdminPortal() {
       public_url: publicUrl,
       mime_type: optimized.type || 'image/webp',
       size_bytes: optimized.size || 0,
-      notes: 'Uploaded from Porshmens Studio',
+      notes: skipRecompress ? 'Transparent studio cutout' : 'Uploaded from Porshmens Studio',
     });
     loadAdminData();
     return publicUrl;
+  };
+
+  /**
+   * 1-Click Background Remover (AI neural cutout OR fast white-backdrop flood-fill)
+   */
+  const handleRemoveBg = async (source, mode = 'ai', targetSlot = 'flacon', label = '') => {
+    if (!source || bgStatus) return;
+    try {
+      setBgStatus(mode === 'ai' ? 'Starting AI Cutout...' : 'Cutting white background...');
+      const cutoutFile =
+        mode === 'ai'
+          ? await removeBackgroundAI(source, (msg) => setBgStatus(msg))
+          : await removeSolidBackgroundFast(source, 42, (msg) => setBgStatus(msg));
+
+      setBgStatus('Uploading transparent studio cutout...');
+      const url = await uploadMedia(
+        cutoutFile,
+        'flacons',
+        targetSlot,
+        `${label || 'Studio'} (Transparent)`,
+        true
+      );
+      setBgStatus('');
+      if (url && targetSlot === 'flacon') {
+        setForm((f) => ({ ...f, flacon_url: url }));
+        flash('Background removed! Transparent studio cutout ready.');
+      } else if (url) {
+        flash('Saved transparent cutout to Cloud Asset Library!');
+      }
+    } catch (err) {
+      setBgStatus('');
+      flash(`BG Remover error: ${err?.message || 'Try Fast White-BG Cut instead.'}`);
+    }
+  };
+
+  const toggleSurpriseBox = async (prod) => {
+    if (!supabase) return;
+    const next = prod.in_surprise_box === false ? true : false;
+    setProducts((prev) => prev.map((p) => (p.id === prod.id ? { ...p, in_surprise_box: next } : p)));
+    await supabase.from('porshmens_products').update({ in_surprise_box: next }).eq('id', prod.id);
+    flash(`${prod.name} ${next ? 'added to' : 'removed from'} Birthday Surprise Box`);
   };
 
   const deleteAsset = async (asset) => {
@@ -515,6 +562,8 @@ export default function AdminPortal() {
       flacon_url: prod.flacon_url || '',
       boxed_url: prod.boxed_url || '',
       in_stock: prod.in_stock !== false,
+      in_surprise_box: prod.in_surprise_box !== false,
+      box_slot: prod.box_slot || 'auto',
       stock_qty: prod.stock_qty === null || prod.stock_qty === undefined ? '' : String(prod.stock_qty),
       display_order: prod.display_order || 10,
     });
@@ -558,6 +607,8 @@ export default function AdminPortal() {
               ? 'Night Out & Intense'
               : 'Fresh & Everyday',
       in_stock: effectiveStock,
+      in_surprise_box: Boolean(form.in_surprise_box),
+      box_slot: form.box_slot || 'auto',
       stock_qty: parsedQty,
       badge: form.badge.trim(),
       tagline: form.tagline.trim(),
@@ -901,6 +952,7 @@ export default function AdminPortal() {
       usd_rate: Number(settings.usd_rate || 15.2),
       gbp_rate: Number(settings.gbp_rate || 19.4),
       box_discount_pct: Number(settings.box_discount_pct ?? 5),
+      box_base_fee_ghs: Number(settings.box_base_fee_ghs ?? 0),
       store_hours: settings.store_hours || BRAND.hours,
       store_location: settings.store_location || BRAND.location,
       hero_video_url: settings.hero_video_url || BRAND.assets.heroVideo,
@@ -1227,6 +1279,12 @@ export default function AdminPortal() {
             <div className="rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 bg-rose-500/15 border border-rose-400/50 text-rose-700 dark:text-rose-200">
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
               Database sync warning: {loadError}
+            </div>
+          )}
+          {bgStatus && !editorOpen && (
+            <div className="rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 bg-amber-500/15 border border-amber-400/50 text-amber-800 dark:text-amber-200 animate-pulse">
+              <Wand2 className="w-4 h-4 flex-shrink-0" />
+              Studio BG Remover: {bgStatus}
             </div>
           )}
           {statusMsg && (
@@ -1928,6 +1986,18 @@ export default function AdminPortal() {
                         </td>
                         <td className="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
                           <button
+                            onClick={() => toggleSurpriseBox(prod)}
+                            title={prod.in_surprise_box !== false ? 'In Birthday Surprise Box (click to exclude)' : 'Excluded from Surprise Box (click to include)'}
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[10.5px] font-semibold cursor-pointer border ${
+                              prod.in_surprise_box !== false
+                                ? 'bg-amber-500/15 border-amber-400/50 text-amber-800 dark:text-amber-200'
+                                : `${ui.btnOutline} opacity-55`
+                            }`}
+                          >
+                            <Gift className="w-3 h-3" />
+                            Box
+                          </button>
+                          <button
                             onClick={() => openEditProduct(prod)}
                             className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold cursor-pointer ${ui.btnOutline}`}
                           >
@@ -2305,11 +2375,22 @@ export default function AdminPortal() {
                             navigator.clipboard?.writeText(asset.public_url);
                             flash(`Copied URL for "${asset.name}"`);
                           }}
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold cursor-pointer ${ui.btnOutline}`}
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold cursor-pointer ${ui.btnOutline}`}
                         >
                           <Copy className="w-3 h-3" />
-                          Copy URL
+                          Copy
                         </button>
+                        {!isVid && !String(asset.mime_type || '').includes('svg') && (
+                          <button
+                            disabled={Boolean(bgStatus)}
+                            onClick={() => handleRemoveBg(asset.public_url, 'ai', 'assetLib', asset.name)}
+                            className="inline-flex items-center gap-1 rounded-full bg-gold-gradient text-[#050505] px-2 py-1 text-[10px] font-bold cursor-pointer disabled:opacity-50"
+                            title="Create Transparent AI Cutout"
+                          >
+                            <Wand2 className="w-2.5 h-2.5" />
+                            Cut BG
+                          </button>
+                        )}
                         {isVid ? (
                           <button
                             onClick={() => assignAssetToStore(asset, 'hero_video_url', 'Hero Video')}
@@ -2412,6 +2493,85 @@ export default function AdminPortal() {
                 </div>
               </div>
 
+              {/* 1B) BIRTHDAY SURPRISE BOX PRODUCT CURATION MANAGER */}
+              <div className={`rounded-3xl p-5 sm:p-7 space-y-4 ${ui.cardGold}`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h2 className={`font-royal text-xl font-semibold flex items-center gap-2 ${ui.goldText}`}>
+                      <Gift className="w-5 h-5 text-[#D4AF37]" />
+                      Birthday Surprise Box Products
+                    </h2>
+                    <p className={`text-xs mt-0.5 ${ui.textMuted}`}>
+                      Tap any product to include or exclude it from the live Surprise Box Builder, or add dedicated Box Add-Ons (chocolates, teddy bears, roses, watches).
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setTab('stock');
+                      openNewProduct('box-addons');
+                    }}
+                    className="rounded-full bg-gold-gradient text-[#050505] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer self-start"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    Add Box Add-On
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  {[
+                    {
+                      title: 'Step 1 · Hero Perfumes',
+                      items: products.filter((p) => p.category === 'perfume'),
+                    },
+                    {
+                      title: 'Step 2 · Body Sprays',
+                      items: products.filter((p) => p.category === 'spray'),
+                    },
+                    {
+                      title: 'Step 3 · Jewelry & Box Add-Ons',
+                      items: products.filter((p) => !['perfume', 'spray', 'giftset'].includes(p.category)),
+                    },
+                  ].map((col) => (
+                    <div key={col.title} className={`rounded-2xl p-4 space-y-2 ${ui.card}`}>
+                      <p className={`text-[11px] font-bold uppercase tracking-wider ${ui.goldText}`}>
+                        {col.title}
+                      </p>
+                      <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
+                        {col.items.map((p) => {
+                          const included = p.in_surprise_box !== false;
+                          return (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onClick={() => toggleSurpriseBox(p)}
+                              className={`w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left text-xs border transition-all cursor-pointer ${
+                                included
+                                  ? 'border-emerald-500/45 bg-emerald-500/10'
+                                  : `${ui.cardSub} opacity-60`
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <img src={p.flacon_url} alt="" className="w-7 h-7 object-contain flex-shrink-0" />
+                                <span className="font-semibold truncate">{p.name}</span>
+                              </div>
+                              <span
+                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${
+                                  included
+                                    ? 'bg-emerald-600 text-white'
+                                    : 'bg-black/10 text-black/60 dark:bg-white/10 dark:text-white/60'
+                                }`}
+                              >
+                                {included ? 'In Box' : 'Hidden'}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               {/* 2) Master Home & Store Settings Form */}
               <form onSubmit={handleSaveSettings} className={`rounded-3xl p-5 sm:p-7 space-y-7 ${ui.card}`}>
                 {/* Desktop 2-Column Group: Hero + Brand Media */}
@@ -2483,7 +2643,7 @@ export default function AdminPortal() {
                         </button>
                       ))}
                     </div>
-                    <div className="grid grid-cols-3 gap-2.5 pt-1">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
                       <div>
                         <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Kumasi (GHS)</label>
                         <input
@@ -2513,6 +2673,26 @@ export default function AdminPortal() {
                           className={`w-full rounded-xl px-3 py-2 text-sm ${ui.input}`}
                         />
                       </div>
+                      <div>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Velvet Box Fee (GHS)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={settings.box_base_fee_ghs ?? 0}
+                          onChange={(e) => setSettings({ ...settings, box_base_fee_ghs: e.target.value })}
+                          placeholder="0 = Free"
+                          className={`w-full rounded-xl px-3 py-2 text-sm ${ui.input}`}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Delivery Info Note (Concierge Modal)</label>
+                      <input
+                        value={settings.delivery_note || ''}
+                        onChange={(e) => setSettings({ ...settings, delivery_note: e.target.value })}
+                        placeholder="Same-day rider dispatch across Kumasi..."
+                        className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
+                      />
                     </div>
                   </div>
                 </div>
@@ -2990,15 +3170,31 @@ export default function AdminPortal() {
 
                 {/* Dual Image Uploads + Pick From Cloud Asset Library */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className={`rounded-2xl p-3 space-y-2 ${ui.cardSub}`}>
-                    <label className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#D4AF37]/60 p-3 text-xs font-semibold cursor-pointer text-center ${ui.goldText}`}>
+                  <div className={`rounded-2xl p-3 space-y-2.5 ${ui.cardSub}`}>
+                    <label
+                      className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#D4AF37]/60 p-3 text-xs font-semibold cursor-pointer text-center ${ui.goldText}`}
+                    >
                       {form.flacon_url ? (
-                        <img src={form.flacon_url} alt="" className="h-16 object-contain" />
+                        <div
+                          style={{
+                            backgroundImage:
+                              'linear-gradient(45deg, rgba(128,128,128,0.16) 25%, transparent 25%), linear-gradient(-45deg, rgba(128,128,128,0.16) 25%, transparent 25%), linear-gradient(45deg, transparent 75%, rgba(128,128,128,0.16) 75%), linear-gradient(-45deg, transparent 75%, rgba(128,128,128,0.16) 75%)',
+                            backgroundSize: '12px 12px',
+                            backgroundPosition: '0 0, 0 6px, 6px -6px, -6px 0px',
+                          }}
+                          className="rounded-lg p-2"
+                        >
+                          <img src={form.flacon_url} alt="" className="h-20 object-contain" />
+                        </div>
                       ) : (
                         <Upload className="w-5 h-5" />
                       )}
                       <span>
-                        {uploading === 'flacon' ? 'Uploading...' : form.flacon_url ? 'Replace Studio Photo' : 'Upload Main Studio Photo *'}
+                        {uploading === 'flacon'
+                          ? 'Uploading...'
+                          : form.flacon_url
+                            ? 'Replace Studio Photo'
+                            : 'Upload Main Studio Photo *'}
                       </span>
                       <input
                         type="file"
@@ -3010,6 +3206,40 @@ export default function AdminPortal() {
                         }}
                       />
                     </label>
+
+                    {/* 1-CLICK STUDIO BACKGROUND REMOVER (AI + INSTANT WHITE-BG CUT) */}
+                    {form.flacon_url && (
+                      <div className="space-y-1.5">
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <button
+                            type="button"
+                            disabled={Boolean(bgStatus)}
+                            onClick={() => handleRemoveBg(form.flacon_url, 'ai', 'flacon', form.name)}
+                            className="rounded-xl bg-gold-gradient text-[#050505] py-2 px-2 text-[10.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                            title="AI cuts out ANY phone background (table, hand, shelf) into transparent studio cutout"
+                          >
+                            <Wand2 className="w-3 h-3" />
+                            AI Remove BG
+                          </button>
+                          <button
+                            type="button"
+                            disabled={Boolean(bgStatus)}
+                            onClick={() => handleRemoveBg(form.flacon_url, 'fast', 'flacon', form.name)}
+                            className={`rounded-xl py-2 px-2 text-[10.5px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 ${ui.btnOutline}`}
+                            title="Instant <1s removal for white/solid studio & Pinterest backgrounds"
+                          >
+                            <Zap className="w-3 h-3 text-[#B88B24]" />
+                            Fast White Cut
+                          </button>
+                        </div>
+                        {bgStatus && (
+                          <p className={`text-[10.5px] font-semibold text-center animate-pulse ${ui.goldText}`}>
+                            {bgStatus}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     <select
                       value=""
                       onChange={(e) => e.target.value && setForm((f) => ({ ...f, flacon_url: e.target.value }))}
@@ -3140,7 +3370,7 @@ export default function AdminPortal() {
                 </div>
 
                 <div className={`rounded-2xl p-4 space-y-3 ${ui.cardSub}`}>
-                  <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
                     <input
                       type="checkbox"
                       checked={form.in_stock}
@@ -3148,6 +3378,15 @@ export default function AdminPortal() {
                       className="accent-[#D4AF37]"
                     />
                     Available In Stock on Home
+                  </label>
+                  <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.in_surprise_box}
+                      onChange={(e) => setForm({ ...form, in_surprise_box: e.target.checked })}
+                      className="accent-[#D4AF37]"
+                    />
+                    Include in Birthday Surprise Box
                   </label>
                   <button
                     type="submit"

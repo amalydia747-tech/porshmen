@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ShieldCheck, Truck, CreditCard, MapPin } from 'lucide-react';
-import { BRAND, buildWhatsAppUrl } from '../data/catalog';
+import { BRAND } from '../data/catalog';
+import { buildStoreWhatsAppUrl } from '../lib/storeSync';
 import { LUXURY_EASE } from './ShowroomReveal';
 
 export default function StoreInfoModal({ open, onClose, settings }) {
@@ -92,7 +93,10 @@ export default function StoreInfoModal({ open, onClose, settings }) {
             </div>
 
             <a
-              href={buildWhatsAppUrl('Hello Porshmens Perfume! I have a question about delivery/orders.')}
+              href={buildStoreWhatsAppUrl(
+                'Hello Porshmens Perfume! I have a question about delivery/orders.',
+                settings?.whatsapp_number
+              )}
               target="_blank"
               rel="noreferrer"
               className="block w-full rounded-full text-center bg-gold-gradient text-[#050505] py-3.5 text-[13px] font-semibold"
