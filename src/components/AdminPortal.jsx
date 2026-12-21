@@ -94,51 +94,51 @@ const ORDER_STATUSES = [
   {
     id: 'new',
     label: 'New',
-    dark: 'bg-[#D4AF37]/20 text-[#F6E2A5] border-[#D4AF37]/50',
-    light: 'bg-amber-100 text-amber-900 border-amber-300',
+    dark: 'bg-[#B45309] text-white border-[#D97706]',
+    light: 'bg-[#B45309] text-white border-[#92400E]',
   },
   {
     id: 'paid',
     label: 'MoMo Paid',
-    dark: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45',
-    light: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+    dark: 'bg-[#047857] text-white border-[#059669]',
+    light: 'bg-[#047857] text-white border-[#065F46]',
   },
   {
     id: 'packed',
     label: 'Packed',
-    dark: 'bg-blue-500/20 text-blue-200 border-blue-400/45',
-    light: 'bg-blue-100 text-blue-900 border-blue-300',
+    dark: 'bg-[#1D4ED8] text-white border-[#2563EB]',
+    light: 'bg-[#1E40AF] text-white border-[#1E3A8A]',
   },
   {
     id: 'delivered',
     label: 'Delivered',
-    dark: 'bg-white/15 text-white border-white/30',
-    light: 'bg-neutral-900 text-white border-neutral-900',
+    dark: 'bg-[#27272A] text-[#F6E2A5] border-[#D4AF37]/60',
+    light: 'bg-[#111114] text-[#F6E2A5] border-[#111114]',
   },
   {
     id: 'cancelled',
     label: 'Cancelled',
-    dark: 'bg-[#9E1B32]/35 text-red-200 border-red-400/40',
-    light: 'bg-rose-100 text-rose-900 border-rose-300',
+    dark: 'bg-[#9F1239] text-white border-[#BE123C]',
+    light: 'bg-[#9F1239] text-white border-[#881337]',
   },
 ];
 
 const ORDER_TYPE_META = {
-  retail: { label: 'Store Order', dark: 'bg-white/10 text-white', light: 'bg-neutral-100 text-neutral-800' },
+  retail: { label: 'Store Order', dark: 'bg-[#27272A] text-white', light: 'bg-[#1F2937] text-white' },
   surprise_box: {
     label: 'Birthday Box',
-    dark: 'bg-[#D4AF37]/25 text-[#F6E2A5]',
-    light: 'bg-amber-100 text-amber-900',
+    dark: 'bg-[#B45309] text-white',
+    light: 'bg-[#B45309] text-white',
   },
   wholesale: {
     label: 'Wholesale Lead',
-    dark: 'bg-emerald-500/25 text-emerald-200',
-    light: 'bg-emerald-100 text-emerald-800',
+    dark: 'bg-[#047857] text-white',
+    light: 'bg-[#047857] text-white',
   },
   restock: {
     label: 'Restock Alert',
-    dark: 'bg-[#9E1B32]/40 text-red-200',
-    light: 'bg-rose-100 text-rose-800',
+    dark: 'bg-[#9F1239] text-white',
+    light: 'bg-[#9F1239] text-white',
   },
 };
 
@@ -178,8 +178,8 @@ export default function AdminPortal() {
             card: 'bg-white border border-black/8 shadow-[0_6px_24px_rgba(0,0,0,0.03)]',
             cardSub: 'bg-[#F8F8FA] border border-black/8',
             cardGold: 'bg-gradient-to-br from-[#FFFDF7] to-[#FAF4E4] border border-[#D4AF37]/45',
-            cardEmerald: 'bg-gradient-to-br from-[#ECFDF5] to-[#F4FBF8] border border-emerald-200',
-            cardAlert: 'bg-rose-50/80 border border-rose-200',
+            cardEmerald: 'bg-gradient-to-br from-[#064E3B] to-[#047857] border border-[#065F46] text-white shadow-md',
+            cardAlert: 'bg-white border-2 border-[#BE123C]/40 shadow-[0_6px_24px_rgba(190,18,60,0.06)]',
             textMain: 'text-[#111114]',
             textMuted: 'text-black/55',
             textSoft: 'text-black/45',
@@ -1234,7 +1234,7 @@ export default function AdminPortal() {
         <div className="max-w-md w-full mx-auto my-auto py-10">
           {!isSupabaseConfigured ? (
             <div className={`rounded-3xl p-8 space-y-3 ${ui.card}`}>
-              <div className="inline-flex items-center gap-2 rounded-full bg-amber-500/15 text-[#B88B24] px-3.5 py-1 text-xs font-semibold">
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#B45309] text-white px-3.5 py-1 text-xs font-semibold">
                 <AlertTriangle className="w-4 h-4" />
                 Supabase Env Missing
               </div>
@@ -1252,7 +1252,7 @@ export default function AdminPortal() {
                 </p>
               </div>
               {authError && (
-                <p className="rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-200 px-3.5 py-2.5 text-xs">
+                <p className="rounded-xl bg-[#9F1239] border border-[#881337] text-white px-3.5 py-2.5 text-xs font-semibold shadow-sm">
                   {authError}
                 </p>
               )}
@@ -1452,26 +1452,20 @@ export default function AdminPortal() {
         {/* Main Wide Desktop Canvas */}
         <main className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 space-y-6">
           {loadError && (
-            <div className="rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 bg-rose-500/15 border border-rose-400/50 text-rose-700 dark:text-rose-200">
+            <div className="rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 bg-[#9F1239] border border-[#881337] text-white shadow-md">
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
               Database sync warning: {loadError}
             </div>
           )}
           {bgStatus && !editorOpen && (
-            <div className="rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 bg-amber-500/15 border border-amber-400/50 text-amber-800 dark:text-amber-200 animate-pulse">
-              <Wand2 className="w-4 h-4 flex-shrink-0" />
+            <div className="rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 bg-[#92400E] border border-[#78350F] text-white shadow-md animate-pulse">
+              <Wand2 className="w-4 h-4 flex-shrink-0 text-[#F6E2A5]" />
               Studio BG Remover: {bgStatus}
             </div>
           )}
           {statusMsg && (
-            <div
-              className={`rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 ${
-                isLight
-                  ? 'bg-emerald-50 border border-emerald-300 text-emerald-900'
-                  : 'bg-[#D4AF37]/20 border border-[#D4AF37]/50 text-[#F6E2A5]'
-              }`}
-            >
-              <Check className="w-4 h-4 text-emerald-600" />
+            <div className="rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 bg-[#065F46] border border-[#047857] text-white shadow-md">
+              <Check className="w-4 h-4 flex-shrink-0 text-[#6EE7B7]" />
               {statusMsg}
             </div>
           )}
@@ -1486,7 +1480,7 @@ export default function AdminPortal() {
                     Live Catalog
                   </p>
                   <p className="font-royal text-3xl sm:text-4xl font-semibold mt-1">{products.length}</p>
-                  <p className="text-[11.5px] text-emerald-600 dark:text-emerald-400 font-medium mt-1">
+                  <p className={`text-[11.5px] font-semibold mt-1 ${isLight ? 'text-[#047857]' : 'text-[#34D399]'}`}>
                     {products.length - soldOutProducts.length} in stock · {assets.length} assets
                   </p>
                 </div>
@@ -1499,20 +1493,20 @@ export default function AdminPortal() {
                   <p className={`text-[11.5px] mt-1 ${ui.textMuted}`}>{orders.length} total logged</p>
                 </div>
 
-                <div className={`rounded-2xl sm:rounded-3xl p-4 sm:p-6 ${ui.cardEmerald}`}>
-                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                <div className={`rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white ${ui.cardEmerald}`}>
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#A7F3D0]">
                     Confirmed Sales
                   </p>
-                  <p className="font-royal text-2xl sm:text-3xl xl:text-4xl font-semibold mt-1">
+                  <p className="font-royal text-2xl sm:text-3xl xl:text-4xl font-semibold text-white mt-1">
                     GHS {paidRevenueGhs.toLocaleString()}
                   </p>
-                  <p className="text-[11.5px] text-emerald-700/75 dark:text-emerald-200/75 mt-1">
+                  <p className="text-[11.5px] text-white/80 mt-1">
                     {wholesaleLeadsCount} wholesale leads
                   </p>
                 </div>
 
                 <div className={`rounded-2xl sm:rounded-3xl p-4 sm:p-6 ${ui.cardAlert}`}>
-                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                  <p className={`text-[10.5px] font-bold uppercase tracking-wider ${isLight ? 'text-[#9F1239]' : 'text-[#FDA4AF]'}`}>
                     Sold Out Alerts
                   </p>
                   <p className="font-royal text-3xl sm:text-4xl font-semibold mt-1">{soldOutProducts.length}</p>
@@ -1614,7 +1608,7 @@ export default function AdminPortal() {
                 <div className={`lg:col-span-5 rounded-3xl p-5 sm:p-6 space-y-4 ${ui.cardAlert}`}>
                   <div className="flex items-center justify-between">
                     <h2 className="font-royal text-lg font-semibold">Restock Queue</h2>
-                    <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-300">
+                    <span className="rounded-full bg-[#9F1239] text-white px-2.5 py-0.5 text-[10.5px] font-bold">
                       {soldOutProducts.length} out of stock
                     </span>
                   </div>
@@ -1806,7 +1800,7 @@ export default function AdminPortal() {
                                   </p>
                                 )}
                                 {order.coupon_code && (
-                                  <span className="inline-block mt-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-semibold">
+                                  <span className="inline-block mt-1 rounded-full bg-[#047857] text-white px-2.5 py-0.5 text-[10px] font-bold">
                                     {order.coupon_code} (-GHS {order.discount_ghs || 0})
                                   </span>
                                 )}
@@ -1818,7 +1812,7 @@ export default function AdminPortal() {
                                     : 'Quote'}
                                 </p>
                                 {order.payment_method === 'paystack' && (
-                                  <span className="inline-block mt-1 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 px-2 py-0.5 text-[9.5px] font-bold">
+                                  <span className="inline-block mt-1 rounded-full bg-[#047857] text-white border border-[#065F46] px-2.5 py-0.5 text-[9.5px] font-bold">
                                     Paystack {order.payment_channel || 'Paid'}
                                   </span>
                                 )}
@@ -2055,10 +2049,12 @@ export default function AdminPortal() {
                               <span
                                 className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
                                   c.vip_tier === 'VIP'
-                                    ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-400/50'
+                                    ? 'bg-[#B45309] text-white'
                                     : c.vip_tier === 'Wholesale'
-                                      ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-200 border border-emerald-400/50'
-                                      : `${ui.cardSub}`
+                                      ? 'bg-[#047857] text-white'
+                                      : isLight
+                                        ? 'bg-[#1F2937] text-white'
+                                        : 'bg-[#27272A] text-white'
                                 }`}
                               >
                                 {c.vip_tier}
@@ -2309,7 +2305,7 @@ export default function AdminPortal() {
                                 {prod.house} · {prod.concentration}
                               </p>
                               {prod.badge && (
-                                <span className={`inline-block mt-0.5 rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${isLight ? 'bg-amber-100 text-amber-900' : 'bg-[#D4AF37]/20 text-[#F6E2A5]'}`}>
+                                <span className="inline-block mt-0.5 rounded-full px-2.5 py-0.5 text-[9.5px] font-bold bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/50">
                                   {prod.badge}
                                 </span>
                               )}
@@ -2357,12 +2353,12 @@ export default function AdminPortal() {
                         <td className="py-3 px-3">
                           <button
                             onClick={() => toggleStock(prod)}
-                            className={`rounded-full px-3 py-1.5 text-[11px] font-semibold cursor-pointer ${
+                            className={`rounded-full px-3 py-1.5 text-[11px] font-bold cursor-pointer shadow-xs ${
                               prod.in_stock && prod.stock_qty !== 0
                                 ? prod.stock_qty !== null && prod.stock_qty <= 3
-                                  ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-400/50'
-                                  : 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/40'
-                                : 'bg-rose-500/20 text-rose-800 dark:text-rose-200 border border-rose-400/45'
+                                  ? 'bg-[#B45309] text-white border border-[#92400E]'
+                                  : 'bg-[#047857] text-white border border-[#065F46]'
+                                : 'bg-[#9F1239] text-white border border-[#881337]'
                             }`}
                           >
                             {!prod.in_stock || prod.stock_qty === 0
@@ -2376,10 +2372,10 @@ export default function AdminPortal() {
                           <button
                             onClick={() => toggleSurpriseBox(prod)}
                             title={prod.in_surprise_box !== false ? 'In Birthday Surprise Box (click to exclude)' : 'Excluded from Surprise Box (click to include)'}
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[10.5px] font-semibold cursor-pointer border ${
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[10.5px] font-bold cursor-pointer border ${
                               prod.in_surprise_box !== false
-                                ? 'bg-amber-500/15 border-amber-400/50 text-amber-800 dark:text-amber-200'
-                                : `${ui.btnOutline} opacity-55`
+                                ? 'bg-[#111114] border-[#D4AF37] text-[#F6E2A5]'
+                                : `${ui.btnOutline} opacity-65`
                             }`}
                           >
                             <Gift className="w-3 h-3" />
@@ -2433,10 +2429,10 @@ export default function AdminPortal() {
                       />
                       <button
                         onClick={() => toggleStock(prod)}
-                        className={`rounded-full px-2.5 py-1.5 text-[10px] font-semibold cursor-pointer ${
+                        className={`rounded-full px-2.5 py-1.5 text-[10px] font-bold cursor-pointer ${
                           prod.in_stock && prod.stock_qty !== 0
-                            ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
-                            : 'bg-rose-500/20 text-rose-700 dark:text-rose-200'
+                            ? 'bg-[#047857] text-white'
+                            : 'bg-[#9F1239] text-white'
                         }`}
                       >
                         {!prod.in_stock || prod.stock_qty === 0 ? 'Out' : 'In'}
@@ -2593,7 +2589,7 @@ export default function AdminPortal() {
                                 flash('Could not capture frame from this video URL.');
                               }
                             }}
-                            className="rounded-full bg-[#D4AF37]/20 text-[#9C7218] dark:text-[#F6E2A5] px-3 py-1 text-[11px] font-semibold cursor-pointer"
+                            className="rounded-full bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/60 px-3 py-1 text-[11px] font-bold cursor-pointer"
                           >
                             Auto-Grab Frame
                           </button>
@@ -2665,7 +2661,7 @@ export default function AdminPortal() {
                       <h2 className={`font-royal text-base font-semibold ${ui.goldText}`}>
                         Pending Customer Reviews ({pendingReviews.length})
                       </h2>
-                      <span className="text-[10.5px] font-semibold text-amber-700 dark:text-amber-300">
+                      <span className="rounded-full bg-[#B45309] text-white px-2.5 py-0.5 text-[10px] font-bold">
                         Needs Approval
                       </span>
                     </div>
@@ -2683,13 +2679,13 @@ export default function AdminPortal() {
                           <div className="flex items-center gap-2 pt-1">
                             <button
                               onClick={() => approveReview(rv)}
-                              className="flex-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 text-[11px] font-bold cursor-pointer"
+                              className="flex-1 rounded-full bg-[#047857] hover:bg-[#065F46] text-white py-1.5 text-[11px] font-bold cursor-pointer"
                             >
                               Approve Live ✓
                             </button>
                             <button
                               onClick={() => deleteReview(rv)}
-                              className="rounded-full border border-rose-300 text-rose-600 px-3.5 py-1.5 text-[11px] font-semibold cursor-pointer"
+                              className="rounded-full bg-[#9F1239] hover:bg-[#881337] text-white px-3.5 py-1.5 text-[11px] font-bold cursor-pointer"
                             >
                               Reject
                             </button>
@@ -2761,7 +2757,7 @@ export default function AdminPortal() {
                     <div key={rv.id} className={`rounded-2xl p-4 flex justify-between gap-3 ${ui.card}`}>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 mb-1.5">
-                          <span className={`inline-block rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${isLight ? 'bg-amber-100 text-amber-900' : 'bg-[#D4AF37]/20 text-[#F6E2A5]'}`}>
+                          <span className="inline-block rounded-full px-2.5 py-0.5 text-[9.5px] font-bold bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/50">
                             {rv.tag}
                           </span>
                           <span className="text-[11px] text-[#D4AF37]">{'★'.repeat(rv.rating || 5)}</span>
@@ -2934,14 +2930,14 @@ export default function AdminPortal() {
                         {isVid ? (
                           <button
                             onClick={() => assignAssetToStore(asset, 'hero_video_url', 'Hero Video')}
-                            className="rounded-full bg-[#D4AF37]/20 text-[#9C7218] dark:text-[#F6E2A5] px-2 py-1 text-[10px] font-semibold cursor-pointer"
+                            className="rounded-full bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/60 px-2.5 py-1 text-[10px] font-bold cursor-pointer"
                           >
                             Use Hero
                           </button>
                         ) : asset.folder === 'brand' ? (
                           <button
                             onClick={() => assignAssetToStore(asset, 'gift_box_url', 'Gift Box Image')}
-                            className="rounded-full bg-[#D4AF37]/20 text-[#9C7218] dark:text-[#F6E2A5] px-2 py-1 text-[10px] font-semibold cursor-pointer"
+                            className="rounded-full bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/60 px-2.5 py-1 text-[10px] font-bold cursor-pointer"
                             title="Set as Gift Atelier Box Image"
                           >
                             Use Box
@@ -3016,10 +3012,10 @@ export default function AdminPortal() {
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => toggleCoupon(cp)}
-                          className={`rounded-full px-3 py-1 text-[10.5px] font-semibold cursor-pointer ${
+                          className={`rounded-full px-3 py-1 text-[10.5px] font-bold cursor-pointer ${
                             cp.is_active
-                              ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
-                              : `${ui.pillIdle} border`
+                              ? 'bg-[#047857] text-white border border-[#065F46]'
+                              : 'bg-[#4B5563] text-white border border-[#374151]'
                           }`}
                         >
                           {cp.is_active ? 'Active' : 'Paused'}
@@ -3086,8 +3082,10 @@ export default function AdminPortal() {
                               onClick={() => toggleSurpriseBox(p)}
                               className={`w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left text-xs border transition-all cursor-pointer ${
                                 included
-                                  ? 'border-emerald-500/45 bg-emerald-500/10'
-                                  : `${ui.cardSub} opacity-60`
+                                  ? isLight
+                                    ? 'border-[#047857] bg-[#ECFDF5] text-[#064E3B]'
+                                    : 'border-[#059669] bg-[#064E3B]/55 text-white'
+                                  : `${ui.cardSub} opacity-65`
                               }`}
                             >
                               <div className="flex items-center gap-2 min-w-0">
@@ -3095,10 +3093,10 @@ export default function AdminPortal() {
                                 <span className="font-semibold truncate">{p.name}</span>
                               </div>
                               <span
-                                className={`text-[10px] font-bold px-2 py-0.5 rounded-full flex-shrink-0 ${
+                                className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full flex-shrink-0 ${
                                   included
-                                    ? 'bg-emerald-600 text-white'
-                                    : 'bg-black/10 text-black/60 dark:bg-white/10 dark:text-white/60'
+                                    ? 'bg-[#047857] text-white'
+                                    : 'bg-[#4B5563] text-white'
                                 }`}
                               >
                                 {included ? 'In Box' : 'Hidden'}
@@ -3661,7 +3659,11 @@ export default function AdminPortal() {
                               onClick={() => setForm({ ...form, aura_color: sw.hex })}
                               style={{ backgroundColor: sw.hex }}
                               className={`w-6 h-6 rounded-full cursor-pointer border-2 ${
-                                form.aura_color === sw.hex ? 'border-[#111114] dark:border-white scale-110' : 'border-transparent'
+                                form.aura_color === sw.hex
+                                  ? isLight
+                                    ? 'border-[#111114] scale-110'
+                                    : 'border-white scale-110'
+                                  : 'border-transparent'
                               }`}
                             />
                           ))}
@@ -3888,7 +3890,7 @@ export default function AdminPortal() {
                         Restocking
                       </span>
                     ) : form.stock_qty !== '' && Number(form.stock_qty) <= 3 ? (
-                      <span className="rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/40 px-2.5 py-0.5 text-[9.5px]">
+                      <span className="rounded-full bg-[#B45309] text-white px-2.5 py-0.5 text-[9.5px] font-bold">
                         Only {form.stock_qty} left
                       </span>
                     ) : form.compare_at_ghs && Number(form.compare_at_ghs) > Number(form.price_ghs) ? (
