@@ -49,6 +49,35 @@ export const DEFAULT_REELS = [
   },
 ];
 
+export const DEFAULT_TRUST_PILLARS = [
+  {
+    id: 'authentic',
+    short: '100% Original',
+    title: '100% Original Sealed Bottles',
+    desc: 'Direct Middle Eastern & niche houses (Lattafa, Afnan, Armaf). Inspect seals on every delivery.',
+  },
+  {
+    id: 'delivery',
+    short: 'Fast Delivery',
+    title: 'Same-Day Kumasi · Nationwide',
+    desc: 'Express dispatch from Atonsu across Kumasi in hours, plus safe parcel delivery nationwide.',
+  },
+  {
+    id: 'gifting',
+    short: 'Gift Wrapping',
+    title: 'Signature Birthday Packaging',
+    desc: 'Every surprise box leaves neatly arranged with velvet, satin ribbon & your message card.',
+  },
+];
+
+export const DEFAULT_WHOLESALE_BRANDS = [
+  'Mixed Bestsellers',
+  'Lattafa',
+  'Afnan',
+  'Armaf',
+  'Giftsets & Sprays',
+];
+
 export const DEFAULT_SETTINGS = {
   announcement_text: 'Same-Day Kumasi Delivery · Free Birthday Gift Card on All Surprise Boxes',
   whatsapp_number: BRAND.whatsappNumber,
@@ -72,6 +101,11 @@ export const DEFAULT_SETTINGS = {
   delivery_note:
     'Same-day rider dispatch across Kumasi. Next-day bubble-wrapped parcel delivery nationwide across Ghana.',
   wholesale_tiers: WHOLESALE_TIERS,
+  wholesale_brands: DEFAULT_WHOLESALE_BRANDS,
+  trust_pillars: DEFAULT_TRUST_PILLARS,
+  logo_url: BRAND.assets.crestGoldSvg,
+  gift_box_url: BRAND.assets.giftBoxOpen,
+  bag_image_url: BRAND.assets.bagFull,
 };
 
 export const DEFAULT_STORE = {
@@ -263,6 +297,7 @@ export async function fetchLiveStoreData() {
           id: row.slug || row.id,
           dbId: row.id,
           category: row.category,
+          subCategory: row.sub_category || (row.category === 'accessory' ? 'Gold Jewelry' : row.category),
           name: row.name,
           house: row.house || 'Porshmens',
           concentration: row.concentration || 'Eau de Parfum · 100ml',
@@ -354,6 +389,17 @@ export async function fetchLiveStoreData() {
           Array.isArray(s.wholesale_tiers) && s.wholesale_tiers.length > 0
             ? s.wholesale_tiers
             : WHOLESALE_TIERS,
+        wholesale_brands:
+          Array.isArray(s.wholesale_brands) && s.wholesale_brands.length > 0
+            ? s.wholesale_brands
+            : DEFAULT_WHOLESALE_BRANDS,
+        trust_pillars:
+          Array.isArray(s.trust_pillars) && s.trust_pillars.length > 0
+            ? s.trust_pillars
+            : DEFAULT_TRUST_PILLARS,
+        logo_url: s.logo_url || DEFAULT_SETTINGS.logo_url,
+        gift_box_url: s.gift_box_url || DEFAULT_SETTINGS.gift_box_url,
+        bag_image_url: s.bag_image_url || DEFAULT_SETTINGS.bag_image_url,
       };
     }
 

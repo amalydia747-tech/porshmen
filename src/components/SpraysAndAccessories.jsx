@@ -32,11 +32,15 @@ export default function SpraysAndAccessories({
     Array.isArray(settings?.wholesale_tiers) && settings.wholesale_tiers.length > 0
       ? settings.wholesale_tiers
       : WHOLESALE_TIERS;
-  const matelot = sprays[0] || SPRAYS_AND_DUOS[0];
-  const [showMatelotBox, setShowMatelotBox] = useState(false);
+  const wholesaleBrands =
+    Array.isArray(settings?.wholesale_brands) && settings.wholesale_brands.length > 0
+      ? settings.wholesale_brands
+      : WHOLESALE_BRANDS;
+  const sprayList = sprays.length > 0 ? sprays : SPRAYS_AND_DUOS;
+  const [boxToggle, setBoxToggle] = useState({});
   const [selectedTierIdx, setSelectedTierIdx] = useState(1);
   const selectedTier = tiers[selectedTierIdx] || tiers[0];
-  const [selectedBrandFocus, setSelectedBrandFocus] = useState(WHOLESALE_BRANDS[0]);
+  const [selectedBrandFocus, setSelectedBrandFocus] = useState(wholesaleBrands[0]);
   const itemRefs = useRef({});
 
   const addCutout = (item, image, subtitle) => {
@@ -91,178 +95,201 @@ export default function SpraysAndAccessories({
         </div>
         <DrawGoldRule light />
 
-        {/* MOBILE 2×2 NATIVE APP GRID (< lg): Matelot + 3 Gold Jewelry Cards cleanly aligned! */}
+        {/* MOBILE 2×2 NATIVE APP GRID (< lg): ALL Body Sprays + ALL Gold Jewelry Cards */}
         <div className="mt-5 grid grid-cols-2 gap-3 lg:hidden">
-          {/* Card 1: Midnight Sapphire Matelot Duo */}
-          <div className="rounded-2xl bg-gradient-to-br from-[#0B192C] to-[#122D52] text-white p-3.5 flex flex-col justify-between shadow-md">
-            <div className="flex items-center justify-between text-[9.5px]">
-              <span className="text-[#93C5FD] font-semibold uppercase">Spray Duo</span>
-              <button
-                onClick={() => setShowMatelotBox((v) => !v)}
-                className="text-white/75 underline cursor-pointer"
+          {sprayList.map((spray) => {
+            const showBox = Boolean(boxToggle[spray.id]);
+            return (
+              <div
+                key={spray.id}
+                className="rounded-2xl bg-gradient-to-br from-[#0B192C] to-[#122D52] text-white p-3.5 flex flex-col justify-between shadow-md"
               >
-                {showMatelotBox ? 'Studio' : 'Real'}
-              </button>
-            </div>
-            <div
-              onClick={() => setShowMatelotBox((v) => !v)}
-              className="relative h-[126px] my-2 flex items-center justify-center overflow-hidden rounded-xl"
-            >
-              <img
-                ref={(el) => (itemRefs.current[matelot.id] = el)}
-                src={showMatelotBox ? matelot.images.boxed : matelot.images.flacon}
-                alt={matelot.name}
-                className={showMatelotBox ? 'w-full h-full object-cover' : 'max-h-full w-auto object-contain'}
-              />
-            </div>
-            <div className="pt-2 border-t border-white/15 space-y-1.5">
-              <h3 className="font-editorial text-[15px] leading-tight line-clamp-1">{matelot.name}</h3>
-              <div className="flex items-center justify-between">
-                <span className="text-[13px] font-bold text-[#F6E2A5]">
-                  {formatPrice(matelot.priceGhs, currency)}
-                </span>
-                <button
-                  onClick={() => addCutout(matelot, matelot.images.flacon, matelot.concentration)}
-                  aria-label="Add Matelot Duo"
-                  className="w-7 h-7 rounded-full bg-gold-gradient text-[#050505] flex items-center justify-center cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Cards 2–4: 3 Crisp White Gold Jewelry Cards */}
-          {accessories.map((acc) => (
-            <div
-              key={acc.id}
-              className="rounded-2xl bg-white border border-black/8 p-3.5 flex flex-col justify-between shadow-sm"
-            >
-              <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#B88B24]">
-                {acc.category}
-              </span>
-              <div className="h-[126px] my-2 flex items-center justify-center">
-                <img
-                  ref={(el) => (itemRefs.current[acc.id] = el)}
-                  src={acc.image}
-                  alt={acc.name}
-                  className="max-h-[115px] w-auto object-contain drop-shadow-[0_12px_16px_rgba(0,0,0,0.14)]"
-                />
-              </div>
-              <div className="pt-2 border-t border-black/8 space-y-1.5">
-                <h4 className="font-editorial text-[15px] text-[#050505] leading-tight line-clamp-1">
-                  {acc.name}
-                </h4>
-                <div className="flex items-center justify-between">
-                  <span className="text-[13px] font-bold text-[#050505]">
-                    {formatPrice(acc.priceGhs, currency)}
-                  </span>
+                <div className="flex items-center justify-between text-[9.5px]">
+                  <span className="text-[#93C5FD] font-semibold uppercase">Spray Duo</span>
                   <button
-                    onClick={() => addCutout(acc, acc.image, acc.category)}
-                    aria-label={`Add ${acc.name}`}
-                    className="w-7 h-7 rounded-full bg-[#050505] text-white flex items-center justify-center cursor-pointer"
+                    onClick={() => setBoxToggle((v) => ({ ...v, [spray.id]: !v[spray.id] }))}
+                    className="text-white/75 underline cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                    {showBox ? 'Studio' : 'Real'}
                   </button>
                 </div>
+                <div
+                  onClick={() => setBoxToggle((v) => ({ ...v, [spray.id]: !v[spray.id] }))}
+                  className="relative h-[126px] my-2 flex items-center justify-center overflow-hidden rounded-xl"
+                >
+                  <img
+                    ref={(el) => (itemRefs.current[spray.id] = el)}
+                    src={showBox ? spray.images.boxed : spray.images.flacon}
+                    alt={spray.name}
+                    className={showBox ? 'w-full h-full object-cover' : 'max-h-full w-auto object-contain'}
+                  />
+                </div>
+                <div className="pt-2 border-t border-white/15 space-y-1.5">
+                  <h3 className="font-editorial text-[15px] leading-tight line-clamp-1">{spray.name}</h3>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] font-bold text-[#F6E2A5]">
+                      {formatPrice(spray.priceGhs, currency)}
+                    </span>
+                    <button
+                      onClick={() => addCutout(spray, spray.images.flacon, spray.concentration)}
+                      aria-label={`Add ${spray.name}`}
+                      className="w-7 h-7 rounded-full bg-gold-gradient text-[#050505] flex items-center justify-center cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
+
+          {/* Crisp White Gold Jewelry Cards */}
+          {accessories.map((acc) => {
+            const accLabel = acc.subCategory || acc.category;
+            return (
+              <div
+                key={acc.id}
+                className="rounded-2xl bg-white border border-black/8 p-3.5 flex flex-col justify-between shadow-sm"
+              >
+                <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#B88B24]">
+                  {accLabel}
+                </span>
+                <div className="h-[126px] my-2 flex items-center justify-center">
+                  <img
+                    ref={(el) => (itemRefs.current[acc.id] = el)}
+                    src={acc.image}
+                    alt={acc.name}
+                    className="max-h-[115px] w-auto object-contain drop-shadow-[0_12px_16px_rgba(0,0,0,0.14)]"
+                  />
+                </div>
+                <div className="pt-2 border-t border-black/8 space-y-1.5">
+                  <h4 className="font-editorial text-[15px] text-[#050505] leading-tight line-clamp-1">
+                    {acc.name}
+                  </h4>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[13px] font-bold text-[#050505]">
+                      {formatPrice(acc.priceGhs, currency)}
+                    </span>
+                    <button
+                      onClick={() => addCutout(acc, acc.image, accLabel)}
+                      aria-label={`Add ${acc.name}`}
+                      className="w-7 h-7 rounded-full bg-[#050505] text-white flex items-center justify-center cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
 
         {/* DESKTOP EDITORIAL LAYOUT (lg+) */}
         <div className="hidden lg:grid mt-12 grid-cols-12 gap-7 items-stretch">
-          <EditorialRise className="col-span-5 rounded-3xl flex flex-col justify-between bg-gradient-to-br from-[#0B192C] via-[#102644] to-[#081322] text-white p-8 shadow-[0_20px_50px_rgba(11,25,44,0.2)]">
-            <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider">
-              <span className="text-[#93C5FD]">Everyday Bestseller</span>
-              <button
-                onClick={() => setShowMatelotBox((v) => !v)}
-                className="rounded-full border border-white/25 px-3 py-1 text-[10.5px] hover:bg-white hover:text-[#0B192C] transition-colors cursor-pointer"
-              >
-                {showMatelotBox ? 'Studio View' : 'Real Stock Photo'}
-              </button>
-            </div>
-
-            <div
-              onClick={() => setShowMatelotBox((v) => !v)}
-              data-cursor="Inspect"
-              className="relative my-6 h-[310px] flex items-center justify-center cursor-pointer overflow-hidden rounded-2xl"
-            >
-              <img
-                src={matelot.images.flacon}
-                alt={matelot.name}
-                className={`max-h-full w-auto object-contain drop-shadow-[0_22px_32px_rgba(0,0,0,0.55)] transition-all duration-500 ${
-                  showMatelotBox ? 'opacity-0 scale-95' : 'opacity-100 hover:-translate-y-1.5'
-                }`}
-              />
-              <img
-                src={matelot.images.boxed}
-                alt={`${matelot.name} real photo`}
-                className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ${
-                  showMatelotBox ? 'opacity-100 scale-100' : 'opacity-0 scale-105 pointer-events-none'
-                }`}
-              />
-            </div>
-
-            <div className="pt-4 border-t border-white/15 flex items-end justify-between gap-4">
-              <div>
-                <p className="text-xs text-blue-200/75">{matelot.concentration}</p>
-                <h3 className="font-editorial text-3xl text-white mt-0.5">{matelot.name}</h3>
-                <p className="text-lg font-bold text-[#F6E2A5] mt-1">
-                  {formatPrice(matelot.priceGhs, currency)}
-                </p>
-              </div>
-              <button
-                onClick={() => addCutout(matelot, matelot.images.flacon, matelot.concentration)}
-                className="rounded-full bg-gold-gradient text-[#050505] px-5 py-3 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer flex-shrink-0"
-              >
-                <ShoppingBag className="w-3.5 h-3.5" />
-                Add Duo
-              </button>
-            </div>
-          </EditorialRise>
-
-          <div className="col-span-7 grid grid-cols-3 gap-6">
-            {accessories.map((acc, idx) => (
-              <EditorialRise
-                key={acc.id}
-                delay={0.08 * (idx + 1)}
-                className="hover-sheen group relative rounded-3xl bg-white border border-black/8 hover:border-[#D4AF37]/60 p-5 flex flex-col justify-between overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.03)] transition-all"
-              >
-                <span className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#B88B24]">
-                  {acc.category}
-                </span>
-
-                <div className="relative h-[240px] flex items-center justify-center my-4 overflow-hidden">
-                  <div className="sheen-bar absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-[#F6E2A5]/65 to-transparent -translate-x-[180%] pointer-events-none z-20" />
-                  <motion.img
-                    src={acc.image}
-                    alt={acc.name}
-                    whileHover={{ y: -8, scale: 1.05 }}
-                    transition={{ type: 'spring', stiffness: 280, damping: 18 }}
-                    className="max-h-[190px] w-auto object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.16)]"
-                  />
-                </div>
-
-                <div className="space-y-3 border-t border-black/8 pt-4">
-                  <div>
-                    <h4 className="font-editorial text-xl text-[#050505] leading-snug">{acc.name}</h4>
-                    <p className="text-xs text-black/55 mt-1 leading-relaxed">{acc.tagline}</p>
-                  </div>
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="text-sm font-bold text-[#050505]">
-                      {formatPrice(acc.priceGhs, currency)}
-                    </span>
+          <div className={`col-span-5 grid ${sprayList.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-5`}>
+            {sprayList.map((spray) => {
+              const showBox = Boolean(boxToggle[spray.id]);
+              return (
+                <EditorialRise
+                  key={spray.id}
+                  className="rounded-3xl flex flex-col justify-between bg-gradient-to-br from-[#0B192C] via-[#102644] to-[#081322] text-white p-7 shadow-[0_20px_50px_rgba(11,25,44,0.2)]"
+                >
+                  <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider">
+                    <span className="text-[#93C5FD]">{spray.badge || 'Everyday Bestseller'}</span>
                     <button
-                      onClick={() => addCutout(acc, acc.image, acc.category)}
-                      className="rounded-full bg-[#050505] text-white hover:bg-[#D4AF37] hover:text-[#050505] transition-colors px-3.5 py-1.5 text-[11px] font-semibold cursor-pointer"
+                      onClick={() => setBoxToggle((v) => ({ ...v, [spray.id]: !v[spray.id] }))}
+                      className="rounded-full border border-white/25 px-3 py-1 text-[10.5px] hover:bg-white hover:text-[#0B192C] transition-colors cursor-pointer"
                     >
-                      + Add
+                      {showBox ? 'Studio View' : 'Real Stock Photo'}
                     </button>
                   </div>
-                </div>
-              </EditorialRise>
-            ))}
+
+                  <div
+                    onClick={() => setBoxToggle((v) => ({ ...v, [spray.id]: !v[spray.id] }))}
+                    data-cursor="Inspect"
+                    className="relative my-6 h-[290px] flex items-center justify-center cursor-pointer overflow-hidden rounded-2xl"
+                  >
+                    <img
+                      src={spray.images.flacon}
+                      alt={spray.name}
+                      className={`max-h-full w-auto object-contain drop-shadow-[0_22px_32px_rgba(0,0,0,0.55)] transition-all duration-500 ${
+                        showBox ? 'opacity-0 scale-95' : 'opacity-100 hover:-translate-y-1.5'
+                      }`}
+                    />
+                    <img
+                      src={spray.images.boxed}
+                      alt={`${spray.name} real photo`}
+                      className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ${
+                        showBox ? 'opacity-100 scale-100' : 'opacity-0 scale-105 pointer-events-none'
+                      }`}
+                    />
+                  </div>
+
+                  <div className="pt-4 border-t border-white/15 flex items-end justify-between gap-4">
+                    <div>
+                      <p className="text-xs text-blue-200/75">{spray.concentration}</p>
+                      <h3 className="font-editorial text-2xl xl:text-3xl text-white mt-0.5">{spray.name}</h3>
+                      <p className="text-lg font-bold text-[#F6E2A5] mt-1">
+                        {formatPrice(spray.priceGhs, currency)}
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => addCutout(spray, spray.images.flacon, spray.concentration)}
+                      className="rounded-full bg-gold-gradient text-[#050505] px-5 py-3 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer flex-shrink-0"
+                    >
+                      <ShoppingBag className="w-3.5 h-3.5" />
+                      Add
+                    </button>
+                  </div>
+                </EditorialRise>
+              );
+            })}
+          </div>
+
+          <div className="col-span-7 grid grid-cols-3 gap-6">
+            {accessories.map((acc, idx) => {
+              const accLabel = acc.subCategory || acc.category;
+              return (
+                <EditorialRise
+                  key={acc.id}
+                  delay={0.08 * (idx + 1)}
+                  className="hover-sheen group relative rounded-3xl bg-white border border-black/8 hover:border-[#D4AF37]/60 p-5 flex flex-col justify-between overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.03)] transition-all"
+                >
+                  <span className="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#B88B24]">
+                    {accLabel}
+                  </span>
+
+                  <div className="relative h-[240px] flex items-center justify-center my-4 overflow-hidden">
+                    <div className="sheen-bar absolute inset-y-0 w-16 bg-gradient-to-r from-transparent via-[#F6E2A5]/65 to-transparent -translate-x-[180%] pointer-events-none z-20" />
+                    <motion.img
+                      src={acc.image}
+                      alt={acc.name}
+                      whileHover={{ y: -8, scale: 1.05 }}
+                      transition={{ type: 'spring', stiffness: 280, damping: 18 }}
+                      className="max-h-[190px] w-auto object-contain drop-shadow-[0_18px_22px_rgba(0,0,0,0.16)]"
+                    />
+                  </div>
+
+                  <div className="space-y-3 border-t border-black/8 pt-4">
+                    <div>
+                      <h4 className="font-editorial text-xl text-[#050505] leading-snug">{acc.name}</h4>
+                      <p className="text-xs text-black/55 mt-1 leading-relaxed">{acc.tagline}</p>
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="text-sm font-bold text-[#050505]">
+                        {formatPrice(acc.priceGhs, currency)}
+                      </span>
+                      <button
+                        onClick={() => addCutout(acc, acc.image, accLabel)}
+                        className="rounded-full bg-[#050505] text-white hover:bg-[#D4AF37] hover:text-[#050505] transition-colors px-3.5 py-1.5 text-[11px] font-semibold cursor-pointer"
+                      >
+                        + Add
+                      </button>
+                    </div>
+                  </div>
+                </EditorialRise>
+              );
+            })}
           </div>
         </div>
 
@@ -286,7 +313,7 @@ export default function SpraysAndAccessories({
               </p>
 
               <div className="pt-1 flex gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap">
-                {WHOLESALE_BRANDS.map((b) => (
+                {wholesaleBrands.map((b) => (
                   <button
                     key={b}
                     onClick={() => {

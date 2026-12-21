@@ -18,8 +18,8 @@ import MobileBagBar from './components/MobileBagBar';
 import CartDrawer from './components/CartDrawer';
 import CatalogSearchModal from './components/CatalogSearchModal';
 import StoreInfoModal from './components/StoreInfoModal';
-import { BRAND, buildWhatsAppUrl } from './data/catalog';
-import { DEFAULT_STORE, fetchLiveStoreData } from './lib/storeSync';
+import { BRAND } from './data/catalog';
+import { DEFAULT_STORE, buildStoreWhatsAppUrl, fetchLiveStoreData } from './lib/storeSync';
 import { fragranceSound } from './utils/soundEngine';
 
 const ROOM_IDS = ['hero', 'scent-bar', 'mood-vault', 'gift-atelier', 'sprays-jewelry', 'reviews'];
@@ -202,6 +202,7 @@ export default function App() {
         <TheScentBar
           currency={currency}
           perfumes={liveStore.perfumes}
+          settings={liveStore.settings}
           onAddToBag={addToBag}
           onLockScroll={handleLockScroll}
         />
@@ -252,13 +253,17 @@ export default function App() {
         <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-12 grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
           <div className="md:col-span-5">
             <div className="flex items-center gap-3 mb-4">
-              <img src={BRAND.assets.crestGoldSvg} alt="Porshmens Perfume" className="w-12 h-12" />
+              <img
+                src={liveStore.settings?.logo_url || BRAND.assets.crestGoldSvg}
+                alt="Porshmens Perfume"
+                className="w-12 h-12 object-contain"
+              />
               <div>
                 <span className="font-royal text-xl tracking-[0.18em] font-semibold block text-gold-gradient">
                   PORSHMENS PERFUME
                 </span>
                 <span className="text-[11px] uppercase tracking-[0.2em] text-white/55">
-                  {BRAND.location}
+                  {liveStore.settings?.store_location || BRAND.location}
                 </span>
               </div>
             </div>
@@ -317,8 +322,9 @@ export default function App() {
               {liveStore.settings?.store_hours || BRAND.hours} · MTN MoMo · Telecel Cash · Nationwide Delivery
             </p>
             <a
-              href={buildWhatsAppUrl(
-                'Hello Porshmens Perfume! I am visiting your website and would love a scent recommendation.'
+              href={buildStoreWhatsAppUrl(
+                'Hello Porshmens Perfume! I am visiting your website and would love a scent recommendation.',
+                liveStore.settings?.whatsapp_number
               )}
               target="_blank"
               rel="noreferrer"

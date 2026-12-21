@@ -24,11 +24,20 @@ import {
   ArrowDown,
   Download,
   Tag,
+  Sun,
+  Moon,
+  Image as ImageIcon,
+  Copy,
+  Flame,
+  ShieldCheck,
+  Gift,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
 import {
   DEFAULT_STORE,
+  DEFAULT_TRUST_PILLARS,
+  DEFAULT_WHOLESALE_BRANDS,
   buildStoreWhatsAppUrl,
   compressImageFile,
   generateOrderCode,
@@ -37,6 +46,7 @@ import {
 const EMPTY_PRODUCT = {
   id: null,
   category: 'perfume',
+  sub_category: '',
   name: '',
   house: 'Lattafa',
   concentration: 'Eau de Parfum · 100ml',
@@ -61,19 +71,67 @@ const EMPTY_PRODUCT = {
   display_order: 10,
 };
 
+const AURA_SWATCHES = [
+  { name: 'Liquid Gold', hex: '#D4AF37' },
+  { name: 'Warm Amber', hex: '#D4842A' },
+  { name: 'Ruby Night', hex: '#B92838' },
+  { name: 'Royal Sapphire', hex: '#28589C' },
+  { name: 'Bronze Oud', hex: '#9C5B34' },
+  { name: 'Obsidian Silver', hex: '#8C96A0' },
+  { name: 'Blush Rose', hex: '#C7798A' },
+  { name: 'Emerald', hex: '#1E6B52' },
+];
+
 const ORDER_STATUSES = [
-  { id: 'new', label: 'New', cls: 'bg-[#D4AF37]/20 text-[#F6E2A5] border-[#D4AF37]/50' },
-  { id: 'paid', label: 'MoMo Paid', cls: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45' },
-  { id: 'packed', label: 'Packed', cls: 'bg-blue-500/20 text-blue-200 border-blue-400/45' },
-  { id: 'delivered', label: 'Delivered', cls: 'bg-white/15 text-white border-white/30' },
-  { id: 'cancelled', label: 'Cancelled', cls: 'bg-[#9E1B32]/35 text-red-200 border-red-400/40' },
+  {
+    id: 'new',
+    label: 'New',
+    dark: 'bg-[#D4AF37]/20 text-[#F6E2A5] border-[#D4AF37]/50',
+    light: 'bg-amber-100 text-amber-900 border-amber-300',
+  },
+  {
+    id: 'paid',
+    label: 'MoMo Paid',
+    dark: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/45',
+    light: 'bg-emerald-100 text-emerald-900 border-emerald-300',
+  },
+  {
+    id: 'packed',
+    label: 'Packed',
+    dark: 'bg-blue-500/20 text-blue-200 border-blue-400/45',
+    light: 'bg-blue-100 text-blue-900 border-blue-300',
+  },
+  {
+    id: 'delivered',
+    label: 'Delivered',
+    dark: 'bg-white/15 text-white border-white/30',
+    light: 'bg-neutral-900 text-white border-neutral-900',
+  },
+  {
+    id: 'cancelled',
+    label: 'Cancelled',
+    dark: 'bg-[#9E1B32]/35 text-red-200 border-red-400/40',
+    light: 'bg-rose-100 text-rose-900 border-rose-300',
+  },
 ];
 
 const ORDER_TYPE_META = {
-  retail: { label: 'Store Order', cls: 'bg-white/10 text-white' },
-  surprise_box: { label: 'Birthday Box', cls: 'bg-[#D4AF37]/25 text-[#F6E2A5]' },
-  wholesale: { label: 'Wholesale Lead', cls: 'bg-emerald-500/25 text-emerald-200' },
-  restock: { label: 'Restock Alert', cls: 'bg-[#9E1B32]/40 text-red-200' },
+  retail: { label: 'Store Order', dark: 'bg-white/10 text-white', light: 'bg-neutral-100 text-neutral-800' },
+  surprise_box: {
+    label: 'Birthday Box',
+    dark: 'bg-[#D4AF37]/25 text-[#F6E2A5]',
+    light: 'bg-amber-100 text-amber-900',
+  },
+  wholesale: {
+    label: 'Wholesale Lead',
+    dark: 'bg-emerald-500/25 text-emerald-200',
+    light: 'bg-emerald-100 text-emerald-800',
+  },
+  restock: {
+    label: 'Restock Alert',
+    dark: 'bg-[#9E1B32]/40 text-red-200',
+    light: 'bg-rose-100 text-rose-800',
+  },
 };
 
 const BANNER_PRESETS = [
@@ -84,18 +142,99 @@ const BANNER_PRESETS = [
 ];
 
 export default function AdminPortal() {
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('porshmens_admin_theme') || 'light';
+    } catch {
+      return 'light';
+    }
+  });
+  const isLight = theme === 'light';
+
+  const toggleTheme = () => {
+    const next = isLight ? 'dark' : 'light';
+    setTheme(next);
+    try {
+      localStorage.setItem('porshmens_admin_theme', next);
+    } catch {}
+  };
+
+  // Theme tokens for crisp White Theme (default) + Obsidian Dark Theme
+  const ui = useMemo(
+    () =>
+      isLight
+        ? {
+            page: 'bg-[#F6F6F8] text-[#111114]',
+            sidebar: 'bg-white border-r border-black/8',
+            header: 'bg-white/95 border-b border-black/8 text-[#111114]',
+            card: 'bg-white border border-black/8 shadow-[0_6px_24px_rgba(0,0,0,0.03)]',
+            cardSub: 'bg-[#F8F8FA] border border-black/8',
+            cardGold: 'bg-gradient-to-br from-[#FFFDF7] to-[#FAF4E4] border border-[#D4AF37]/45',
+            cardEmerald: 'bg-gradient-to-br from-[#ECFDF5] to-[#F4FBF8] border border-emerald-200',
+            cardAlert: 'bg-rose-50/80 border border-rose-200',
+            textMain: 'text-[#111114]',
+            textMuted: 'text-black/55',
+            textSoft: 'text-black/45',
+            goldText: 'text-[#9C7218]',
+            border: 'border-black/10',
+            input:
+              'bg-white border border-black/15 text-[#111114] placeholder:text-black/40 focus:border-[#B88B24] focus:outline-none',
+            select:
+              'bg-white border border-black/15 text-[#111114] focus:border-[#B88B24] focus:outline-none',
+            pillIdle: 'border-black/12 bg-white text-black/70 hover:border-[#B88B24] hover:text-[#111114]',
+            pillActive: 'bg-[#111114] text-[#F6E2A5] border-[#111114]',
+            btnOutline:
+              'border border-black/15 bg-white text-[#111114] hover:border-[#B88B24] hover:text-[#9C7218]',
+            modalBg: 'bg-white border-t sm:border border-black/10 text-[#111114]',
+            bottomNav: 'bg-white/95 border-t border-black/10',
+            tableHead: 'bg-[#F8F8FA] text-black/55 border-b border-black/8',
+            tableRow: 'border-b border-black/6 hover:bg-[#FAF9F5]',
+            crest: BRAND.assets.crestDarkSvg,
+          }
+        : {
+            page: 'bg-[#050505] text-white',
+            sidebar: 'bg-[#09090B] border-r border-[#D4AF37]/20',
+            header: 'bg-[#050505]/95 border-b border-[#D4AF37]/25 text-white',
+            card: 'bg-[#0D0D10] border border-white/10',
+            cardSub: 'bg-black/45 border border-white/10',
+            cardGold: 'bg-[#0D0D10] border border-[#D4AF37]/35',
+            cardEmerald: 'bg-gradient-to-br from-[#061812] to-[#0B251C] border border-emerald-500/25',
+            cardAlert: 'bg-[#140A0D] border border-[#9E1B32]/40',
+            textMain: 'text-white',
+            textMuted: 'text-white/60',
+            textSoft: 'text-white/45',
+            goldText: 'text-[#F6E2A5]',
+            border: 'border-white/10',
+            input:
+              'bg-white/[0.05] border border-white/15 text-white placeholder:text-white/40 focus:border-[#D4AF37] focus:outline-none',
+            select:
+              'bg-[#16161A] border border-white/15 text-white focus:border-[#D4AF37] focus:outline-none',
+            pillIdle: 'border-white/15 bg-white/[0.04] text-white/75 hover:border-[#D4AF37]',
+            pillActive: 'bg-gold-gradient text-[#050505] border-transparent',
+            btnOutline:
+              'border border-white/15 bg-white/[0.03] text-white hover:border-[#D4AF37] hover:text-[#F6E2A5]',
+            modalBg: 'bg-[#0D0D10] border-t sm:border border-[#D4AF37]/35 text-white',
+            bottomNav: 'bg-[#050505]/96 border-t border-[#D4AF37]/25',
+            tableHead: 'bg-white/[0.03] text-white/55 border-b border-white/10',
+            tableRow: 'border-b border-white/8 hover:bg-white/[0.03]',
+            crest: BRAND.assets.crestGoldSvg,
+          },
+    [isLight]
+  );
+
   const [session, setSession] = useState(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const [tab, setTab] = useState('overview'); // overview | orders | stock | reels | store
+  const [tab, setTab] = useState('overview'); // overview | orders | stock | reels | assets | store
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [reels, setReels] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [coupons, setCoupons] = useState([]);
+  const [assets, setAssets] = useState([]);
   const [settings, setSettings] = useState(DEFAULT_STORE.settings);
   const [statusMsg, setStatusMsg] = useState('');
 
@@ -105,6 +244,11 @@ export default function AdminPortal() {
   const [editorOpen, setEditorOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_PRODUCT);
   const [uploading, setUploading] = useState('');
+
+  // Assets filter & upload
+  const [assetFilter, setAssetFilter] = useState('all');
+  const [assetSearch, setAssetSearch] = useState('');
+  const [newAssetFolder, setNewAssetFolder] = useState('flacons');
 
   // Orders filter & manual order modal
   const [orderFilter, setOrderFilter] = useState('all');
@@ -129,6 +273,7 @@ export default function AdminPortal() {
     poster_url: '',
   });
   const [reviewForm, setReviewForm] = useState({
+    id: null,
     customer: '',
     product: '',
     tag: 'VERIFIED BUYER',
@@ -162,12 +307,13 @@ export default function AdminPortal() {
   const loadAdminData = async () => {
     if (!supabase) return;
     setLoading(true);
-    const [p, o, r, rv, cp, s] = await Promise.all([
+    const [p, o, r, rv, cp, as, s] = await Promise.all([
       supabase.from('porshmens_products').select('*').order('display_order', { ascending: true }),
       supabase.from('porshmens_orders').select('*').order('created_at', { ascending: false }).limit(200),
       supabase.from('porshmens_reels').select('*').order('display_order', { ascending: true }),
       supabase.from('porshmens_reviews').select('*').order('display_order', { ascending: true }),
       supabase.from('porshmens_coupons').select('*').order('created_at', { ascending: false }),
+      supabase.from('porshmens_assets').select('*').order('folder', { ascending: true }).order('name', { ascending: true }),
       supabase.from('porshmens_settings').select('*').eq('id', 1).maybeSingle(),
     ]);
     if (!p.error) setProducts(p.data || []);
@@ -175,6 +321,7 @@ export default function AdminPortal() {
     if (!r.error) setReels(r.data || []);
     if (!rv.error) setReviews(rv.data || []);
     if (!cp.error) setCoupons(cp.data || []);
+    if (!as.error) setAssets(as.data || []);
     if (!s.error && s.data) {
       setSettings({
         ...DEFAULT_STORE.settings,
@@ -183,6 +330,14 @@ export default function AdminPortal() {
           Array.isArray(s.data.wholesale_tiers) && s.data.wholesale_tiers.length > 0
             ? s.data.wholesale_tiers
             : WHOLESALE_TIERS,
+        wholesale_brands:
+          Array.isArray(s.data.wholesale_brands) && s.data.wholesale_brands.length > 0
+            ? s.data.wholesale_brands
+            : DEFAULT_WHOLESALE_BRANDS,
+        trust_pillars:
+          Array.isArray(s.data.trust_pillars) && s.data.trust_pillars.length > 0
+            ? s.data.trust_pillars
+            : DEFAULT_TRUST_PILLARS,
       });
     }
     setLoading(false);
@@ -203,10 +358,12 @@ export default function AdminPortal() {
     await supabase.auth.signOut();
   };
 
-  const uploadMedia = async (file, folder = 'products', slot = 'flacon') => {
+  const uploadMedia = async (file, folder = 'flacons', slot = 'flacon', displayLabel = '') => {
     if (!supabase || !file) return '';
     setUploading(slot);
-    const optimized = file.type.startsWith('image/') ? await compressImageFile(file) : file;
+    const optimized = file.type.startsWith('image/') && !file.type.includes('svg')
+      ? await compressImageFile(file)
+      : file;
     const ext = optimized.name.split('.').pop() || 'webp';
     const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
     const { error } = await supabase.storage.from('porshmens-media').upload(path, optimized, {
@@ -219,12 +376,62 @@ export default function AdminPortal() {
       return '';
     }
     const { data } = supabase.storage.from('porshmens-media').getPublicUrl(path);
-    return data.publicUrl;
+    const publicUrl = data.publicUrl;
+
+    // Register in porshmens_assets so it appears in the Asset Library immediately
+    const slug = `${folder}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
+    const cleanName = displayLabel || file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+    await supabase.from('porshmens_assets').insert({
+      slug,
+      name: cleanName,
+      folder,
+      storage_path: path,
+      public_url: publicUrl,
+      mime_type: optimized.type || 'image/webp',
+      size_bytes: optimized.size || 0,
+      notes: 'Uploaded from Porshmens Studio',
+    });
+    loadAdminData();
+    return publicUrl;
+  };
+
+  const deleteAsset = async (asset) => {
+    if (!supabase || !window.confirm(`Delete asset "${asset.name}" from storage & library?`)) return;
+    if (asset.storage_path) {
+      await supabase.storage.from('porshmens-media').remove([asset.storage_path]);
+    }
+    await supabase.from('porshmens_assets').delete().eq('id', asset.id);
+    setAssets((prev) => prev.filter((a) => a.id !== asset.id));
+    flash(`Deleted asset "${asset.name}"`);
+  };
+
+  const assignAssetToStore = async (asset, field, label) => {
+    if (!supabase) return;
+    setSettings((s) => ({ ...s, [field]: asset.public_url }));
+    const { error } = await supabase
+      .from('porshmens_settings')
+      .update({ [field]: asset.public_url, updated_at: new Date().toISOString() })
+      .eq('id', 1);
+    if (error) flash(`Error: ${error.message}`);
+    else flash(`Live storefront ${label} updated to "${asset.name}"!`);
   };
 
   // --- PRODUCTS CRUD & 1-TAP REORDER ---
-  const openNewProduct = () => {
-    setForm({ ...EMPTY_PRODUCT, display_order: products.length + 1 });
+  const openNewProduct = (defaultCategory = 'perfume') => {
+    setForm({
+      ...EMPTY_PRODUCT,
+      category: defaultCategory,
+      concentration:
+        defaultCategory === 'giftset'
+          ? 'Collector Giftset'
+          : defaultCategory === 'spray'
+            ? 'EDP + Body Spray Duo'
+            : defaultCategory === 'accessory'
+              ? '18k Gold-Tone Finish'
+              : 'Eau de Parfum · 100ml',
+      sub_category: defaultCategory === 'accessory' ? 'Necklaces' : '',
+      display_order: products.length + 1,
+    });
     setEditorOpen(true);
   };
 
@@ -232,6 +439,7 @@ export default function AdminPortal() {
     setForm({
       id: prod.id,
       category: prod.category || 'perfume',
+      sub_category: prod.sub_category || '',
       name: prod.name || '',
       house: prod.house || 'Porshmens',
       concentration: prod.concentration || 'Eau de Parfum · 100ml',
@@ -261,7 +469,7 @@ export default function AdminPortal() {
   const handleSaveProduct = async (e) => {
     e.preventDefault();
     if (!supabase || !form.name.trim() || !form.flacon_url) {
-      flash('Product name and main image are required.');
+      flash('Product name and main studio photo are required.');
       return;
     }
     const splitNotes = (s) =>
@@ -275,9 +483,10 @@ export default function AdminPortal() {
 
     const payload = {
       category: form.category,
+      sub_category: form.category === 'accessory' ? form.sub_category.trim() || 'Gold Jewelry' : form.sub_category.trim(),
       name: form.name.trim(),
       house: form.house.trim() || 'Porshmens',
-      concentration: form.concentration.trim(),
+      concentration: form.concentration.trim() || 'Eau de Parfum · 100ml',
       price_ghs: Number(form.price_ghs || 0),
       compare_at_ghs: form.compare_at_ghs ? Number(form.compare_at_ghs) : null,
       gender_label:
@@ -367,6 +576,20 @@ export default function AdminPortal() {
     setProducts((prev) => prev.map((p) => (p.id === prod.id ? { ...p, price_ghs: num } : p)));
     await supabase.from('porshmens_products').update({ price_ghs: num }).eq('id', prod.id);
     flash(`${prod.name} price updated to GHS ${num}`);
+  };
+
+  const updateStockQty = async (prod, val) => {
+    if (!supabase) return;
+    const nextQty = val === '' ? null : Math.max(0, parseInt(val, 10));
+    const nextInStock = nextQty === null ? true : nextQty > 0;
+    setProducts((prev) =>
+      prev.map((p) => (p.id === prod.id ? { ...p, stock_qty: nextQty, in_stock: nextInStock } : p))
+    );
+    await supabase
+      .from('porshmens_products')
+      .update({ stock_qty: nextQty, in_stock: nextInStock })
+      .eq('id', prod.id);
+    flash(`${prod.name} stock updated`);
   };
 
   const deleteProduct = async (prod) => {
@@ -475,7 +698,7 @@ export default function AdminPortal() {
     }
   };
 
-  // --- REELS (WITH POSTER + REORDER) & REVIEWS ---
+  // --- REELS & REVIEWS ---
   const handleSaveReel = async (e) => {
     e.preventDefault();
     if (!supabase || !reelForm.title.trim() || !reelForm.video_url) {
@@ -526,19 +749,22 @@ export default function AdminPortal() {
   const handleSaveReview = async (e) => {
     e.preventDefault();
     if (!supabase || !reviewForm.customer.trim() || !reviewForm.quote.trim()) return;
-    const { error } = await supabase.from('porshmens_reviews').insert({
+    const payload = {
       customer: reviewForm.customer.trim(),
       product: reviewForm.product.trim() || 'Porshmens Perfume',
       tag: reviewForm.tag.trim() || 'VERIFIED BUYER',
       quote: reviewForm.quote.trim(),
       rating: 5,
-      display_order: reviews.length + 1,
       is_active: true,
-    });
+    };
+    const { error } = reviewForm.id
+      ? await supabase.from('porshmens_reviews').update(payload).eq('id', reviewForm.id)
+      : await supabase.from('porshmens_reviews').insert({ ...payload, display_order: reviews.length + 1 });
+
     if (error) flash(`Error: ${error.message}`);
     else {
-      setReviewForm({ customer: '', product: '', tag: 'VERIFIED BUYER', quote: '' });
-      flash('Client review published live!');
+      setReviewForm({ id: null, customer: '', product: '', tag: 'VERIFIED BUYER', quote: '' });
+      flash(reviewForm.id ? 'Client review updated!' : 'Client review published live!');
       loadAdminData();
     }
   };
@@ -594,9 +820,24 @@ export default function AdminPortal() {
     setSettings({ ...settings, wholesale_tiers: tiers });
   };
 
+  const updateTrustPillar = (idx, field, val) => {
+    const pillars = Array.isArray(settings.trust_pillars)
+      ? [...settings.trust_pillars]
+      : [...DEFAULT_TRUST_PILLARS];
+    pillars[idx] = { ...pillars[idx], [field]: val };
+    setSettings({ ...settings, trust_pillars: pillars });
+  };
+
   const handleSaveSettings = async (e) => {
     e.preventDefault();
     if (!supabase) return;
+    const brandsArray = Array.isArray(settings.wholesale_brands)
+      ? settings.wholesale_brands
+      : String(settings.wholesale_brands || '')
+          .split(',')
+          .map((x) => x.trim())
+          .filter(Boolean);
+
     const { error } = await supabase.from('porshmens_settings').upsert({
       id: 1,
       announcement_text: settings.announcement_text || '',
@@ -619,10 +860,15 @@ export default function AdminPortal() {
       delivery_nationwide_ghs: Number(settings.delivery_nationwide_ghs ?? 50),
       delivery_note: settings.delivery_note || '',
       wholesale_tiers: settings.wholesale_tiers || WHOLESALE_TIERS,
+      wholesale_brands: brandsArray.length > 0 ? brandsArray : DEFAULT_WHOLESALE_BRANDS,
+      trust_pillars: settings.trust_pillars || DEFAULT_TRUST_PILLARS,
+      logo_url: settings.logo_url || BRAND.assets.crestGoldSvg,
+      gift_box_url: settings.gift_box_url || BRAND.assets.giftBoxOpen,
+      bag_image_url: settings.bag_image_url || BRAND.assets.bagFull,
       updated_at: new Date().toISOString(),
     });
     if (error) flash(`Error: ${error.message}`);
-    else flash('All store settings, Hero, Wholesale & Socials saved live!');
+    else flash('All store settings, Hero, Trust Pillars, Wholesale & Brand Assets saved live!');
   };
 
   // --- COMPUTED METRICS & FILTERS ---
@@ -649,7 +895,7 @@ export default function AdminPortal() {
       if (stockFilter === 'soldout' && p.in_stock && p.stock_qty !== 0) return false;
       if (stockFilter !== 'all' && stockFilter !== 'soldout' && p.category !== stockFilter) return false;
       if (!q) return true;
-      return `${p.name} ${p.house} ${p.category}`.toLowerCase().includes(q);
+      return `${p.name} ${p.house} ${p.category} ${p.sub_category || ''}`.toLowerCase().includes(q);
     });
   }, [products, stockFilter, stockSearch]);
 
@@ -663,522 +909,471 @@ export default function AdminPortal() {
     });
   }, [orders, orderFilter]);
 
+  const filteredAssets = useMemo(() => {
+    const q = assetSearch.trim().toLowerCase();
+    return assets.filter((a) => {
+      if (assetFilter !== 'all' && a.folder !== assetFilter) return false;
+      if (!q) return true;
+      return `${a.name} ${a.folder} ${a.linked_product_slug || ''} ${a.notes || ''}`.toLowerCase().includes(q);
+    });
+  }, [assets, assetFilter, assetSearch]);
+
+  const imageAssets = useMemo(() => assets.filter((a) => !String(a.mime_type || '').startsWith('video/')), [assets]);
+
   const NAV_TABS = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     { id: 'orders', label: 'Orders', icon: ClipboardList, badge: newOrdersCount },
-    { id: 'stock', label: 'Stock', icon: Package, badge: soldOutProducts.length },
-    { id: 'reels', label: 'Reels', icon: Film },
-    { id: 'store', label: 'Store', icon: Settings },
+    { id: 'stock', label: 'Inventory', icon: Package, badge: soldOutProducts.length },
+    { id: 'reels', label: 'Reels & Reviews', shortLabel: 'Reels', icon: Film },
+    { id: 'assets', label: 'Asset Library', shortLabel: 'Assets', icon: ImageIcon, badge: assets.length },
+    { id: 'store', label: 'Store & Home', shortLabel: 'Store', icon: Settings },
   ];
 
-  return (
-    <div className="min-h-screen bg-[#050505] text-white pb-24 md:pb-12">
-      {/* Top Command Header */}
-      <header className="sticky top-0 z-30 bg-[#050505]/95 backdrop-blur-xl border-b border-[#D4AF37]/25 px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <a
-            href="/"
-            className="w-9 h-9 rounded-full border border-white/15 hover:border-[#D4AF37] flex items-center justify-center"
-            title="Back to Live Storefront"
-          >
-            <ArrowLeft className="w-4 h-4" />
+  // ==================== LOGIN SCREEN ====================
+  if (!isSupabaseConfigured || !session) {
+    return (
+      <div className={`min-h-screen ${ui.page} flex flex-col justify-between p-4 sm:p-8 transition-colors`}>
+        <div className="max-w-5xl w-full mx-auto flex items-center justify-between">
+          <a href="/" className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold ${ui.btnOutline}`}>
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to Storefront
           </a>
-          <div className="flex items-center gap-2.5">
-            <img src={BRAND.assets.crestGoldSvg} alt="" className="w-8 h-8" />
-            <div>
-              <p className="font-royal text-sm tracking-[0.16em] text-gold-gradient font-semibold">
-                PORSHMENS STUDIO
-              </p>
-              <p className="text-[10px] text-white/55">Full Boutique Command Board</p>
-            </div>
-          </div>
+          <button
+            onClick={toggleTheme}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer ${ui.btnOutline}`}
+          >
+            {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5 text-[#D4AF37]" />}
+            {isLight ? 'Obsidian Mode' : 'White Theme'}
+          </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="max-w-md w-full mx-auto my-auto py-10">
+          {!isSupabaseConfigured ? (
+            <div className={`rounded-3xl p-8 space-y-3 ${ui.card}`}>
+              <div className="inline-flex items-center gap-2 rounded-full bg-amber-500/15 text-[#B88B24] px-3.5 py-1 text-xs font-semibold">
+                <AlertTriangle className="w-4 h-4" />
+                Supabase Env Missing
+              </div>
+              <h1 className="font-royal text-2xl">Connect Your Supabase Keys</h1>
+            </div>
+          ) : (
+            <form onSubmit={handleLogin} className={`rounded-3xl p-7 sm:p-9 space-y-5 shadow-2xl ${ui.card}`}>
+              <div className="text-center space-y-2">
+                <img src={ui.crest} alt="" className="w-16 h-16 mx-auto" />
+                <h1 className={`font-royal text-2xl font-semibold ${isLight ? 'text-[#111114]' : 'text-gold-gradient'}`}>
+                  Porshmens Studio
+                </h1>
+                <p className={`text-xs ${ui.textMuted}`}>
+                  Sign in to manage inventory, orders, assets, promo codes, hero video &amp; wholesale
+                </p>
+              </div>
+              {authError && (
+                <p className="rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-600 dark:text-rose-200 px-3.5 py-2.5 text-xs">
+                  {authError}
+                </p>
+              )}
+              <div className="space-y-3">
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Admin Email"
+                  className={`w-full rounded-2xl px-4 py-3 text-sm ${ui.input}`}
+                />
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Password"
+                  className={`w-full rounded-2xl px-4 py-3 text-sm ${ui.input}`}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-sm font-bold cursor-pointer shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
+              >
+                {loading ? 'Signing in...' : 'Enter Management Board'}
+              </button>
+            </form>
+          )}
+        </div>
+        <p className={`text-center text-[11px] ${ui.textSoft}`}>Porshmens Perfume · Kumasi, Ghana</p>
+      </div>
+    );
+  }
+
+  // ==================== AUTHENTICATED DESKTOP SIDEBAR + MOBILE SHELL ====================
+  const activeTabMeta = NAV_TABS.find((t) => t.id === tab) || NAV_TABS[0];
+
+  return (
+    <div className={`min-h-screen ${ui.page} flex transition-colors`}>
+      {/* DESKTOP FIXED SIDEBAR (lg+) */}
+      <aside className={`hidden lg:flex lg:flex-col w-64 xl:w-72 flex-shrink-0 sticky top-0 h-screen ${ui.sidebar} p-5 justify-between`}>
+        <div className="space-y-6">
+          {/* Brand Crest */}
+          <div className="flex items-center gap-3 px-2 pt-1">
+            <img src={ui.crest} alt="" className="w-10 h-10 object-contain" />
+            <div className="min-w-0">
+              <p className={`font-royal text-sm tracking-[0.16em] font-semibold truncate ${isLight ? 'text-[#111114]' : 'text-gold-gradient'}`}>
+                PORSHMENS
+              </p>
+              <p className={`text-[11px] ${ui.textMuted}`}>Studio Command Desk</p>
+            </div>
+          </div>
+
+          {/* Primary Quick Add CTA */}
+          <button
+            onClick={() => {
+              setTab('stock');
+              openNewProduct('perfume');
+            }}
+            className="w-full rounded-2xl bg-gold-gradient text-[#050505] py-3 px-4 text-xs font-bold flex items-center justify-center gap-2 shadow-[0_10px_24px_rgba(212,175,55,0.26)] cursor-pointer hover:brightness-105 transition-all"
+          >
+            <Plus className="w-4 h-4" />
+            Add New Product
+          </button>
+
+          {/* Sidebar Nav Links */}
+          <nav className="space-y-1">
+            {NAV_TABS.map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => setTab(t.id)}
+                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all cursor-pointer ${
+                    active
+                      ? isLight
+                        ? 'bg-[#111114] text-[#F6E2A5] shadow-sm'
+                        : 'bg-gold-gradient text-[#050505]'
+                      : `${ui.textMuted} hover:${ui.textMain} ${isLight ? 'hover:bg-black/[0.04]' : 'hover:bg-white/[0.05]'}`
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <Icon className="w-4 h-4" />
+                    {t.label}
+                  </span>
+                  {t.badge > 0 && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        active
+                          ? isLight
+                            ? 'bg-[#D4AF37] text-[#111114]'
+                            : 'bg-[#050505] text-[#F6E2A5]'
+                          : isLight
+                            ? 'bg-black/8 text-[#111114]'
+                            : 'bg-[#D4AF37]/25 text-[#F6E2A5]'
+                      }`}
+                    >
+                      {t.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Sidebar Footer Controls */}
+        <div className={`space-y-2.5 pt-4 border-t ${ui.border}`}>
+          <button
+            onClick={toggleTheme}
+            className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between cursor-pointer ${ui.btnOutline}`}
+          >
+            <span className="flex items-center gap-2">
+              {isLight ? <Sun className="w-4 h-4 text-[#B88B24]" /> : <Moon className="w-4 h-4 text-[#D4AF37]" />}
+              {isLight ? 'White Theme' : 'Obsidian Dark'}
+            </span>
+            <span className={`text-[10px] ${ui.textSoft}`}>Switch</span>
+          </button>
+
           <a
             href="/"
             target="_blank"
             rel="noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/15 hover:border-[#D4AF37] px-3.5 py-1.5 text-xs font-medium text-white/80"
+            className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between ${ui.btnOutline}`}
           >
-            Live Store
-            <ExternalLink className="w-3 h-3 text-[#D4AF37]" />
+            <span>Open Live Store</span>
+            <ExternalLink className="w-3.5 h-3.5 text-[#B88B24]" />
           </a>
-          {session && (
-            <>
-              <button
-                onClick={loadAdminData}
-                aria-label="Refresh live data"
-                className="w-9 h-9 rounded-full border border-white/15 hover:border-[#D4AF37] flex items-center justify-center cursor-pointer"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#D4AF37]' : ''}`} />
-              </button>
-              <button
-                onClick={handleLogout}
-                className="rounded-full border border-white/15 hover:border-[#D4AF37] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Sign Out</span>
-              </button>
-            </>
-          )}
-        </div>
-      </header>
 
-      <main className="max-w-5xl mx-auto px-4 sm:px-8 pt-6">
-        {statusMsg && (
-          <div className="mb-4 rounded-2xl bg-[#D4AF37]/20 border border-[#D4AF37]/50 text-[#F6E2A5] px-4 py-3 text-xs font-semibold flex items-center gap-2">
-            <Check className="w-4 h-4" />
-            {statusMsg}
-          </div>
-        )}
-
-        {!isSupabaseConfigured ? (
-          <div className="rounded-3xl border border-[#D4AF37]/35 bg-[#0D0D10] p-6 sm:p-8 space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#D4AF37]/15 text-[#F6E2A5] px-3.5 py-1 text-xs font-semibold">
-              <AlertTriangle className="w-4 h-4" />
-              Supabase Env Missing
-            </div>
-            <h1 className="font-royal text-2xl text-white">Connect Your Supabase Keys</h1>
-          </div>
-        ) : !session ? (
-          <form
-            onSubmit={handleLogin}
-            className="max-w-md mx-auto rounded-3xl border border-[#D4AF37]/30 bg-[#0D0D10] p-6 sm:p-8 space-y-5 mt-8 shadow-2xl"
-          >
-            <div className="text-center space-y-2">
-              <img src={BRAND.assets.crestGoldSvg} alt="" className="w-16 h-16 mx-auto" />
-              <h1 className="font-royal text-2xl text-gold-gradient">Porshmens Studio</h1>
-              <p className="text-xs text-white/60">
-                Sign in to manage inventory, orders, promo codes, hero video, TikTok reels &amp; wholesale
-              </p>
-            </div>
-            {authError && (
-              <p className="rounded-xl bg-red-500/15 border border-red-500/40 text-red-200 px-3.5 py-2.5 text-xs">
-                {authError}
-              </p>
-            )}
-            <div className="space-y-3">
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Admin Email"
-                className="w-full rounded-2xl bg-white/[0.05] border border-white/15 px-4 py-3 text-sm focus:border-[#D4AF37] focus:outline-none"
-              />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
-                className="w-full rounded-2xl bg-white/[0.05] border border-white/15 px-4 py-3 text-sm focus:border-[#D4AF37] focus:outline-none"
-              />
-            </div>
+          <div className="flex items-center justify-between px-2 pt-1">
+            <span className={`text-[11px] truncate max-w-[140px] ${ui.textSoft}`}>
+              {session.user?.email}
+            </span>
             <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-sm font-bold cursor-pointer shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
+              onClick={handleLogout}
+              title="Sign Out"
+              className={`inline-flex items-center gap-1 text-[11px] font-semibold cursor-pointer ${ui.textMuted} hover:text-rose-500`}
             >
-              {loading ? 'Signing in...' : 'Enter Management Board'}
+              <LogOut className="w-3.5 h-3.5" />
+              Exit
             </button>
-          </form>
-        ) : (
-          <div className="space-y-6">
-            {/* Desktop 5-Tab Bar */}
-            <div className="hidden md:grid grid-cols-5 gap-2 rounded-full bg-white/[0.04] border border-white/10 p-1.5">
-              {NAV_TABS.map((t) => {
-                const Icon = t.icon;
-                return (
-                  <button
-                    key={t.id}
-                    onClick={() => setTab(t.id)}
-                    className={`py-2.5 px-4 rounded-full text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-all ${
-                      tab === t.id ? 'bg-gold-gradient text-[#050505]' : 'text-white/70 hover:text-white'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    <span>{t.label}</span>
-                    {t.badge > 0 && (
-                      <span
-                        className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                          tab === t.id ? 'bg-[#050505] text-[#F6E2A5]' : 'bg-[#D4AF37]/25 text-[#F6E2A5]'
-                        }`}
-                      >
-                        {t.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+          </div>
+        </div>
+      </aside>
+
+      {/* RIGHT WORKSPACE COLUMN */}
+      <div className="flex-1 min-w-0 flex flex-col pb-24 lg:pb-10">
+        {/* Sticky Top Bar (Desktop Breadcrumb + Mobile Header) */}
+        <header className={`sticky top-0 z-30 backdrop-blur-xl h-16 px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-3 ${ui.header}`}>
+          <div className="flex items-center gap-3 min-w-0">
+            <a
+              href="/"
+              className={`lg:hidden w-9 h-9 rounded-full flex items-center justify-center ${ui.btnOutline}`}
+              title="Back to Storefront"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </a>
+            <div className="min-w-0">
+              <p className="font-royal text-base sm:text-lg font-semibold truncate">
+                {activeTabMeta.label}
+              </p>
+              <p className={`text-[11px] hidden sm:block ${ui.textMuted}`}>
+                Live synced with Supabase · {products.length} products · {assets.length} cloud assets
+              </p>
             </div>
+          </div>
 
-            {/* ==================== TAB 1: OVERVIEW ==================== */}
-            {tab === 'overview' && (
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                  <div className="rounded-2xl sm:rounded-3xl bg-[#0D0D10] border border-white/10 p-4 sm:p-5">
-                    <p className="text-[10.5px] uppercase tracking-wider text-white/55">Live Catalog</p>
-                    <p className="font-royal text-3xl text-white mt-1">{products.length}</p>
-                    <p className="text-[11px] text-emerald-300 mt-1">
-                      {products.length - soldOutProducts.length} in stock
-                    </p>
-                  </div>
-                  <div className="rounded-2xl sm:rounded-3xl bg-[#0D0D10] border border-[#D4AF37]/30 p-4 sm:p-5">
-                    <p className="text-[10.5px] uppercase tracking-wider text-[#D4AF37]">New Orders</p>
-                    <p className="font-royal text-3xl text-gold-gradient mt-1">{newOrdersCount}</p>
-                    <p className="text-[11px] text-white/60 mt-1">{orders.length} total logged</p>
-                  </div>
-                  <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#061812] to-[#0B251C] border border-emerald-500/25 p-4 sm:p-5">
-                    <p className="text-[10.5px] uppercase tracking-wider text-emerald-300">Confirmed Sales</p>
-                    <p className="font-royal text-2xl sm:text-3xl text-white mt-1">
-                      GHS {paidRevenueGhs.toLocaleString()}
-                    </p>
-                    <p className="text-[11px] text-emerald-200/70 mt-1">{wholesaleLeadsCount} wholesale leads</p>
-                  </div>
-                  <div className="rounded-2xl sm:rounded-3xl bg-[#0D0D10] border border-[#9E1B32]/40 p-4 sm:p-5">
-                    <p className="text-[10.5px] uppercase tracking-wider text-red-300">Sold Out Alerts</p>
-                    <p className="font-royal text-3xl text-white mt-1">{soldOutProducts.length}</p>
-                    <p className="text-[11px] text-white/60 mt-1">{coupons.filter((c) => c.is_active).length} active coupons</p>
-                  </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={toggleTheme}
+              aria-label="Toggle theme"
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${ui.btnOutline}`}
+            >
+              {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5 text-[#D4AF37]" />}
+              <span className="hidden sm:inline">{isLight ? 'Dark' : 'White'}</span>
+            </button>
+            <button
+              onClick={loadAdminData}
+              aria-label="Refresh live data"
+              className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer ${ui.btnOutline}`}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin text-[#B88B24]' : ''}`} />
+            </button>
+            <button
+              onClick={handleLogout}
+              className={`lg:hidden w-9 h-9 rounded-full flex items-center justify-center cursor-pointer ${ui.btnOutline}`}
+              title="Sign Out"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </header>
+
+        {/* Main Wide Desktop Canvas */}
+        <main className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-10 pt-6 space-y-6">
+          {statusMsg && (
+            <div
+              className={`rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 ${
+                isLight
+                  ? 'bg-emerald-50 border border-emerald-300 text-emerald-900'
+                  : 'bg-[#D4AF37]/20 border border-[#D4AF37]/50 text-[#F6E2A5]'
+              }`}
+            >
+              <Check className="w-4 h-4 text-emerald-600" />
+              {statusMsg}
+            </div>
+          )}
+
+          {/* ==================== TAB 1: OVERVIEW ==================== */}
+          {tab === 'overview' && (
+            <div className="space-y-6">
+              {/* 4-Column Desktop KPI Row */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+                <div className={`rounded-2xl sm:rounded-3xl p-4 sm:p-6 ${ui.card}`}>
+                  <p className={`text-[10.5px] font-semibold uppercase tracking-wider ${ui.textMuted}`}>
+                    Live Catalog
+                  </p>
+                  <p className="font-royal text-3xl sm:text-4xl font-semibold mt-1">{products.length}</p>
+                  <p className="text-[11.5px] text-emerald-600 dark:text-emerald-400 font-medium mt-1">
+                    {products.length - soldOutProducts.length} in stock · {assets.length} assets
+                  </p>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-                  <button
-                    onClick={() => {
-                      setTab('stock');
-                      openNewProduct();
-                    }}
-                    className="rounded-2xl bg-gold-gradient text-[#050505] p-4 text-left font-semibold text-xs flex flex-col gap-2 cursor-pointer"
-                  >
-                    <Plus className="w-5 h-5" />
-                    Add New Scent
-                  </button>
-                  <button
-                    onClick={() => {
-                      setTab('orders');
-                      setManualOrderOpen(true);
-                    }}
-                    className="rounded-2xl bg-[#0D0D10] border border-white/12 hover:border-[#D4AF37] p-4 text-left font-semibold text-xs flex flex-col gap-2 cursor-pointer"
-                  >
-                    <ClipboardList className="w-5 h-5 text-[#D4AF37]" />
-                    Log Walk-In Sale
-                  </button>
-                  <button
-                    onClick={() => setTab('reels')}
-                    className="rounded-2xl bg-[#0D0D10] border border-white/12 hover:border-[#D4AF37] p-4 text-left font-semibold text-xs flex flex-col gap-2 cursor-pointer"
-                  >
-                    <Film className="w-5 h-5 text-[#D4AF37]" />
-                    Upload TikTok Reel
-                  </button>
-                  <button
-                    onClick={() => setTab('store')}
-                    className="rounded-2xl bg-[#0D0D10] border border-white/12 hover:border-[#D4AF37] p-4 text-left font-semibold text-xs flex flex-col gap-2 cursor-pointer"
-                  >
-                    <Sparkles className="w-5 h-5 text-[#D4AF37]" />
-                    Hero, Promos &amp; Bulk
-                  </button>
+                <div className={`rounded-2xl sm:rounded-3xl p-4 sm:p-6 ${ui.cardGold}`}>
+                  <p className={`text-[10.5px] font-semibold uppercase tracking-wider ${ui.goldText}`}>
+                    New Orders
+                  </p>
+                  <p className="font-royal text-3xl sm:text-4xl font-semibold mt-1">{newOrdersCount}</p>
+                  <p className={`text-[11.5px] mt-1 ${ui.textMuted}`}>{orders.length} total logged</p>
                 </div>
 
-                {soldOutProducts.length > 0 && (
-                  <div className="rounded-3xl border border-[#9E1B32]/40 bg-[#140A0D] p-5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h2 className="font-royal text-lg text-white">Restock Queue</h2>
-                      <span className="text-[11px] text-red-200">{soldOutProducts.length} items out of stock</span>
+                <div className={`rounded-2xl sm:rounded-3xl p-4 sm:p-6 ${ui.cardEmerald}`}>
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                    Confirmed Sales
+                  </p>
+                  <p className="font-royal text-2xl sm:text-3xl xl:text-4xl font-semibold mt-1">
+                    GHS {paidRevenueGhs.toLocaleString()}
+                  </p>
+                  <p className="text-[11.5px] text-emerald-700/75 dark:text-emerald-200/75 mt-1">
+                    {wholesaleLeadsCount} wholesale leads
+                  </p>
+                </div>
+
+                <div className={`rounded-2xl sm:rounded-3xl p-4 sm:p-6 ${ui.cardAlert}`}>
+                  <p className="text-[10.5px] font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                    Sold Out Alerts
+                  </p>
+                  <p className="font-royal text-3xl sm:text-4xl font-semibold mt-1">{soldOutProducts.length}</p>
+                  <p className={`text-[11.5px] mt-1 ${ui.textMuted}`}>
+                    {coupons.filter((c) => c.is_active).length} active promo codes
+                  </p>
+                </div>
+              </div>
+
+              {/* Quick Actions Bar */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <button
+                  onClick={() => {
+                    setTab('stock');
+                    openNewProduct('perfume');
+                  }}
+                  className="rounded-2xl bg-gold-gradient text-[#050505] p-4 text-left font-bold text-xs flex items-center gap-3 cursor-pointer shadow-sm"
+                >
+                  <Plus className="w-5 h-5 flex-shrink-0" />
+                  <span>Add New Scent / Gift</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setTab('orders');
+                    setManualOrderOpen(true);
+                  }}
+                  className={`rounded-2xl p-4 text-left font-semibold text-xs flex items-center gap-3 cursor-pointer ${ui.card} hover:border-[#D4AF37]`}
+                >
+                  <ClipboardList className="w-5 h-5 text-[#B88B24] flex-shrink-0" />
+                  <span>Log Walk-In Sale</span>
+                </button>
+                <button
+                  onClick={() => setTab('assets')}
+                  className={`rounded-2xl p-4 text-left font-semibold text-xs flex items-center gap-3 cursor-pointer ${ui.card} hover:border-[#D4AF37]`}
+                >
+                  <ImageIcon className="w-5 h-5 text-[#B88B24] flex-shrink-0" />
+                  <span>Browse {assets.length} Cloud Assets</span>
+                </button>
+                <button
+                  onClick={() => setTab('store')}
+                  className={`rounded-2xl p-4 text-left font-semibold text-xs flex items-center gap-3 cursor-pointer ${ui.card} hover:border-[#D4AF37]`}
+                >
+                  <Sparkles className="w-5 h-5 text-[#B88B24] flex-shrink-0" />
+                  <span>Hero, Promos &amp; Bulk</span>
+                </button>
+              </div>
+
+              {/* Desktop 2-Column Split: Recent Orders + Restock Queue */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className={`lg:col-span-7 rounded-3xl p-5 sm:p-6 space-y-4 ${ui.card}`}>
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-royal text-lg font-semibold">Latest Orders &amp; Leads</h2>
+                    <button
+                      onClick={() => setTab('orders')}
+                      className={`text-xs font-semibold cursor-pointer ${ui.goldText}`}
+                    >
+                      View All →
+                    </button>
+                  </div>
+                  {orders.length === 0 ? (
+                    <p className={`text-xs py-6 text-center ${ui.textMuted}`}>
+                      No orders yet — storefront bag checkouts, surprise boxes, and wholesale leads will stream in here automatically.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {orders.slice(0, 5).map((o) => {
+                        const typeMeta = ORDER_TYPE_META[o.order_type] || ORDER_TYPE_META.retail;
+                        return (
+                          <div
+                            key={o.id}
+                            className={`rounded-2xl p-3.5 flex items-center justify-between gap-3 ${ui.cardSub}`}
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className={`font-royal text-sm font-semibold ${ui.goldText}`}>
+                                  {o.order_code}
+                                </span>
+                                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${isLight ? typeMeta.light : typeMeta.dark}`}>
+                                  {typeMeta.label}
+                                </span>
+                              </div>
+                              <p className="text-xs font-medium truncate mt-0.5">
+                                {o.customer_name || 'Web Shopper'} · {o.delivery_zone}
+                              </p>
+                            </div>
+                            <div className="text-right flex-shrink-0">
+                              <p className="font-royal text-sm font-bold">
+                                {Number(o.total_ghs) > 0 ? `GHS ${Number(o.total_ghs).toLocaleString()}` : 'Quote'}
+                              </p>
+                              <p className={`text-[10px] uppercase ${ui.textSoft}`}>{o.status}</p>
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
-                    <div className="space-y-2">
+                  )}
+                </div>
+
+                <div className={`lg:col-span-5 rounded-3xl p-5 sm:p-6 space-y-4 ${ui.cardAlert}`}>
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-royal text-lg font-semibold">Restock Queue</h2>
+                    <span className="text-[11px] font-semibold text-rose-600 dark:text-rose-300">
+                      {soldOutProducts.length} out of stock
+                    </span>
+                  </div>
+                  {soldOutProducts.length === 0 ? (
+                    <p className={`text-xs py-6 text-center ${ui.textMuted}`}>
+                      All products are currently in stock!
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5">
                       {soldOutProducts.map((p) => (
                         <div
                           key={p.id}
-                          className="rounded-2xl bg-black/50 border border-white/10 p-3 flex items-center justify-between gap-3"
+                          className={`rounded-2xl p-3 flex items-center justify-between gap-3 ${ui.card}`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <img src={p.flacon_url} alt="" className="w-10 h-11 object-contain" />
                             <div className="min-w-0">
                               <p className="font-editorial text-base truncate">{p.name}</p>
-                              <p className="text-[11px] text-white/55">GHS {p.price_ghs}</p>
+                              <p className={`text-[11px] ${ui.textMuted}`}>GHS {p.price_ghs}</p>
                             </div>
                           </div>
                           <button
                             onClick={() => toggleStock(p)}
-                            className="rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 px-3.5 py-1.5 text-[11px] font-semibold cursor-pointer flex-shrink-0"
+                            className="rounded-full bg-emerald-600 text-white hover:bg-emerald-700 px-3.5 py-1.5 text-[11px] font-semibold cursor-pointer flex-shrink-0"
                           >
-                            Mark In Stock ✓
+                            Restock ✓
                           </button>
                         </div>
                       ))}
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* ==================== TAB 2: ORDERS & CSV EXPORT ==================== */}
-            {tab === 'orders' && (
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
-                    {[
-                      { id: 'all', label: `All (${orders.length})` },
-                      { id: 'new', label: `New (${newOrdersCount})` },
-                      { id: 'paid', label: 'MoMo Paid' },
-                      { id: 'packed', label: 'Packed' },
-                      { id: 'delivered', label: 'Delivered' },
-                      { id: 'surprise_box', label: 'Birthday Boxes' },
-                      { id: 'wholesale', label: 'Wholesale' },
-                    ].map((f) => (
-                      <button
-                        key={f.id}
-                        onClick={() => setOrderFilter(f.id)}
-                        className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11.5px] font-semibold border cursor-pointer ${
-                          orderFilter === f.id
-                            ? 'bg-gold-gradient text-[#050505] border-transparent'
-                            : 'border-white/15 bg-white/[0.04] text-white/75'
-                        }`}
-                      >
-                        {f.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={exportOrdersCsv}
-                      disabled={filteredOrders.length === 0}
-                      className="rounded-full border border-white/20 hover:border-[#D4AF37] disabled:opacity-40 px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5 text-[#D4AF37]" />
-                      Export CSV
-                    </button>
-                    <button
-                      onClick={() => setManualOrderOpen((v) => !v)}
-                      className="rounded-full bg-gold-gradient text-[#050505] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      Log Sale
-                    </button>
-                  </div>
+                  )}
                 </div>
-
-                {manualOrderOpen && (
-                  <form
-                    onSubmit={handleCreateManualOrder}
-                    className="rounded-3xl border border-[#D4AF37]/35 bg-[#0D0D10] p-5 space-y-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-royal text-base text-[#F6E2A5]">Log Walk-In or WhatsApp Sale</h3>
-                      <button type="button" onClick={() => setManualOrderOpen(false)} className="text-white/50 cursor-pointer">
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <input
-                        value={manualOrder.customer_name}
-                        onChange={(e) => setManualOrder({ ...manualOrder, customer_name: e.target.value })}
-                        placeholder="Customer Name"
-                        className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                      />
-                      <input
-                        value={manualOrder.customer_phone}
-                        onChange={(e) => setManualOrder({ ...manualOrder, customer_phone: e.target.value })}
-                        placeholder="Phone (e.g. 055...)"
-                        className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                      />
-                      <input
-                        required
-                        value={manualOrder.item_summary}
-                        onChange={(e) => setManualOrder({ ...manualOrder, item_summary: e.target.value })}
-                        placeholder="Items (e.g. Khamrah + Cuff Bracelet)"
-                        className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                      />
-                      <input
-                        required
-                        type="number"
-                        value={manualOrder.total_ghs}
-                        onChange={(e) => setManualOrder({ ...manualOrder, total_ghs: e.target.value })}
-                        placeholder="Amount Paid (GHS)"
-                        className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      className="rounded-full bg-gold-gradient text-[#050505] px-6 py-2.5 text-xs font-bold cursor-pointer"
-                    >
-                      Save Confirmed Sale
-                    </button>
-                  </form>
-                )}
-
-                {filteredOrders.length === 0 ? (
-                  <div className="rounded-3xl border border-white/10 bg-[#0D0D10] p-10 text-center space-y-2">
-                    <ClipboardList className="w-8 h-8 text-[#D4AF37] mx-auto opacity-80" />
-                    <p className="font-editorial text-xl">No orders in this filter yet</p>
-                    <p className="text-xs text-white/55 max-w-sm mx-auto">
-                      Every bag checkout, birthday surprise box, restock reservation, and wholesale
-                      request from your storefront automatically lands here live.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {filteredOrders.map((order) => {
-                      const typeMeta = ORDER_TYPE_META[order.order_type] || ORDER_TYPE_META.retail;
-                      const cleanCustPhone = String(order.customer_phone || '').replace(/[^\d]/g, '');
-                      const waCustomerPhone = cleanCustPhone.startsWith('0')
-                        ? `233${cleanCustPhone.slice(1)}`
-                        : cleanCustPhone;
-
-                      return (
-                        <div
-                          key={order.id}
-                          className="rounded-3xl border border-white/12 bg-[#0D0D10] p-4 sm:p-5 space-y-3.5"
-                        >
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="space-y-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-royal text-base font-semibold text-[#F6E2A5]">
-                                  {order.order_code}
-                                </span>
-                                <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${typeMeta.cls}`}>
-                                  {typeMeta.label}
-                                </span>
-                                {order.coupon_code && (
-                                  <span className="rounded-full bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 text-[10px] font-semibold">
-                                    {order.coupon_code} (-GHS {order.discount_ghs || 0})
-                                  </span>
-                                )}
-                                <span className="text-[11px] text-white/45">
-                                  {new Date(order.created_at).toLocaleString()}
-                                </span>
-                              </div>
-                              <p className="text-sm font-semibold text-white">
-                                {order.customer_name || 'Web Shopper'}
-                                {order.customer_phone ? ` · ${order.customer_phone}` : ''}
-                              </p>
-                              <p className="text-xs text-white/60">
-                                {order.delivery_zone}
-                                {order.delivery_note ? ` — ${order.delivery_note}` : ''}
-                              </p>
-                            </div>
-
-                            <div className="text-right">
-                              <p className="font-royal text-xl text-gold-gradient font-semibold">
-                                {Number(order.total_ghs) > 0
-                                  ? `GHS ${Number(order.total_ghs).toLocaleString()}`
-                                  : 'Quote Lead'}
-                              </p>
-                              <button
-                                onClick={() => deleteOrder(order)}
-                                className="text-[11px] text-white/35 hover:text-red-400 mt-1 cursor-pointer"
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </div>
-
-                          {Array.isArray(order.items) && order.items.length > 0 && (
-                            <div className="rounded-2xl bg-black/45 border border-white/8 p-3 space-y-1 text-xs text-white/80">
-                              {order.items.map((it, idx) => (
-                                <div key={idx} className="flex justify-between gap-3">
-                                  <span>
-                                    {it.qty ? `${it.qty}× ` : ''}
-                                    {it.name}
-                                    {it.subtitle ? ` (${it.subtitle})` : ''}
-                                  </span>
-                                  {it.priceGhs > 0 && (
-                                    <span className="text-[#F6E2A5] flex-shrink-0">
-                                      GHS {(it.priceGhs * (it.qty || 1)).toLocaleString()}
-                                    </span>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          )}
-
-                          {order.gift_note && (
-                            <div className="rounded-xl bg-[#D4AF37]/12 border border-[#D4AF37]/35 px-3.5 py-2 text-xs text-[#F6E2A5]">
-                              <strong>Gift Card Note:</strong> “{order.gift_note}”
-                            </div>
-                          )}
-
-                          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
-                            <div className="flex flex-wrap gap-1.5">
-                              {ORDER_STATUSES.map((st) => (
-                                <button
-                                  key={st.id}
-                                  onClick={() => updateOrderStatus(order, st.id)}
-                                  className={`px-3 py-1 rounded-full text-[10.5px] font-semibold border transition-all cursor-pointer ${
-                                    order.status === st.id
-                                      ? st.cls
-                                      : 'border-white/10 text-white/45 hover:text-white'
-                                  }`}
-                                >
-                                  {st.label}
-                                </button>
-                              ))}
-                            </div>
-
-                            {waCustomerPhone && (
-                              <a
-                                href={buildStoreWhatsAppUrl(
-                                  `Hello ${order.customer_name || ''}! Thank you for ordering from Porshmens Perfume (Ref: ${order.order_code}). We've received your order!`,
-                                  waCustomerPhone
-                                )}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 px-3.5 py-1.5 text-[11px] font-semibold inline-flex items-center gap-1.5"
-                              >
-                                <MessageCircle className="w-3.5 h-3.5" />
-                                Reply Customer
-                              </a>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
-            )}
+            </div>
+          )}
 
-            {/* ==================== TAB 3: STOCK & 1-TAP REORDER ==================== */}
-            {tab === 'stock' && (
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="relative flex-1 max-w-md">
-                    <Search className="w-4 h-4 text-white/40 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      value={stockSearch}
-                      onChange={(e) => setStockSearch(e.target.value)}
-                      placeholder="Search bottle, giftset, or brand..."
-                      className="w-full rounded-full bg-white/[0.05] border border-white/15 pl-10 pr-4 py-2 text-xs focus:border-[#D4AF37] focus:outline-none"
-                    />
-                  </div>
-                  <button
-                    onClick={openNewProduct}
-                    className="rounded-full bg-gold-gradient text-[#050505] px-5 py-2.5 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    Add New Product
-                  </button>
-                </div>
-
+          {/* ==================== TAB 2: ORDERS (DESKTOP TABLE + MOBILE CARDS) ==================== */}
+          {tab === 'orders' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
                   {[
-                    { id: 'all', label: `All (${products.length})` },
-                    { id: 'perfume', label: 'Perfumes' },
-                    { id: 'giftset', label: 'Gift Sets' },
-                    { id: 'spray', label: 'Sprays' },
-                    { id: 'accessory', label: 'Jewelry' },
-                    { id: 'soldout', label: `Sold Out (${soldOutProducts.length})` },
+                    { id: 'all', label: `All (${orders.length})` },
+                    { id: 'new', label: `New (${newOrdersCount})` },
+                    { id: 'paid', label: 'MoMo Paid' },
+                    { id: 'packed', label: 'Packed' },
+                    { id: 'delivered', label: 'Delivered' },
+                    { id: 'surprise_box', label: 'Birthday Boxes' },
+                    { id: 'wholesale', label: 'Wholesale' },
                   ].map((f) => (
                     <button
                       key={f.id}
-                      onClick={() => setStockFilter(f.id)}
-                      className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-semibold border cursor-pointer ${
-                        stockFilter === f.id
-                          ? 'bg-gold-gradient text-[#050505] border-transparent'
-                          : 'border-white/15 bg-white/[0.04] text-white/75'
+                      onClick={() => setOrderFilter(f.id)}
+                      className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11.5px] font-semibold border cursor-pointer ${
+                        orderFilter === f.id ? ui.pillActive : ui.pillIdle
                       }`}
                     >
                       {f.label}
@@ -1186,166 +1381,547 @@ export default function AdminPortal() {
                   ))}
                 </div>
 
-                <div className="space-y-2.5">
-                  {filteredProducts.map((prod) => (
-                    <div
-                      key={prod.id}
-                      className="rounded-2xl border border-white/10 bg-[#0D0D10] p-3 sm:p-4 flex items-center gap-2.5 sm:gap-3"
-                    >
-                      {/* 1-Tap Up/Down Order Arrows */}
-                      <div className="flex flex-col gap-0.5 flex-shrink-0">
-                        <button
-                          onClick={() => moveProduct(prod, -1)}
-                          aria-label="Move up"
-                          className="w-6 h-6 rounded-md bg-white/[0.04] hover:bg-[#D4AF37]/20 text-white/60 hover:text-[#F6E2A5] flex items-center justify-center cursor-pointer"
-                        >
-                          <ArrowUp className="w-3 h-3" />
-                        </button>
-                        <button
-                          onClick={() => moveProduct(prod, 1)}
-                          aria-label="Move down"
-                          className="w-6 h-6 rounded-md bg-white/[0.04] hover:bg-[#D4AF37]/20 text-white/60 hover:text-[#F6E2A5] flex items-center justify-center cursor-pointer"
-                        >
-                          <ArrowDown className="w-3 h-3" />
-                        </button>
-                      </div>
-
-                      <img
-                        src={prod.flacon_url}
-                        alt={prod.name}
-                        className="w-11 h-13 object-contain rounded-xl bg-white/[0.04] p-1 flex-shrink-0"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="font-editorial text-base sm:text-lg leading-tight truncate">
-                          {prod.name}
-                        </p>
-                        <p className="text-[11px] text-white/55 truncate">
-                          {prod.house} · {prod.category}
-                          {prod.stock_qty !== null && prod.stock_qty !== undefined
-                            ? ` · Qty: ${prod.stock_qty}`
-                            : ''}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        <input
-                          type="number"
-                          defaultValue={prod.price_ghs}
-                          onBlur={(e) => updatePrice(prod, e.target.value)}
-                          title="Edit GHS Price"
-                          className="w-16 sm:w-20 rounded-xl bg-white/[0.06] border border-white/15 px-2 py-1.5 text-xs font-semibold text-[#F6E2A5] text-right"
-                        />
-                        <button
-                          onClick={() => toggleStock(prod)}
-                          className={`rounded-full px-2.5 sm:px-3 py-1.5 text-[10px] sm:text-[11px] font-semibold cursor-pointer ${
-                            prod.in_stock && prod.stock_qty !== 0
-                              ? prod.stock_qty !== null && prod.stock_qty <= 3
-                                ? 'bg-amber-500/20 text-amber-200 border border-amber-400/45'
-                                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                              : 'bg-[#9E1B32]/40 text-red-200 border border-red-400/40'
-                          }`}
-                        >
-                          {!prod.in_stock || prod.stock_qty === 0
-                            ? 'Sold Out'
-                            : prod.stock_qty !== null && prod.stock_qty <= 3
-                              ? `Left: ${prod.stock_qty}`
-                              : 'In Stock'}
-                        </button>
-                        <button
-                          onClick={() => openEditProduct(prod)}
-                          aria-label="Edit product"
-                          className="w-8 h-8 rounded-full border border-white/15 hover:border-[#D4AF37] flex items-center justify-center cursor-pointer"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => deleteProduct(prod)}
-                          aria-label="Delete product"
-                          className="w-8 h-8 rounded-full border border-white/10 hover:border-red-400 text-white/45 hover:text-red-400 flex items-center justify-center cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={exportOrdersCsv}
+                    disabled={filteredOrders.length === 0}
+                    className={`rounded-full px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 ${ui.btnOutline}`}
+                  >
+                    <Download className="w-3.5 h-3.5 text-[#B88B24]" />
+                    Export CSV
+                  </button>
+                  <button
+                    onClick={() => setManualOrderOpen((v) => !v)}
+                    className="rounded-full bg-gold-gradient text-[#050505] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Log Sale
+                  </button>
                 </div>
               </div>
-            )}
 
-            {/* ==================== TAB 4: REELS (REORDER + POSTER) & REVIEWS ==================== */}
-            {tab === 'reels' && (
-              <div className="space-y-6">
-                <form
-                  onSubmit={handleSaveReel}
-                  className="rounded-3xl border border-[#D4AF37]/30 bg-[#0D0D10] p-5 space-y-3"
-                >
-                  <h2 className="font-royal text-lg text-[#F6E2A5]">Upload TikTok Unboxing / Review Video</h2>
+              {manualOrderOpen && (
+                <form onSubmit={handleCreateManualOrder} className={`rounded-3xl p-5 space-y-3 ${ui.cardGold}`}>
+                  <div className="flex items-center justify-between">
+                    <h3 className={`font-royal text-base font-semibold ${ui.goldText}`}>
+                      Log Walk-In or WhatsApp Sale
+                    </h3>
+                    <button type="button" onClick={() => setManualOrderOpen(false)} className={`${ui.textMuted} cursor-pointer`}>
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <input
+                      value={manualOrder.customer_name}
+                      onChange={(e) => setManualOrder({ ...manualOrder, customer_name: e.target.value })}
+                      placeholder="Customer Name"
+                      className={`rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
+                    />
+                    <input
+                      value={manualOrder.customer_phone}
+                      onChange={(e) => setManualOrder({ ...manualOrder, customer_phone: e.target.value })}
+                      placeholder="Phone (e.g. 055...)"
+                      className={`rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
+                    />
+                    <input
+                      required
+                      value={manualOrder.item_summary}
+                      onChange={(e) => setManualOrder({ ...manualOrder, item_summary: e.target.value })}
+                      placeholder="Items (e.g. Khamrah + Cuff)"
+                      className={`rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
+                    />
+                    <input
+                      required
+                      type="number"
+                      value={manualOrder.total_ghs}
+                      onChange={(e) => setManualOrder({ ...manualOrder, total_ghs: e.target.value })}
+                      placeholder="Amount Paid (GHS)"
+                      className={`rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    className="rounded-full bg-gold-gradient text-[#050505] px-6 py-2.5 text-xs font-bold cursor-pointer"
+                  >
+                    Save Confirmed Sale
+                  </button>
+                </form>
+              )}
+
+              {filteredOrders.length === 0 ? (
+                <div className={`rounded-3xl p-10 text-center space-y-2 ${ui.card}`}>
+                  <ClipboardList className="w-8 h-8 text-[#B88B24] mx-auto opacity-80" />
+                  <p className="font-editorial text-xl">No orders in this filter yet</p>
+                  <p className={`text-xs max-w-sm mx-auto ${ui.textMuted}`}>
+                    Every bag checkout, birthday surprise box, restock reservation, and wholesale inquiry automatically appears here live.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* DESKTOP DATA TABLE (lg+) */}
+                  <div className={`hidden lg:block rounded-3xl overflow-hidden ${ui.card}`}>
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className={`text-[10.5px] uppercase tracking-wider font-semibold ${ui.tableHead}`}>
+                          <th className="py-3.5 px-4">Order Ref</th>
+                          <th className="py-3.5 px-4">Customer &amp; Zone</th>
+                          <th className="py-3.5 px-4">Items &amp; Notes</th>
+                          <th className="py-3.5 px-4">Total</th>
+                          <th className="py-3.5 px-4">Status</th>
+                          <th className="py-3.5 px-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredOrders.map((order) => {
+                          const typeMeta = ORDER_TYPE_META[order.order_type] || ORDER_TYPE_META.retail;
+                          const cleanCustPhone = String(order.customer_phone || '').replace(/[^\d]/g, '');
+                          const waCustomerPhone = cleanCustPhone.startsWith('0')
+                            ? `233${cleanCustPhone.slice(1)}`
+                            : cleanCustPhone;
+                          return (
+                            <tr key={order.id} className={`text-xs ${ui.tableRow}`}>
+                              <td className="py-3.5 px-4 align-top whitespace-nowrap">
+                                <p className={`font-royal text-sm font-semibold ${ui.goldText}`}>
+                                  {order.order_code}
+                                </p>
+                                <span className={`inline-block mt-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${isLight ? typeMeta.light : typeMeta.dark}`}>
+                                  {typeMeta.label}
+                                </span>
+                                <p className={`text-[10px] mt-1 ${ui.textSoft}`}>
+                                  {new Date(order.created_at).toLocaleDateString()}
+                                </p>
+                              </td>
+                              <td className="py-3.5 px-4 align-top">
+                                <p className="font-semibold text-sm">{order.customer_name || 'Web Shopper'}</p>
+                                {order.customer_phone && <p className={ui.textMuted}>{order.customer_phone}</p>}
+                                <p className={`text-[11px] mt-0.5 ${ui.textSoft}`}>{order.delivery_zone}</p>
+                              </td>
+                              <td className="py-3.5 px-4 align-top max-w-xs">
+                                {Array.isArray(order.items) &&
+                                  order.items.map((it, idx) => (
+                                    <p key={idx} className="truncate">
+                                      {it.qty ? `${it.qty}× ` : ''}
+                                      {it.name}
+                                    </p>
+                                  ))}
+                                {order.gift_note && (
+                                  <p className={`text-[11px] italic mt-1 ${ui.goldText}`}>
+                                    Note: “{order.gift_note}”
+                                  </p>
+                                )}
+                                {order.coupon_code && (
+                                  <span className="inline-block mt-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-semibold">
+                                    {order.coupon_code} (-GHS {order.discount_ghs || 0})
+                                  </span>
+                                )}
+                              </td>
+                              <td className="py-3.5 px-4 align-top whitespace-nowrap">
+                                <p className="font-royal text-base font-bold">
+                                  {Number(order.total_ghs) > 0
+                                    ? `GHS ${Number(order.total_ghs).toLocaleString()}`
+                                    : 'Quote'}
+                                </p>
+                              </td>
+                              <td className="py-3.5 px-4 align-top">
+                                <select
+                                  value={order.status}
+                                  onChange={(e) => updateOrderStatus(order, e.target.value)}
+                                  className={`rounded-full px-3 py-1.5 text-[11px] font-semibold cursor-pointer ${ui.select}`}
+                                >
+                                  {ORDER_STATUSES.map((st) => (
+                                    <option key={st.id} value={st.id}>
+                                      {st.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+                              <td className="py-3.5 px-4 align-top text-right whitespace-nowrap space-x-1.5">
+                                {waCustomerPhone && (
+                                  <a
+                                    href={buildStoreWhatsAppUrl(
+                                      `Hello ${order.customer_name || ''}! Thank you for ordering from Porshmens Perfume (Ref: ${order.order_code}).`,
+                                      waCustomerPhone
+                                    )}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 rounded-full bg-emerald-600 text-white px-3 py-1.5 text-[11px] font-semibold"
+                                  >
+                                    <MessageCircle className="w-3 h-3" />
+                                    WhatsApp
+                                  </a>
+                                )}
+                                <button
+                                  onClick={() => deleteOrder(order)}
+                                  className={`p-1.5 rounded-full cursor-pointer ${ui.textSoft} hover:text-rose-500`}
+                                  title="Delete Order"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* MOBILE ORDER CARDS (< lg) */}
+                  <div className="lg:hidden space-y-3">
+                    {filteredOrders.map((order) => {
+                      const typeMeta = ORDER_TYPE_META[order.order_type] || ORDER_TYPE_META.retail;
+                      return (
+                        <div key={order.id} className={`rounded-3xl p-4 space-y-3 ${ui.card}`}>
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className={`font-royal text-base font-semibold ${ui.goldText}`}>
+                                  {order.order_code}
+                                </span>
+                                <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${isLight ? typeMeta.light : typeMeta.dark}`}>
+                                  {typeMeta.label}
+                                </span>
+                              </div>
+                              <p className="text-sm font-semibold mt-0.5">
+                                {order.customer_name || 'Web Shopper'} {order.customer_phone ? `· ${order.customer_phone}` : ''}
+                              </p>
+                            </div>
+                            <p className="font-royal text-lg font-bold">
+                              {Number(order.total_ghs) > 0 ? `GHS ${Number(order.total_ghs).toLocaleString()}` : 'Quote'}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5 pt-2 border-t border-black/10">
+                            {ORDER_STATUSES.map((st) => (
+                              <button
+                                key={st.id}
+                                onClick={() => updateOrderStatus(order, st.id)}
+                                className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold border cursor-pointer ${
+                                  order.status === st.id
+                                    ? isLight
+                                      ? st.light
+                                      : st.dark
+                                    : ui.pillIdle
+                                }`}
+                              >
+                                {st.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+
+          {/* ==================== TAB 3: INVENTORY (DESKTOP TABLE + FULL SYNC) ==================== */}
+          {tab === 'stock' && (
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="relative flex-1 max-w-md">
+                  <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${ui.textSoft}`} />
+                  <input
+                    value={stockSearch}
+                    onChange={(e) => setStockSearch(e.target.value)}
+                    placeholder="Search bottle, giftset, jewelry, or brand..."
+                    className={`w-full rounded-full pl-10 pr-4 py-2.5 text-xs ${ui.input}`}
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => openNewProduct('perfume')}
+                    className="rounded-full bg-gold-gradient text-[#050505] px-5 py-2.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Add New Product
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                {[
+                  { id: 'all', label: `All (${products.length})` },
+                  { id: 'perfume', label: `Perfumes (${products.filter((p) => p.category === 'perfume').length})` },
+                  { id: 'giftset', label: `Gift Sets (${products.filter((p) => p.category === 'giftset').length})` },
+                  { id: 'spray', label: `Sprays (${products.filter((p) => p.category === 'spray').length})` },
+                  { id: 'accessory', label: `Jewelry (${products.filter((p) => p.category === 'accessory').length})` },
+                  { id: 'soldout', label: `Sold Out (${soldOutProducts.length})` },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => setStockFilter(f.id)}
+                    className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-semibold border cursor-pointer ${
+                      stockFilter === f.id ? ui.pillActive : ui.pillIdle
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* DESKTOP FULL INVENTORY TABLE (lg+) */}
+              <div className={`hidden lg:block rounded-3xl overflow-hidden ${ui.card}`}>
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className={`text-[10.5px] uppercase tracking-wider font-semibold ${ui.tableHead}`}>
+                      <th className="py-3.5 px-3 w-16">Order</th>
+                      <th className="py-3.5 px-3">Product &amp; Dual Photos</th>
+                      <th className="py-3.5 px-3">Category &amp; Aura</th>
+                      <th className="py-3.5 px-3">GHS Price</th>
+                      <th className="py-3.5 px-3">Qty Left</th>
+                      <th className="py-3.5 px-3">Status</th>
+                      <th className="py-3.5 px-4 text-right">Manage</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredProducts.map((prod) => (
+                      <tr key={prod.id} className={`text-xs ${ui.tableRow}`}>
+                        <td className="py-3 px-3">
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => moveProduct(prod, -1)}
+                              className={`w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${ui.btnOutline}`}
+                            >
+                              <ArrowUp className="w-3 h-3" />
+                            </button>
+                            <button
+                              onClick={() => moveProduct(prod, 1)}
+                              className={`w-6 h-6 rounded-md flex items-center justify-center cursor-pointer ${ui.btnOutline}`}
+                            >
+                              <ArrowDown className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3">
+                          <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-1.5 flex-shrink-0">
+                              <img
+                                src={prod.flacon_url}
+                                alt={prod.name}
+                                className={`w-11 h-12 object-contain rounded-xl p-1 ${ui.cardSub}`}
+                                title="Studio Cutout"
+                              />
+                              {prod.boxed_url && prod.boxed_url !== prod.flacon_url && (
+                                <img
+                                  src={prod.boxed_url}
+                                  alt="Box"
+                                  className="w-10 h-12 object-cover rounded-xl border border-black/10"
+                                  title="Real Box Photo"
+                                />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-editorial text-base font-medium leading-tight">
+                                {prod.name}
+                              </p>
+                              <p className={`text-[11px] ${ui.textMuted}`}>
+                                {prod.house} · {prod.concentration}
+                              </p>
+                              {prod.badge && (
+                                <span className={`inline-block mt-0.5 rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${isLight ? 'bg-amber-100 text-amber-900' : 'bg-[#D4AF37]/20 text-[#F6E2A5]'}`}>
+                                  {prod.badge}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3">
+                          <p className="capitalize font-semibold">
+                            {prod.category}
+                            {prod.sub_category ? ` · ${prod.sub_category}` : ''}
+                          </p>
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <span
+                              style={{ backgroundColor: prod.aura_color || '#D4AF37' }}
+                              className="w-3 h-3 rounded-full border border-black/20"
+                            />
+                            <span className={`text-[11px] ${ui.textMuted}`}>
+                              {prod.gender_label || 'Unisex'} · {prod.mood_label || 'Signature'}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3">
+                          <input
+                            type="number"
+                            defaultValue={prod.price_ghs}
+                            onBlur={(e) => updatePrice(prod, e.target.value)}
+                            className={`w-20 rounded-xl px-2.5 py-1.5 text-xs font-bold text-right ${ui.input}`}
+                          />
+                          {prod.compare_at_ghs && (
+                            <p className={`text-[10px] line-through mt-0.5 ${ui.textSoft}`}>
+                              Was {prod.compare_at_ghs}
+                            </p>
+                          )}
+                        </td>
+                        <td className="py-3 px-3">
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder="∞"
+                            defaultValue={prod.stock_qty ?? ''}
+                            onBlur={(e) => updateStockQty(prod, e.target.value)}
+                            className={`w-16 rounded-xl px-2 py-1.5 text-xs text-center ${ui.input}`}
+                          />
+                        </td>
+                        <td className="py-3 px-3">
+                          <button
+                            onClick={() => toggleStock(prod)}
+                            className={`rounded-full px-3 py-1.5 text-[11px] font-semibold cursor-pointer ${
+                              prod.in_stock && prod.stock_qty !== 0
+                                ? prod.stock_qty !== null && prod.stock_qty <= 3
+                                  ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200 border border-amber-400/50'
+                                  : 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/40'
+                                : 'bg-rose-500/20 text-rose-800 dark:text-rose-200 border border-rose-400/45'
+                            }`}
+                          >
+                            {!prod.in_stock || prod.stock_qty === 0
+                              ? 'Sold Out'
+                              : prod.stock_qty !== null && prod.stock_qty <= 3
+                                ? `Only ${prod.stock_qty} left`
+                                : 'In Stock'}
+                          </button>
+                        </td>
+                        <td className="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+                          <button
+                            onClick={() => openEditProduct(prod)}
+                            className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold cursor-pointer ${ui.btnOutline}`}
+                          >
+                            <Pencil className="w-3 h-3" />
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => deleteProduct(prod)}
+                            className={`p-1.5 rounded-full cursor-pointer ${ui.textSoft} hover:text-rose-500`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* MOBILE PRODUCT CARDS (< lg) */}
+              <div className="lg:hidden space-y-2.5">
+                {filteredProducts.map((prod) => (
+                  <div key={prod.id} className={`rounded-2xl p-3 flex items-center gap-2.5 ${ui.card}`}>
+                    <div className="flex flex-col gap-0.5 flex-shrink-0">
+                      <button onClick={() => moveProduct(prod, -1)} className={`w-6 h-6 rounded flex items-center justify-center ${ui.btnOutline}`}>
+                        <ArrowUp className="w-3 h-3" />
+                      </button>
+                      <button onClick={() => moveProduct(prod, 1)} className={`w-6 h-6 rounded flex items-center justify-center ${ui.btnOutline}`}>
+                        <ArrowDown className="w-3 h-3" />
+                      </button>
+                    </div>
+                    <img src={prod.flacon_url} alt={prod.name} className={`w-11 h-12 object-contain rounded-xl p-1 ${ui.cardSub}`} />
+                    <div className="flex-1 min-w-0">
+                      <p className="font-editorial text-base leading-tight truncate">{prod.name}</p>
+                      <p className={`text-[11px] truncate ${ui.textMuted}`}>
+                        {prod.house} · {prod.sub_category || prod.category}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      <input
+                        type="number"
+                        defaultValue={prod.price_ghs}
+                        onBlur={(e) => updatePrice(prod, e.target.value)}
+                        className={`w-16 rounded-xl px-2 py-1.5 text-xs font-bold text-right ${ui.input}`}
+                      />
+                      <button
+                        onClick={() => toggleStock(prod)}
+                        className={`rounded-full px-2.5 py-1.5 text-[10px] font-semibold cursor-pointer ${
+                          prod.in_stock && prod.stock_qty !== 0
+                            ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-rose-500/20 text-rose-700 dark:text-rose-200'
+                        }`}
+                      >
+                        {!prod.in_stock || prod.stock_qty === 0 ? 'Out' : 'In'}
+                      </button>
+                      <button onClick={() => openEditProduct(prod)} className={`w-8 h-8 rounded-full flex items-center justify-center ${ui.btnOutline}`}>
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ==================== TAB 4: REELS & REVIEWS (DESKTOP 2-COLUMN) ==================== */}
+          {tab === 'reels' && (
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+              {/* Left: TikTok Reels */}
+              <div className="xl:col-span-7 space-y-5">
+                <form onSubmit={handleSaveReel} className={`rounded-3xl p-5 sm:p-6 space-y-3 ${ui.card}`}>
+                  <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                    Upload TikTok Unboxing / Review Video
+                  </h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <input
                       required
                       value={reelForm.title}
                       onChange={(e) => setReelForm({ ...reelForm, title: e.target.value })}
                       placeholder="Reel Title (e.g. Birthday Box Unboxing)"
-                      className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                      className={`rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
                     />
                     <input
                       value={reelForm.product_name}
                       onChange={(e) => setReelForm({ ...reelForm, product_name: e.target.value })}
                       placeholder="Tagged Product (e.g. Khamrah Lattafa)"
-                      className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                      className={`rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
                     />
                     <input
                       type="number"
                       value={reelForm.price_ghs}
                       onChange={(e) => setReelForm({ ...reelForm, price_ghs: e.target.value })}
                       placeholder="Price in GHS (optional)"
-                      className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                      className={`rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
                     />
                     <input
                       value={reelForm.tag}
                       onChange={(e) => setReelForm({ ...reelForm, tag: e.target.value })}
                       placeholder="Tag (CLIENT REVIEW / UNBOXING)"
-                      className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                      className={`rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
                     />
                   </div>
-
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/50 p-4 text-xs font-semibold text-[#F6E2A5] cursor-pointer">
+                    <label className={`flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/60 p-4 text-xs font-semibold cursor-pointer ${ui.goldText}`}>
                       <Upload className="w-4 h-4" />
                       {uploading === 'reel'
                         ? 'Uploading video...'
                         : reelForm.video_url
-                          ? '✓ Video Ready (Tap to replace)'
+                          ? '✓ Video Ready'
                           : 'Upload 9:16 MP4 Video'}
                       <input
                         type="file"
                         accept="video/mp4,video/webm"
                         className="hidden"
                         onChange={async (e) => {
-                          const url = await uploadMedia(e.target.files?.[0], 'reels', 'reel');
+                          const url = await uploadMedia(e.target.files?.[0], 'video', 'reel', reelForm.title);
                           if (url) setReelForm((f) => ({ ...f, video_url: url }));
                         }}
                       />
                     </label>
-                    <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-white/25 p-4 text-xs font-semibold text-white/75 cursor-pointer">
+                    <label className={`flex items-center justify-center gap-2 rounded-2xl border border-dashed p-4 text-xs font-semibold cursor-pointer ${ui.border} ${ui.textMuted}`}>
                       <Upload className="w-4 h-4" />
                       {uploading === 'reelPoster'
                         ? 'Uploading poster...'
                         : reelForm.poster_url
-                          ? '✓ Poster Uploaded'
+                          ? '✓ Poster Ready'
                           : 'Cover Thumbnail (Optional)'}
                       <input
                         type="file"
                         accept="image/*"
                         className="hidden"
                         onChange={async (e) => {
-                          const url = await uploadMedia(e.target.files?.[0], 'reels', 'reelPoster');
+                          const url = await uploadMedia(e.target.files?.[0], 'boxed', 'reelPoster');
                           if (url) setReelForm((f) => ({ ...f, poster_url: url }));
                         }}
                       />
                     </label>
                   </div>
-
                   <button
                     type="submit"
                     className="w-full rounded-full bg-gold-gradient text-[#050505] py-3 text-xs font-bold cursor-pointer"
@@ -1356,7 +1932,7 @@ export default function AdminPortal() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {reels.map((r) => (
-                    <div key={r.id} className="rounded-2xl border border-white/10 bg-[#0D0D10] p-2.5 space-y-2">
+                    <div key={r.id} className={`rounded-2xl p-2.5 space-y-2 ${ui.card}`}>
                       <video
                         src={r.video_url}
                         poster={r.poster_url || undefined}
@@ -1367,22 +1943,107 @@ export default function AdminPortal() {
                       <p className="text-xs font-semibold truncate">{r.title}</p>
                       <div className="flex items-center justify-between pt-1">
                         <div className="flex gap-1">
-                          <button
-                            onClick={() => moveReel(r, -1)}
-                            className="w-6 h-6 rounded bg-white/[0.06] hover:bg-[#D4AF37]/20 flex items-center justify-center cursor-pointer"
-                          >
+                          <button onClick={() => moveReel(r, -1)} className={`w-6 h-6 rounded flex items-center justify-center cursor-pointer ${ui.btnOutline}`}>
                             <ArrowUp className="w-3 h-3" />
                           </button>
-                          <button
-                            onClick={() => moveReel(r, 1)}
-                            className="w-6 h-6 rounded bg-white/[0.06] hover:bg-[#D4AF37]/20 flex items-center justify-center cursor-pointer"
-                          >
+                          <button onClick={() => moveReel(r, 1)} className={`w-6 h-6 rounded flex items-center justify-center cursor-pointer ${ui.btnOutline}`}>
                             <ArrowDown className="w-3 h-3" />
                           </button>
                         </div>
+                        <button onClick={() => deleteReel(r)} className={`${ui.textSoft} hover:text-rose-500 cursor-pointer`}>
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Right: Verified Client Reviews (Add + Edit + Delete) */}
+              <div className="xl:col-span-5 space-y-5">
+                <form onSubmit={handleSaveReview} className={`rounded-3xl p-5 sm:p-6 space-y-3 ${ui.card}`}>
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-royal text-lg font-semibold flex items-center gap-2">
+                      <Star className="w-4 h-4 text-[#D4AF37]" />
+                      {reviewForm.id ? 'Edit Client Review' : 'Add 5-Star Client Review'}
+                    </h2>
+                    {reviewForm.id && (
+                      <button
+                        type="button"
+                        onClick={() => setReviewForm({ id: null, customer: '', product: '', tag: 'VERIFIED BUYER', quote: '' })}
+                        className={`text-xs ${ui.textMuted} cursor-pointer`}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    required
+                    value={reviewForm.customer}
+                    onChange={(e) => setReviewForm({ ...reviewForm, customer: e.target.value })}
+                    placeholder="Customer (e.g. Ama K. · Kumasi)"
+                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
+                  />
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <input
+                      value={reviewForm.product}
+                      onChange={(e) => setReviewForm({ ...reviewForm, product: e.target.value })}
+                      placeholder="Product Bought"
+                      className={`rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
+                    />
+                    <input
+                      value={reviewForm.tag}
+                      onChange={(e) => setReviewForm({ ...reviewForm, tag: e.target.value })}
+                      placeholder="Badge (SURPRISE GIFT)"
+                      className={`rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
+                    />
+                  </div>
+                  <textarea
+                    required
+                    rows={3}
+                    value={reviewForm.quote}
+                    onChange={(e) => setReviewForm({ ...reviewForm, quote: e.target.value })}
+                    placeholder="What did the customer say?"
+                    className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-full bg-gold-gradient text-[#050505] px-6 py-2.5 text-xs font-bold cursor-pointer"
+                  >
+                    {reviewForm.id ? 'Update Review' : 'Publish Review'}
+                  </button>
+                </form>
+
+                <div className="space-y-3">
+                  {reviews.map((rv) => (
+                    <div key={rv.id} className={`rounded-2xl p-4 flex justify-between gap-3 ${ui.card}`}>
+                      <div className="min-w-0">
+                        <span className={`inline-block rounded-full px-2 py-0.5 text-[9.5px] font-semibold mb-1.5 ${isLight ? 'bg-amber-100 text-amber-900' : 'bg-[#D4AF37]/20 text-[#F6E2A5]'}`}>
+                          {rv.tag}
+                        </span>
+                        <p className="font-editorial text-base">“{rv.quote}”</p>
+                        <p className={`text-[11px] mt-1.5 ${ui.textMuted}`}>
+                          {rv.customer} · {rv.product}
+                        </p>
+                      </div>
+                      <div className="flex flex-col gap-1.5 flex-shrink-0">
                         <button
-                          onClick={() => deleteReel(r)}
-                          className="text-white/40 hover:text-red-400 cursor-pointer"
+                          onClick={() =>
+                            setReviewForm({
+                              id: rv.id,
+                              customer: rv.customer,
+                              product: rv.product,
+                              tag: rv.tag,
+                              quote: rv.quote,
+                            })
+                          }
+                          className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer ${ui.btnOutline}`}
+                        >
+                          <Pencil className="w-3 h-3" />
+                        </button>
+                        <button
+                          onClick={() => deleteReview(rv)}
+                          className={`w-7 h-7 rounded-full flex items-center justify-center cursor-pointer ${ui.textSoft} hover:text-rose-500`}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1390,167 +2051,246 @@ export default function AdminPortal() {
                     </div>
                   ))}
                 </div>
+              </div>
+            </div>
+          )}
 
-                {/* Verified Customer Reviews Manager */}
-                <form
-                  onSubmit={handleSaveReview}
-                  className="rounded-3xl border border-white/12 bg-[#0D0D10] p-5 space-y-3"
-                >
-                  <h2 className="font-royal text-lg text-white flex items-center gap-2">
-                    <Star className="w-4 h-4 text-[#D4AF37]" />
-                    Add 5-Star Client Review
+          {/* ==================== TAB 5: CLOUD ASSET LIBRARY (ALL 34+ SUPABASE ASSETS) ==================== */}
+          {tab === 'assets' && (
+            <div className="space-y-5">
+              <div className={`rounded-3xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${ui.cardGold}`}>
+                <div>
+                  <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                    Supabase Cloud Media Vault ({assets.length} Files)
                   </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <p className={`text-xs mt-0.5 ${ui.textMuted}`}>
+                    Every product flacon, real stock box, gold jewelry piece, luxury bag, crest logo, velvet gift box &amp; hero video hosted in `porshmens-media`.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={newAssetFolder}
+                    onChange={(e) => setNewAssetFolder(e.target.value)}
+                    className={`rounded-full px-3.5 py-2 text-xs font-semibold ${ui.select}`}
+                  >
+                    <option value="flacons">Folder: Flacons</option>
+                    <option value="boxed">Folder: Real Boxes</option>
+                    <option value="accessories">Folder: Jewelry</option>
+                    <option value="brand">Folder: Brand Kit</option>
+                    <option value="video">Folder: Videos</option>
+                  </select>
+                  <label className="rounded-full bg-gold-gradient text-[#050505] px-5 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+                    <Upload className="w-3.5 h-3.5" />
+                    {uploading === 'assetLib' ? 'Uploading...' : 'Upload New Asset'}
                     <input
-                      required
-                      value={reviewForm.customer}
-                      onChange={(e) => setReviewForm({ ...reviewForm, customer: e.target.value })}
-                      placeholder="Customer (e.g. Ama K. · Kumasi)"
-                      className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                      type="file"
+                      accept="image/*,video/mp4,video/webm"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        const url = await uploadMedia(file, newAssetFolder, 'assetLib');
+                        if (url) flash(`Uploaded "${file.name}" to Supabase Cloud!`);
+                      }}
                     />
-                    <input
-                      value={reviewForm.product}
-                      onChange={(e) => setReviewForm({ ...reviewForm, product: e.target.value })}
-                      placeholder="Product Bought"
-                      className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                    />
-                    <input
-                      value={reviewForm.tag}
-                      onChange={(e) => setReviewForm({ ...reviewForm, tag: e.target.value })}
-                      placeholder="Badge (SURPRISE GIFT)"
-                      className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                    />
-                  </div>
+                  </label>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                  {[
+                    { id: 'all', label: `All (${assets.length})` },
+                    { id: 'flacons', label: `Flacons (${assets.filter((a) => a.folder === 'flacons').length})` },
+                    { id: 'boxed', label: `Real Boxes (${assets.filter((a) => a.folder === 'boxed').length})` },
+                    { id: 'accessories', label: `Jewelry (${assets.filter((a) => a.folder === 'accessories').length})` },
+                    { id: 'brand', label: `Brand Kit (${assets.filter((a) => a.folder === 'brand').length})` },
+                    { id: 'video', label: `Videos (${assets.filter((a) => a.folder === 'video').length})` },
+                  ].map((f) => (
+                    <button
+                      key={f.id}
+                      onClick={() => setAssetFilter(f.id)}
+                      className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-semibold border cursor-pointer ${
+                        assetFilter === f.id ? ui.pillActive : ui.pillIdle
+                      }`}
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="relative w-full sm:w-64">
+                  <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${ui.textSoft}`} />
+                  <input
+                    value={assetSearch}
+                    onChange={(e) => setAssetSearch(e.target.value)}
+                    placeholder="Filter assets..."
+                    className={`w-full rounded-full pl-9 pr-3.5 py-2 text-xs ${ui.input}`}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
+                {filteredAssets.map((asset) => {
+                  const isVid = String(asset.mime_type || '').startsWith('video/');
+                  return (
+                    <div key={asset.id} className={`rounded-2xl p-3 flex flex-col justify-between gap-2.5 ${ui.card}`}>
+                      <div className={`relative h-36 rounded-xl flex items-center justify-center overflow-hidden p-2 ${asset.folder === 'brand' && asset.slug.includes('gold') ? 'bg-[#0B0B0E]' : ui.cardSub}`}>
+                        {isVid ? (
+                          <video src={asset.public_url} muted playsInline loop autoPlay className="w-full h-full object-cover rounded-lg" />
+                        ) : (
+                          <img src={asset.public_url} alt={asset.name} className="max-h-full max-w-full object-contain" />
+                        )}
+                        <span className="absolute top-1.5 left-1.5 rounded-full bg-black/75 text-[#F6E2A5] px-2 py-0.5 text-[9px] font-semibold uppercase">
+                          {asset.folder}
+                        </span>
+                      </div>
+
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold leading-snug line-clamp-1" title={asset.name}>
+                          {asset.name}
+                        </p>
+                        <p className={`text-[10px] mt-0.5 truncate ${ui.textSoft}`}>
+                          {Math.max(1, Math.round((asset.size_bytes || 0) / 1024))} KB
+                          {asset.linked_product_slug ? ` · ${asset.linked_product_slug}` : ''}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-1 pt-2 border-t border-black/8">
+                        <button
+                          onClick={() => {
+                            navigator.clipboard?.writeText(asset.public_url);
+                            flash(`Copied URL for "${asset.name}"`);
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-semibold cursor-pointer ${ui.btnOutline}`}
+                        >
+                          <Copy className="w-3 h-3" />
+                          Copy URL
+                        </button>
+                        {isVid ? (
+                          <button
+                            onClick={() => assignAssetToStore(asset, 'hero_video_url', 'Hero Video')}
+                            className="rounded-full bg-[#D4AF37]/20 text-[#9C7218] dark:text-[#F6E2A5] px-2 py-1 text-[10px] font-semibold cursor-pointer"
+                          >
+                            Use Hero
+                          </button>
+                        ) : asset.folder === 'brand' ? (
+                          <button
+                            onClick={() => assignAssetToStore(asset, 'gift_box_url', 'Gift Box Image')}
+                            className="rounded-full bg-[#D4AF37]/20 text-[#9C7218] dark:text-[#F6E2A5] px-2 py-1 text-[10px] font-semibold cursor-pointer"
+                            title="Set as Gift Atelier Box Image"
+                          >
+                            Use Box
+                          </button>
+                        ) : null}
+                        <button
+                          onClick={() => deleteAsset(asset)}
+                          className={`p-1 rounded cursor-pointer ${ui.textSoft} hover:text-rose-500`}
+                          title="Delete asset"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* ==================== TAB 6: STORE & HOME SECTIONS ==================== */}
+          {tab === 'store' && (
+            <div className="space-y-6">
+              {/* 1) Promo / Coupon Codes */}
+              <div className={`rounded-3xl p-5 sm:p-7 space-y-4 ${ui.card}`}>
+                <h2 className={`font-royal text-xl font-semibold flex items-center gap-2 ${ui.goldText}`}>
+                  <Tag className="w-5 h-5 text-[#D4AF37]" />
+                  Promo &amp; TikTok Discount Codes
+                </h2>
+                <form onSubmit={handleAddCoupon} className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                   <input
                     required
-                    value={reviewForm.quote}
-                    onChange={(e) => setReviewForm({ ...reviewForm, quote: e.target.value })}
-                    placeholder="What did the customer say?"
-                    className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                    value={couponForm.code}
+                    onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
+                    placeholder="CODE (e.g. BIRTHDAY10)"
+                    className={`col-span-2 rounded-xl px-3.5 py-2.5 text-xs uppercase ${ui.input}`}
+                  />
+                  <select
+                    value={couponForm.discount_type}
+                    onChange={(e) => setCouponForm({ ...couponForm, discount_type: e.target.value })}
+                    className={`rounded-xl px-3 py-2.5 text-xs ${ui.select}`}
+                  >
+                    <option value="percent">% Off</option>
+                    <option value="fixed">GHS Off</option>
+                  </select>
+                  <input
+                    required
+                    type="number"
+                    value={couponForm.discount_value}
+                    onChange={(e) => setCouponForm({ ...couponForm, discount_value: e.target.value })}
+                    placeholder="Amount"
+                    className={`rounded-xl px-3.5 py-2.5 text-xs ${ui.input}`}
                   />
                   <button
                     type="submit"
-                    className="rounded-full bg-white text-[#050505] hover:bg-[#D4AF37] px-5 py-2.5 text-xs font-bold cursor-pointer"
+                    className="col-span-2 sm:col-span-1 rounded-full bg-gold-gradient text-[#050505] py-2.5 text-xs font-bold cursor-pointer"
                   >
-                    Publish Review
+                    + Create
                   </button>
                 </form>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {reviews.map((rv) => (
-                    <div key={rv.id} className="rounded-2xl border border-white/10 bg-[#0D0D10] p-4 flex justify-between gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  {coupons.map((cp) => (
+                    <div key={cp.id} className={`rounded-2xl px-4 py-3 flex items-center justify-between gap-3 ${ui.cardSub}`}>
                       <div>
-                        <p className="font-editorial text-base text-white">“{rv.quote}”</p>
-                        <p className="text-[11px] text-[#F6E2A5] mt-1.5">
-                          {rv.customer} · {rv.product}
-                        </p>
+                        <span className={`font-royal text-sm font-semibold ${ui.goldText}`}>{cp.code}</span>
+                        <span className={`text-xs ml-2.5 ${ui.textMuted}`}>
+                          {cp.discount_type === 'fixed' ? `GHS ${cp.discount_value} Off` : `${cp.discount_value}% Off`}
+                          {cp.min_order_ghs > 0 ? ` · Min GHS ${cp.min_order_ghs}` : ''} · Used {cp.usage_count || 0}×
+                        </span>
                       </div>
-                      <button onClick={() => deleteReview(rv)} className="text-white/35 hover:text-red-400 self-start cursor-pointer">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => toggleCoupon(cp)}
+                          className={`rounded-full px-3 py-1 text-[10.5px] font-semibold cursor-pointer ${
+                            cp.is_active
+                              ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
+                              : `${ui.pillIdle} border`
+                          }`}
+                        >
+                          {cp.is_active ? 'Active' : 'Paused'}
+                        </button>
+                        <button onClick={() => deleteCoupon(cp)} className={`${ui.textSoft} hover:text-rose-500 cursor-pointer`}>
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
               </div>
-            )}
 
-            {/* ==================== TAB 5: FULL STORE, COUPONS, HERO & WHOLESALE ==================== */}
-            {tab === 'store' && (
-              <div className="space-y-6">
-                {/* 1) PROMO / COUPON CODES MANAGER */}
-                <div className="rounded-3xl border border-[#D4AF37]/30 bg-[#0D0D10] p-5 sm:p-7 space-y-4">
-                  <h2 className="font-royal text-xl text-[#F6E2A5] flex items-center gap-2">
-                    <Tag className="w-5 h-5 text-[#D4AF37]" />
-                    Promo &amp; TikTok Discount Codes
-                  </h2>
-                  <form onSubmit={handleAddCoupon} className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                    <input
-                      required
-                      value={couponForm.code}
-                      onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
-                      placeholder="CODE (e.g. BIRTHDAY10)"
-                      className="col-span-2 sm:col-span-2 rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-xs uppercase"
-                    />
-                    <select
-                      value={couponForm.discount_type}
-                      onChange={(e) => setCouponForm({ ...couponForm, discount_type: e.target.value })}
-                      className="rounded-xl bg-[#16161A] border border-white/15 px-3 py-2.5 text-xs"
-                    >
-                      <option value="percent">% Off</option>
-                      <option value="fixed">GHS Off</option>
-                    </select>
-                    <input
-                      required
-                      type="number"
-                      value={couponForm.discount_value}
-                      onChange={(e) => setCouponForm({ ...couponForm, discount_value: e.target.value })}
-                      placeholder="Amount"
-                      className="rounded-xl bg-white/[0.05] border border-white/15 px-3 py-2.5 text-xs"
-                    />
-                    <button
-                      type="submit"
-                      className="col-span-2 sm:col-span-1 rounded-full bg-gold-gradient text-[#050505] py-2.5 text-xs font-bold cursor-pointer"
-                    >
-                      + Create
-                    </button>
-                  </form>
-
-                  <div className="space-y-2">
-                    {coupons.map((cp) => (
-                      <div
-                        key={cp.id}
-                        className="rounded-2xl bg-black/45 border border-white/10 px-4 py-3 flex items-center justify-between gap-3"
-                      >
-                        <div>
-                          <span className="font-royal text-sm font-semibold text-[#F6E2A5]">{cp.code}</span>
-                          <span className="text-xs text-white/65 ml-2.5">
-                            {cp.discount_type === 'fixed' ? `GHS ${cp.discount_value} Off` : `${cp.discount_value}% Off`}
-                            {cp.min_order_ghs > 0 ? ` · Min GHS ${cp.min_order_ghs}` : ''} · Used {cp.usage_count || 0}×
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => toggleCoupon(cp)}
-                            className={`rounded-full px-3 py-1 text-[10.5px] font-semibold cursor-pointer ${
-                              cp.is_active
-                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                : 'bg-white/10 text-white/50 border border-white/15'
-                            }`}
-                          >
-                            {cp.is_active ? 'Active' : 'Paused'}
-                          </button>
-                          <button onClick={() => deleteCoupon(cp)} className="text-white/40 hover:text-red-400 cursor-pointer">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 2) FULL STORE, HERO FILM, WHOLESALE & SOCIALS SETTINGS FORM */}
-                <form
-                  onSubmit={handleSaveSettings}
-                  className="rounded-3xl border border-[#D4AF37]/30 bg-[#0D0D10] p-5 sm:p-7 space-y-6"
-                >
-                  {/* Hero Film & Headline */}
-                  <div className="space-y-3 border-b border-white/10 pb-6">
-                    <h2 className="font-royal text-xl text-[#F6E2A5]">Hero Cinema Film &amp; Headlines</h2>
+              {/* 2) Master Home & Store Settings Form */}
+              <form onSubmit={handleSaveSettings} className={`rounded-3xl p-5 sm:p-7 space-y-7 ${ui.card}`}>
+                {/* Desktop 2-Column Group: Hero + Brand Media */}
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 pb-6 border-b border-black/10">
+                  <div className="space-y-3">
+                    <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                      Hero Cinema Film &amp; Headlines
+                    </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
-                        <label className="text-xs text-white/60 block mb-1">Hero Title</label>
+                        <label className={`text-xs block mb-1 ${ui.textMuted}`}>Hero Title</label>
                         <input
                           value={settings.hero_title || ''}
                           onChange={(e) => setSettings({ ...settings, hero_title: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                          className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
                         />
                       </div>
                       <div>
-                        <label className="text-xs text-white/60 block mb-1">Hero Subtitle</label>
+                        <label className={`text-xs block mb-1 ${ui.textMuted}`}>Hero Subtitle</label>
                         <input
                           value={settings.hero_subtitle || ''}
                           onChange={(e) => setSettings({ ...settings, hero_subtitle: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                          className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
                         />
                       </div>
                     </div>
@@ -1558,438 +2298,745 @@ export default function AdminPortal() {
                       value={settings.hero_description || ''}
                       onChange={(e) => setSettings({ ...settings, hero_description: e.target.value })}
                       placeholder="Hero description..."
-                      className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
                     />
-                    <label className="flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/45 p-3.5 text-xs font-semibold text-[#F6E2A5] cursor-pointer">
+                    <label className={`flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/60 p-3.5 text-xs font-semibold cursor-pointer ${ui.goldText}`}>
                       <Upload className="w-4 h-4" />
-                      {uploading === 'heroVideo'
-                        ? 'Uploading new Hero film...'
-                        : 'Upload New Seasonal Hero Video (.mp4)'}
+                      {uploading === 'heroVideo' ? 'Uploading new Hero film...' : 'Upload New Seasonal Hero Video (.mp4)'}
                       <input
                         type="file"
                         accept="video/mp4,video/webm"
                         className="hidden"
                         onChange={async (e) => {
-                          const url = await uploadMedia(e.target.files?.[0], 'hero', 'heroVideo');
+                          const url = await uploadMedia(e.target.files?.[0], 'video', 'heroVideo', 'Hero Cinema Video');
                           if (url) setSettings((s) => ({ ...s, hero_video_url: url }));
                         }}
                       />
                     </label>
                   </div>
 
-                  {/* Promo Banner */}
-                  <div className="space-y-2 border-b border-white/10 pb-6">
-                    <h2 className="font-royal text-xl text-[#F6E2A5]">Top Promo Banner &amp; Delivery</h2>
+                  {/* Promo Banner + Delivery + Brand Assets */}
+                  <div className="space-y-3">
+                    <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                      Top Promo Banner, Delivery &amp; Gift Box Photo
+                    </h2>
                     <input
                       type="text"
                       value={settings.announcement_text || ''}
                       onChange={(e) => setSettings({ ...settings, announcement_text: e.target.value })}
                       placeholder="Announcement bar text (blank to hide)..."
-                      className="w-full rounded-2xl bg-white/[0.05] border border-white/15 px-4 py-3 text-sm"
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
                     />
-                    <div className="flex flex-wrap gap-1.5 pt-1">
+                    <div className="flex flex-wrap gap-1.5">
                       {BANNER_PRESETS.map((preset, i) => (
                         <button
                           type="button"
                           key={i}
                           onClick={() => setSettings({ ...settings, announcement_text: preset })}
-                          className="rounded-full border border-white/15 hover:border-[#D4AF37] px-3 py-1 text-[10.5px] text-white/70 cursor-pointer"
+                          className={`rounded-full border px-3 py-1 text-[10.5px] font-medium cursor-pointer ${ui.pillIdle}`}
                         >
                           {preset ? `Preset ${i + 1}` : 'Hide Banner'}
                         </button>
                       ))}
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
+                    <div className="grid grid-cols-3 gap-2.5 pt-1">
                       <div>
-                        <label className="text-xs text-white/60 block mb-1">Kumasi Delivery (GHS)</label>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Kumasi (GHS)</label>
                         <input
                           type="number"
                           value={settings.delivery_kumasi_ghs ?? 30}
                           onChange={(e) => setSettings({ ...settings, delivery_kumasi_ghs: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                          className={`w-full rounded-xl px-3 py-2 text-sm ${ui.input}`}
                         />
                       </div>
                       <div>
-                        <label className="text-xs text-white/60 block mb-1">Nationwide Delivery (GHS)</label>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Nationwide (GHS)</label>
                         <input
                           type="number"
                           value={settings.delivery_nationwide_ghs ?? 50}
                           onChange={(e) => setSettings({ ...settings, delivery_nationwide_ghs: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                          className={`w-full rounded-xl px-3 py-2 text-sm ${ui.input}`}
                         />
                       </div>
                       <div>
-                        <label className="text-xs text-white/60 block mb-1">Surprise Box Discount (%)</label>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Box Discount (%)</label>
                         <input
                           type="number"
                           min="0"
                           max="30"
                           value={settings.box_discount_pct ?? 5}
                           onChange={(e) => setSettings({ ...settings, box_discount_pct: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
+                          className={`w-full rounded-xl px-3 py-2 text-sm ${ui.input}`}
                         />
                       </div>
                     </div>
                   </div>
+                </div>
 
-                  {/* Contact, Order Alert Email, Socials & Exchange Rates */}
-                  <div className="space-y-3 border-b border-white/10 pb-6">
-                    <h2 className="font-royal text-xl text-[#F6E2A5]">Contact, Order Alerts, Socials &amp; Rates</h2>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-xs text-white/60 block mb-1">WhatsApp Business Number</label>
-                        <input
-                          value={settings.whatsapp_number || ''}
-                          onChange={(e) => setSettings({ ...settings, whatsapp_number: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs text-white/60 block mb-1">Order Alert Email (Resend)</label>
-                        <input
-                          type="email"
-                          value={settings.admin_notify_email || ''}
-                          onChange={(e) => setSettings({ ...settings, admin_notify_email: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs text-white/60 block mb-1">Public Contact Email</label>
-                        <input
-                          type="email"
-                          value={settings.contact_email || ''}
-                          onChange={(e) => setSettings({ ...settings, contact_email: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs text-white/60 block mb-1">TikTok / Linktree URL</label>
-                        <input
-                          value={settings.linktree_url || ''}
-                          onChange={(e) => setSettings({ ...settings, linktree_url: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs text-white/60 block mb-1">TikTok Handle</label>
-                        <input
-                          value={settings.tiktok_handle || ''}
-                          onChange={(e) => setSettings({ ...settings, tiktok_handle: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs text-white/60 block mb-1">Instagram Handle</label>
-                        <input
-                          value={settings.instagram_handle || ''}
-                          onChange={(e) => setSettings({ ...settings, instagram_handle: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs text-white/60 block mb-1">Store Location</label>
-                        <input
-                          value={settings.store_location || ''}
-                          onChange={(e) => setSettings({ ...settings, store_location: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs text-white/60 block mb-1">Opening Hours</label>
-                        <input
-                          value={settings.store_hours || ''}
-                          onChange={(e) => setSettings({ ...settings, store_hours: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs text-white/60 block mb-1">Live USD Rate (1 USD in GHS)</label>
-                        <input
-                          type="number"
-                          step="0.1"
-                          value={settings.usd_rate || 15.2}
-                          onChange={(e) => setSettings({ ...settings, usd_rate: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs text-white/60 block mb-1">Live GBP Rate (1 GBP in GHS)</label>
-                        <input
-                          type="number"
-                          step="0.1"
-                          value={settings.gbp_rate || 19.4}
-                          onChange={(e) => setSettings({ ...settings, gbp_rate: e.target.value })}
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-                        />
-                      </div>
+                {/* Contact, Alerts, Socials & Exchange Rates */}
+                <div className="space-y-3 pb-6 border-b border-black/10">
+                  <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                    Contact, Order Alert Email, Socials &amp; Live Exchange Rates
+                  </h2>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div>
+                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>WhatsApp Number</label>
+                      <input
+                        value={settings.whatsapp_number || ''}
+                        onChange={(e) => setSettings({ ...settings, whatsapp_number: e.target.value })}
+                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Order Alert Email</label>
+                      <input
+                        type="email"
+                        value={settings.admin_notify_email || ''}
+                        onChange={(e) => setSettings({ ...settings, admin_notify_email: e.target.value })}
+                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Public Email</label>
+                      <input
+                        type="email"
+                        value={settings.contact_email || ''}
+                        onChange={(e) => setSettings({ ...settings, contact_email: e.target.value })}
+                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>1 USD in GHS</label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={settings.usd_rate || 15.2}
+                        onChange={(e) => setSettings({ ...settings, usd_rate: e.target.value })}
+                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>1 GBP in GHS</label>
+                      <input
+                        type="number"
+                        step="0.1"
+                        value={settings.gbp_rate || 19.4}
+                        onChange={(e) => setSettings({ ...settings, gbp_rate: e.target.value })}
+                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>TikTok Handle</label>
+                      <input
+                        value={settings.tiktok_handle || ''}
+                        onChange={(e) => setSettings({ ...settings, tiktok_handle: e.target.value })}
+                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Instagram Handle</label>
+                      <input
+                        value={settings.instagram_handle || ''}
+                        onChange={(e) => setSettings({ ...settings, instagram_handle: e.target.value })}
+                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Linktree URL</label>
+                      <input
+                        value={settings.linktree_url || ''}
+                        onChange={(e) => setSettings({ ...settings, linktree_url: e.target.value })}
+                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Store Location</label>
+                      <input
+                        value={settings.store_location || ''}
+                        onChange={(e) => setSettings({ ...settings, store_location: e.target.value })}
+                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                      />
+                    </div>
+                    <div>
+                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Opening Hours</label>
+                      <input
+                        value={settings.store_hours || ''}
+                        onChange={(e) => setSettings({ ...settings, store_hours: e.target.value })}
+                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                      />
                     </div>
                   </div>
+                </div>
 
-                  {/* Wholesale Tiers Live Editor */}
-                  <div className="space-y-3">
-                    <h2 className="font-royal text-xl text-[#F6E2A5]">Wholesale &amp; Reseller Tiers</h2>
-                    {(settings.wholesale_tiers || WHOLESALE_TIERS).map((tier, idx) => (
-                      <div key={tier.id || idx} className="rounded-2xl bg-black/45 border border-white/10 p-4 space-y-2.5">
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                          <input
-                            value={tier.title || ''}
-                            onChange={(e) => updateWholesaleTier(idx, 'title', e.target.value)}
-                            placeholder="Tier Title"
-                            className="rounded-xl bg-white/[0.05] border border-white/15 px-3 py-2 text-xs font-semibold"
-                          />
-                          <input
-                            value={tier.qty || ''}
-                            onChange={(e) => updateWholesaleTier(idx, 'qty', e.target.value)}
-                            placeholder="Bottle Range"
-                            className="rounded-xl bg-white/[0.05] border border-white/15 px-3 py-2 text-xs"
-                          />
-                          <input
-                            value={tier.discount || ''}
-                            onChange={(e) => updateWholesaleTier(idx, 'discount', e.target.value)}
-                            placeholder="Tier Badge"
-                            className="rounded-xl bg-white/[0.05] border border-white/15 px-3 py-2 text-xs"
-                          />
-                        </div>
+                {/* Trust Pillars Editor (Home Community Section) */}
+                <div className="space-y-3 pb-6 border-b border-black/10">
+                  <h2 className={`font-royal text-lg font-semibold flex items-center gap-2 ${ui.goldText}`}>
+                    <ShieldCheck className="w-5 h-5 text-[#D4AF37]" />
+                    Home Trust Pillars (3 Promise Cards)
+                  </h2>
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                    {(settings.trust_pillars || DEFAULT_TRUST_PILLARS).map((pillar, idx) => (
+                      <div key={pillar.id || idx} className={`rounded-2xl p-4 space-y-2 ${ui.cardSub}`}>
                         <input
-                          value={tier.perks || ''}
-                          onChange={(e) => updateWholesaleTier(idx, 'perks', e.target.value)}
-                          placeholder="Wholesale benefits..."
-                          className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3 py-2 text-xs text-white/80"
+                          value={pillar.short || ''}
+                          onChange={(e) => updateTrustPillar(idx, 'short', e.target.value)}
+                          placeholder="Mobile Short Label"
+                          className={`w-full rounded-xl px-3 py-1.5 text-xs font-semibold ${ui.input}`}
+                        />
+                        <input
+                          value={pillar.title || ''}
+                          onChange={(e) => updateTrustPillar(idx, 'title', e.target.value)}
+                          placeholder="Desktop Heading"
+                          className={`w-full rounded-xl px-3 py-1.5 text-xs ${ui.input}`}
+                        />
+                        <textarea
+                          rows={2}
+                          value={pillar.desc || ''}
+                          onChange={(e) => updateTrustPillar(idx, 'desc', e.target.value)}
+                          placeholder="Promise description..."
+                          className={`w-full rounded-xl px-3 py-1.5 text-xs ${ui.input}`}
                         />
                       </div>
                     ))}
                   </div>
+                </div>
 
-                  <button
-                    type="submit"
-                    className="w-full sm:w-auto rounded-full bg-gold-gradient text-[#050505] px-8 py-3.5 text-xs font-bold cursor-pointer shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
-                  >
-                    Save All Live Store Settings
-                  </button>
-                </form>
-              </div>
-            )}
-          </div>
-        )}
-      </main>
+                {/* Wholesale Tiers & Brand Focus Pills */}
+                <div className="space-y-3">
+                  <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                    Wholesale Tiers &amp; Reseller Brands
+                  </h2>
+                  <div>
+                    <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>
+                      Wholesale Brand Focus Pills (comma separated)
+                    </label>
+                    <input
+                      value={
+                        Array.isArray(settings.wholesale_brands)
+                          ? settings.wholesale_brands.join(', ')
+                          : settings.wholesale_brands || ''
+                      }
+                      onChange={(e) =>
+                        setSettings({
+                          ...settings,
+                          wholesale_brands: e.target.value.split(',').map((s) => s.trim()),
+                        })
+                      }
+                      className={`w-full rounded-xl px-3.5 py-2.5 text-xs ${ui.input}`}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                    {(settings.wholesale_tiers || WHOLESALE_TIERS).map((tier, idx) => (
+                      <div key={tier.id || idx} className={`rounded-2xl p-4 space-y-2 ${ui.cardSub}`}>
+                        <input
+                          value={tier.title || ''}
+                          onChange={(e) => updateWholesaleTier(idx, 'title', e.target.value)}
+                          placeholder="Tier Title"
+                          className={`w-full rounded-xl px-3 py-1.5 text-xs font-semibold ${ui.input}`}
+                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            value={tier.qty || ''}
+                            onChange={(e) => updateWholesaleTier(idx, 'qty', e.target.value)}
+                            placeholder="Qty Range"
+                            className={`rounded-xl px-2.5 py-1.5 text-xs ${ui.input}`}
+                          />
+                          <input
+                            value={tier.discount || ''}
+                            onChange={(e) => updateWholesaleTier(idx, 'discount', e.target.value)}
+                            placeholder="Tier Tag"
+                            className={`rounded-xl px-2.5 py-1.5 text-xs ${ui.input}`}
+                          />
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={tier.perks || ''}
+                          onChange={(e) => updateWholesaleTier(idx, 'perks', e.target.value)}
+                          placeholder="Wholesale benefits..."
+                          className={`w-full rounded-xl px-3 py-1.5 text-xs ${ui.input}`}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
 
-      {/* FULL PRODUCT EDITOR MODAL (WITH LOW-STOCK QTY COUNTER) */}
+                <button
+                  type="submit"
+                  className="w-full sm:w-auto rounded-full bg-gold-gradient text-[#050505] px-8 py-3.5 text-xs font-bold cursor-pointer shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
+                >
+                  Save All Live Store Settings
+                </button>
+              </form>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* SPLIT-SCREEN PRODUCT EDITOR MODAL (LEFT: FULL SYNC FORM, RIGHT: LIVE HOME PREVIEW!) */}
       {editorOpen && (
         <div
           onClick={() => setEditorOpen(false)}
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <form
             onSubmit={handleSaveProduct}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl bg-[#0D0D10] border-t sm:border border-[#D4AF37]/35 rounded-t-3xl sm:rounded-3xl p-5 sm:p-7 space-y-4 max-h-[92svh] overflow-y-auto"
+            className={`w-full max-w-5xl rounded-t-3xl sm:rounded-3xl p-5 sm:p-7 max-h-[93svh] overflow-y-auto shadow-2xl ${ui.modalBg}`}
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h2 className="font-royal text-xl text-gold-gradient">
-                {form.id ? `Edit ${form.name}` : 'Add New Scent / Gift'}
-              </h2>
+            <div className={`flex items-center justify-between border-b pb-3 mb-5 ${ui.border}`}>
+              <div>
+                <h2 className={`font-royal text-xl font-semibold ${isLight ? 'text-[#111114]' : 'text-gold-gradient'}`}>
+                  {form.id ? `Edit ${form.name}` : 'Add New Product to Storefront'}
+                </h2>
+                <p className={`text-[11px] ${ui.textMuted}`}>
+                  Matches every field rendered on the Home page — live preview on the right
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setEditorOpen(false)}
-                className="w-8 h-8 rounded-full border border-white/15 flex items-center justify-center cursor-pointer"
+                className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer ${ui.btnOutline}`}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <select
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="rounded-xl bg-[#16161A] border border-white/15 px-3 py-2.5 text-sm"
-              >
-                <option value="perfume">Perfume</option>
-                <option value="giftset">Gift Set</option>
-                <option value="spray">Body Spray / Duo</option>
-                <option value="accessory">Jewelry / Accessory</option>
-              </select>
-              <select
-                value={form.gender_filter}
-                onChange={(e) => setForm({ ...form, gender_filter: e.target.value })}
-                className="rounded-xl bg-[#16161A] border border-white/15 px-3 py-2.5 text-sm"
-              >
-                <option value="unisex">Unisex</option>
-                <option value="him">For Him</option>
-                <option value="her">For Her</option>
-              </select>
-              <input
-                required
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="Product Name (e.g. Lattafa Eclaire)"
-                className="col-span-2 sm:col-span-1 rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-              />
-              <input
-                value={form.house}
-                onChange={(e) => setForm({ ...form, house: e.target.value })}
-                placeholder="Brand / House (e.g. Lattafa)"
-                className="col-span-2 sm:col-span-1 rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-              />
-              <input
-                required
-                type="number"
-                value={form.price_ghs}
-                onChange={(e) => setForm({ ...form, price_ghs: e.target.value })}
-                placeholder="Price GHS (e.g. 380)"
-                className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-              />
-              <input
-                type="number"
-                min="0"
-                value={form.stock_qty}
-                onChange={(e) => setForm({ ...form, stock_qty: e.target.value })}
-                placeholder="Bottles Left (blank = unlimited)"
-                className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-              />
-              <select
-                value={form.mood}
-                onChange={(e) => setForm({ ...form, mood: e.target.value })}
-                className="rounded-xl bg-[#16161A] border border-white/15 px-3 py-2.5 text-sm"
-              >
-                <option value="big-boss">Big Boss &amp; Oud</option>
-                <option value="sweet-gourmand">Sweet &amp; Gourmand</option>
-                <option value="night-intense">Night Out &amp; Intense</option>
-                <option value="fresh-everyday">Fresh &amp; Everyday</option>
-              </select>
-              <input
-                value={form.badge}
-                onChange={(e) => setForm({ ...form, badge: e.target.value })}
-                placeholder="Badge (Trending / Best Seller)"
-                className="rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-              />
-            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* LEFT: COMPLETE CATEGORY-AWARE FIELDS */}
+              <div className="lg:col-span-8 space-y-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Section / Category</label>
+                    <select
+                      value={form.category}
+                      onChange={(e) => setForm({ ...form, category: e.target.value })}
+                      className={`w-full rounded-xl px-3 py-2.5 text-xs font-semibold ${ui.select}`}
+                    >
+                      <option value="perfume">Perfume (Scent Bar)</option>
+                      <option value="giftset">Gift Set (Gift Atelier)</option>
+                      <option value="spray">Body Spray / Duo</option>
+                      <option value="accessory">Gold Jewelry</option>
+                    </select>
+                  </div>
 
-            <input
-              value={form.tagline}
-              onChange={(e) => setForm({ ...form, tagline: e.target.value })}
-              placeholder="Short luxury scent description..."
-              className="w-full rounded-xl bg-white/[0.05] border border-white/15 px-3.5 py-2.5 text-sm"
-            />
+                  {form.category === 'accessory' ? (
+                    <div>
+                      <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Jewelry Type</label>
+                      <input
+                        value={form.sub_category}
+                        onChange={(e) => setForm({ ...form, sub_category: e.target.value })}
+                        placeholder="Necklaces / Bracelets / Anklets"
+                        className={`w-full rounded-xl px-3 py-2.5 text-xs ${ui.input}`}
+                      />
+                    </div>
+                  ) : (
+                    <div>
+                      <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Gender Filter</label>
+                      <select
+                        value={form.gender_filter}
+                        onChange={(e) => setForm({ ...form, gender_filter: e.target.value })}
+                        className={`w-full rounded-xl px-3 py-2.5 text-xs ${ui.select}`}
+                      >
+                        <option value="unisex">Unisex</option>
+                        <option value="him">For Him</option>
+                        <option value="her">For Her</option>
+                      </select>
+                    </div>
+                  )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <input
-                value={form.top_notes}
-                onChange={(e) => setForm({ ...form, top_notes: e.target.value })}
-                placeholder="Top Notes (comma separated)"
-                className="rounded-xl bg-white/[0.05] border border-white/15 px-3 py-2 text-xs"
-              />
-              <input
-                value={form.heart_notes}
-                onChange={(e) => setForm({ ...form, heart_notes: e.target.value })}
-                placeholder="Heart Notes"
-                className="rounded-xl bg-white/[0.05] border border-white/15 px-3 py-2 text-xs"
-              />
-              <input
-                value={form.base_notes}
-                onChange={(e) => setForm({ ...form, base_notes: e.target.value })}
-                placeholder="Base Notes"
-                className="rounded-xl bg-white/[0.05] border border-white/15 px-3 py-2 text-xs"
-              />
-            </div>
+                  <div className="col-span-2 sm:col-span-1">
+                    <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Badge</label>
+                    <input
+                      value={form.badge}
+                      onChange={(e) => setForm({ ...form, badge: e.target.value })}
+                      placeholder="Trending / Best Seller"
+                      className={`w-full rounded-xl px-3 py-2.5 text-xs ${ui.input}`}
+                    />
+                  </div>
+                </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/50 p-4 text-xs font-semibold text-[#F6E2A5] cursor-pointer text-center">
-                {form.flacon_url ? (
-                  <img src={form.flacon_url} alt="" className="h-16 object-contain" />
-                ) : (
-                  <Upload className="w-5 h-5" />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Product Name *</label>
+                    <input
+                      required
+                      value={form.name}
+                      onChange={(e) => setForm({ ...form, name: e.target.value })}
+                      placeholder="e.g. Lattafa Eclaire"
+                      className={`w-full rounded-xl px-3 py-2.5 text-xs ${ui.input}`}
+                    />
+                  </div>
+                  <div>
+                    <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Brand / House</label>
+                    <input
+                      value={form.house}
+                      onChange={(e) => setForm({ ...form, house: e.target.value })}
+                      placeholder="Lattafa / Afnan / Armaf"
+                      className={`w-full rounded-xl px-3 py-2.5 text-xs ${ui.input}`}
+                    />
+                  </div>
+                  <div>
+                    <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Size / Concentration</label>
+                    <input
+                      value={form.concentration}
+                      onChange={(e) => setForm({ ...form, concentration: e.target.value })}
+                      placeholder="Eau de Parfum · 100ml"
+                      className={`w-full rounded-xl px-3 py-2.5 text-xs ${ui.input}`}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Price (GHS) *</label>
+                    <input
+                      required
+                      type="number"
+                      value={form.price_ghs}
+                      onChange={(e) => setForm({ ...form, price_ghs: e.target.value })}
+                      placeholder="380"
+                      className={`w-full rounded-xl px-3 py-2.5 text-xs font-bold ${ui.input}`}
+                    />
+                  </div>
+                  <div>
+                    <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Compare-At (Was GHS)</label>
+                    <input
+                      type="number"
+                      value={form.compare_at_ghs}
+                      onChange={(e) => setForm({ ...form, compare_at_ghs: e.target.value })}
+                      placeholder="Optional sale strike"
+                      className={`w-full rounded-xl px-3 py-2.5 text-xs ${ui.input}`}
+                    />
+                  </div>
+                  <div>
+                    <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Qty Left (Blank = ∞)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={form.stock_qty}
+                      onChange={(e) => setForm({ ...form, stock_qty: e.target.value })}
+                      placeholder="e.g. 3"
+                      className={`w-full rounded-xl px-3 py-2.5 text-xs ${ui.input}`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Short Tagline</label>
+                  <input
+                    value={form.tagline}
+                    onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+                    placeholder="Warm spiced cinnamon, sweet dates & praline poured into cut crystal..."
+                    className={`w-full rounded-xl px-3 py-2.5 text-xs ${ui.input}`}
+                  />
+                </div>
+
+                {/* Perfume & Spray Specific Controls: Mood, Aura Glow, Longevity/Projection & Scent Notes */}
+                {(form.category === 'perfume' || form.category === 'spray') && (
+                  <div className={`rounded-2xl p-4 space-y-3.5 ${ui.cardSub}`}>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                      <div>
+                        <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Scent Mood Vault</label>
+                        <select
+                          value={form.mood}
+                          onChange={(e) => setForm({ ...form, mood: e.target.value })}
+                          className={`w-full rounded-xl px-3 py-2 text-xs ${ui.select}`}
+                        >
+                          <option value="big-boss">Big Boss &amp; Oud</option>
+                          <option value="sweet-gourmand">Sweet &amp; Gourmand</option>
+                          <option value="night-intense">Night Out &amp; Intense</option>
+                          <option value="fresh-everyday">Fresh &amp; Everyday</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>
+                          Card Aura Glow Color ({form.aura_color})
+                        </label>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {AURA_SWATCHES.map((sw) => (
+                            <button
+                              key={sw.hex}
+                              type="button"
+                              title={sw.name}
+                              onClick={() => setForm({ ...form, aura_color: sw.hex })}
+                              style={{ backgroundColor: sw.hex }}
+                              className={`w-6 h-6 rounded-full cursor-pointer border-2 ${
+                                form.aura_color === sw.hex ? 'border-[#111114] dark:border-white scale-110' : 'border-transparent'
+                              }`}
+                            />
+                          ))}
+                          <input
+                            type="color"
+                            value={form.aura_color || '#D4AF37'}
+                            onChange={(e) => setForm({ ...form, aura_color: e.target.value })}
+                            className="w-6 h-6 rounded cursor-pointer border-0 bg-transparent"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <div className="flex justify-between text-[11px] mb-1">
+                          <span className={ui.textMuted}>Longevity</span>
+                          <span className={`font-bold ${ui.goldText}`}>{form.longevity}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="50"
+                          max="100"
+                          value={form.longevity}
+                          onChange={(e) => setForm({ ...form, longevity: Number(e.target.value) })}
+                          className="w-full accent-[#D4AF37]"
+                        />
+                      </div>
+                      <div>
+                        <div className="flex justify-between text-[11px] mb-1">
+                          <span className={ui.textMuted}>Projection</span>
+                          <span className={`font-bold ${ui.goldText}`}>{form.projection}%</span>
+                        </div>
+                        <input
+                          type="range"
+                          min="50"
+                          max="100"
+                          value={form.projection}
+                          onChange={(e) => setForm({ ...form, projection: Number(e.target.value) })}
+                          className="w-full accent-[#D4AF37]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div>
+                        <label className={`text-[10.5px] block mb-1 ${ui.textMuted}`}>Top Notes</label>
+                        <input
+                          value={form.top_notes}
+                          onChange={(e) => setForm({ ...form, top_notes: e.target.value })}
+                          className={`w-full rounded-xl px-2.5 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+                      <div>
+                        <label className={`text-[10.5px] block mb-1 ${ui.textMuted}`}>Heart Notes</label>
+                        <input
+                          value={form.heart_notes}
+                          onChange={(e) => setForm({ ...form, heart_notes: e.target.value })}
+                          className={`w-full rounded-xl px-2.5 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+                      <div>
+                        <label className={`text-[10.5px] block mb-1 ${ui.textMuted}`}>Base Notes</label>
+                        <input
+                          value={form.base_notes}
+                          onChange={(e) => setForm({ ...form, base_notes: e.target.value })}
+                          className={`w-full rounded-xl px-2.5 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+                    </div>
+                  </div>
                 )}
-                <span>
-                  {uploading === 'flacon'
-                    ? 'Optimizing & uploading...'
-                    : form.flacon_url
-                      ? 'Replace Main Bottle Photo'
-                      : 'Upload Main Bottle Photo'}
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const url = await uploadMedia(e.target.files?.[0], 'products', 'flacon');
-                    if (url) setForm((f) => ({ ...f, flacon_url: url }));
-                  }}
-                />
-              </label>
 
-              <label className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/20 p-4 text-xs font-semibold text-white/75 cursor-pointer text-center">
-                {form.boxed_url ? (
-                  <img src={form.boxed_url} alt="" className="h-16 object-contain rounded" />
-                ) : (
-                  <Upload className="w-5 h-5" />
-                )}
-                <span>
-                  {uploading === 'boxed'
-                    ? 'Uploading box photo...'
-                    : form.boxed_url
-                      ? 'Replace Real Box Photo'
-                      : 'Upload Real Box Photo (Optional)'}
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={async (e) => {
-                    const url = await uploadMedia(e.target.files?.[0], 'products', 'boxed');
-                    if (url) setForm((f) => ({ ...f, boxed_url: url }));
-                  }}
-                />
-              </label>
-            </div>
+                {/* Dual Image Uploads + Pick From Cloud Asset Library */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className={`rounded-2xl p-3 space-y-2 ${ui.cardSub}`}>
+                    <label className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#D4AF37]/60 p-3 text-xs font-semibold cursor-pointer text-center ${ui.goldText}`}>
+                      {form.flacon_url ? (
+                        <img src={form.flacon_url} alt="" className="h-16 object-contain" />
+                      ) : (
+                        <Upload className="w-5 h-5" />
+                      )}
+                      <span>
+                        {uploading === 'flacon' ? 'Uploading...' : form.flacon_url ? 'Replace Studio Photo' : 'Upload Main Studio Photo *'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const url = await uploadMedia(e.target.files?.[0], 'flacons', 'flacon', `${form.name || 'Product'} Studio`);
+                          if (url) setForm((f) => ({ ...f, flacon_url: url }));
+                        }}
+                      />
+                    </label>
+                    <select
+                      value=""
+                      onChange={(e) => e.target.value && setForm((f) => ({ ...f, flacon_url: e.target.value }))}
+                      className={`w-full rounded-lg px-2.5 py-1.5 text-[11px] ${ui.select}`}
+                    >
+                      <option value="">Or pick from Cloud Assets ({imageAssets.length})...</option>
+                      {imageAssets.map((a) => (
+                        <option key={a.id} value={a.public_url}>
+                          [{a.folder}] {a.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-            <div className="flex items-center justify-between pt-2">
-              <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.in_stock}
-                  onChange={(e) => setForm({ ...form, in_stock: e.target.checked })}
-                  className="accent-[#D4AF37]"
-                />
-                Available In Stock
-              </label>
-              <button
-                type="submit"
-                className="rounded-full bg-gold-gradient text-[#050505] px-7 py-3 text-xs font-bold cursor-pointer"
-              >
-                {form.id ? 'Save Live Changes' : 'Publish to Store'}
-              </button>
+                  <div className={`rounded-2xl p-3 space-y-2 ${ui.cardSub}`}>
+                    <label className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed p-3 text-xs font-semibold cursor-pointer text-center ${ui.border} ${ui.textMuted}`}>
+                      {form.boxed_url ? (
+                        <img src={form.boxed_url} alt="" className="h-16 object-contain rounded" />
+                      ) : (
+                        <Upload className="w-5 h-5" />
+                      )}
+                      <span>
+                        {uploading === 'boxed' ? 'Uploading...' : form.boxed_url ? 'Replace Real Box Photo' : 'Upload Real Box Photo (Optional)'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const url = await uploadMedia(e.target.files?.[0], 'boxed', 'boxed', `${form.name || 'Product'} Box`);
+                          if (url) setForm((f) => ({ ...f, boxed_url: url }));
+                        }}
+                      />
+                    </label>
+                    <select
+                      value=""
+                      onChange={(e) => e.target.value && setForm((f) => ({ ...f, boxed_url: e.target.value }))}
+                      className={`w-full rounded-lg px-2.5 py-1.5 text-[11px] ${ui.select}`}
+                    >
+                      <option value="">Or pick Box photo from Cloud Assets...</option>
+                      {imageAssets.map((a) => (
+                        <option key={a.id} value={a.public_url}>
+                          [{a.folder}] {a.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              {/* RIGHT: LIVE HOME STOREFRONT CARD PREVIEW */}
+              <div className="lg:col-span-4 space-y-4">
+                <p className={`text-[11px] font-semibold uppercase tracking-wider ${ui.goldText}`}>
+                  Live Home Card Preview
+                </p>
+                <div
+                  className={`relative rounded-3xl p-5 flex flex-col items-center overflow-hidden border ${
+                    form.category === 'perfume'
+                      ? 'bg-[#08080A] text-white border-[#D4AF37]/40'
+                      : form.category === 'spray'
+                        ? 'bg-gradient-to-br from-[#0B192C] to-[#122D52] text-white border-blue-400/30'
+                        : 'bg-[#FAF9F6] text-[#050505] border-black/10'
+                  }`}
+                >
+                  {form.category === 'perfume' && (
+                    <div
+                      style={{
+                        background: `radial-gradient(circle at 50% 42%, ${form.aura_color || '#D4AF37'}55 0%, transparent 72%)`,
+                      }}
+                      className="absolute inset-0 pointer-events-none"
+                    />
+                  )}
+                  <div className="relative z-10 w-full flex items-center justify-between text-[10px] font-semibold mb-3">
+                    <span className="opacity-70 uppercase tracking-wider">
+                      {form.category === 'accessory' ? form.sub_category || 'Gold Jewelry' : form.house || 'House'}
+                    </span>
+                    {!form.in_stock || form.stock_qty === '0' ? (
+                      <span className="rounded-full bg-[#9E1B32] text-white px-2.5 py-0.5 text-[9.5px]">
+                        Restocking
+                      </span>
+                    ) : form.stock_qty !== '' && Number(form.stock_qty) <= 3 ? (
+                      <span className="rounded-full bg-amber-500/25 text-amber-300 border border-amber-400/40 px-2.5 py-0.5 text-[9.5px]">
+                        Only {form.stock_qty} left
+                      </span>
+                    ) : form.compare_at_ghs && Number(form.compare_at_ghs) > Number(form.price_ghs) ? (
+                      <span className="rounded-full bg-[#9E1B32] text-white px-2.5 py-0.5 text-[9.5px]">
+                        Save GHS {Number(form.compare_at_ghs) - Number(form.price_ghs)}
+                      </span>
+                    ) : form.badge ? (
+                      <span className="rounded-full bg-[#D4AF37]/25 text-[#F6E2A5] px-2.5 py-0.5 text-[9.5px] inline-flex items-center gap-0.5">
+                        <Flame className="w-2.5 h-2.5" />
+                        {form.badge}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <div className="relative z-10 h-44 flex items-center justify-center my-2">
+                    {form.flacon_url ? (
+                      <img
+                        src={form.flacon_url}
+                        alt="Preview"
+                        className="max-h-full max-w-full object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.45)]"
+                      />
+                    ) : (
+                      <div className="text-center opacity-40 text-xs">
+                        <Gift className="w-8 h-8 mx-auto mb-1" />
+                        Upload or pick a photo
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="relative z-10 w-full pt-3 mt-2 border-t border-current/15 text-center space-y-1">
+                    <h3 className="font-editorial text-xl leading-snug">
+                      {form.name || 'Product Name'}
+                    </h3>
+                    <p className="text-[11px] opacity-65">{form.concentration || 'Eau de Parfum · 100ml'}</p>
+                    <div className="flex items-baseline justify-center gap-2 pt-1">
+                      <span className="text-base font-bold text-[#D4AF37]">
+                        GHS {Number(form.price_ghs || 0).toLocaleString()}
+                      </span>
+                      {form.compare_at_ghs && Number(form.compare_at_ghs) > Number(form.price_ghs) && (
+                        <span className="text-xs opacity-45 line-through">
+                          GHS {Number(form.compare_at_ghs).toLocaleString()}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className={`rounded-2xl p-4 space-y-3 ${ui.cardSub}`}>
+                  <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.in_stock}
+                      onChange={(e) => setForm({ ...form, in_stock: e.target.checked })}
+                      className="accent-[#D4AF37]"
+                    />
+                    Available In Stock on Home
+                  </label>
+                  <button
+                    type="submit"
+                    className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-xs font-bold cursor-pointer shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
+                  >
+                    {form.id ? 'Save Live Changes' : 'Publish to Storefront'}
+                  </button>
+                </div>
+              </div>
             </div>
           </form>
         </div>
       )}
 
-      {/* NATIVE MOBILE BOTTOM TAB BAR (< md) */}
-      {session && (
-        <nav className="fixed bottom-0 inset-x-0 z-40 md:hidden bg-[#050505]/96 backdrop-blur-xl border-t border-[#D4AF37]/25 px-2 py-2 grid grid-cols-5 gap-1">
-          {NAV_TABS.map((t) => {
-            const Icon = t.icon;
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[10px] font-semibold transition-colors cursor-pointer ${
-                  active ? 'text-[#F6E2A5] bg-[#D4AF37]/15' : 'text-white/55'
-                }`}
-              >
-                <Icon className="w-4 h-4 mb-0.5" />
-                <span>{t.label}</span>
-                {t.badge > 0 && (
-                  <span className="absolute top-1 right-2 min-w-[15px] h-[15px] px-1 rounded-full bg-[#D4AF37] text-[#050505] text-[9px] font-bold flex items-center justify-center">
-                    {t.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      )}
+      {/* NATIVE MOBILE BOTTOM TAB BAR (< lg) */}
+      <nav className={`fixed bottom-0 inset-x-0 z-40 lg:hidden backdrop-blur-xl px-1.5 py-2 grid grid-cols-6 gap-0.5 ${ui.bottomNav}`}>
+        {NAV_TABS.map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl text-[9.5px] font-semibold transition-colors cursor-pointer ${
+                active
+                  ? isLight
+                    ? 'text-[#111114] bg-amber-100/80'
+                    : 'text-[#F6E2A5] bg-[#D4AF37]/15'
+                  : ui.textMuted
+              }`}
+            >
+              <Icon className="w-4 h-4 mb-0.5" />
+              <span className="truncate max-w-full">{t.shortLabel || t.label}</span>
+              {t.badge > 0 && t.id !== 'assets' && (
+                <span className="absolute top-0.5 right-1.5 min-w-[14px] h-[14px] px-1 rounded-full bg-[#D4AF37] text-[#050505] text-[8.5px] font-bold flex items-center justify-center">
+                  {t.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

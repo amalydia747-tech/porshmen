@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Gift, Check, ShoppingBag, MessageCircle, Sparkles } from 'lucide-react';
 import {
@@ -30,27 +30,34 @@ export default function GiftAtelier({
   onAddToBag,
 }) {
   const inStockPerfumes = useMemo(() => perfumes.filter((p) => p.inStock), [perfumes]);
+  const inStockSprays = useMemo(() => sprays.filter((s) => s.inStock !== false), [sprays]);
   const [selectedPerfume, setSelectedPerfume] = useState(
     inStockPerfumes.find((p) => p.id === 'khamrah-lattafa') || inStockPerfumes[0]
   );
-  const [includeSpray, setIncludeSpray] = useState(false);
+  const [selectedSpray, setSelectedSpray] = useState(null);
   const [selectedJewelry, setSelectedJewelry] = useState(accessories[1] || accessories[0] || null);
   const [cardNote, setCardNote] = useState('');
   const [activeSetPreview, setActiveSetPreview] = useState({});
   const [mobileStep, setMobileStep] = useState(1); // 1=Perfume, 2=Spray, 3=Jewelry, 4=Note
   const [wrapping, setWrapping] = useState(false);
 
+  useEffect(() => {
+    if (inStockPerfumes.length > 0 && (!selectedPerfume || !inStockPerfumes.some((p) => p.id === selectedPerfume.id))) {
+      setSelectedPerfume(inStockPerfumes.find((p) => p.id === 'khamrah-lattafa') || inStockPerfumes[0]);
+    }
+  }, [inStockPerfumes, selectedPerfume]);
+
   const boxStageRef = useRef(null);
   const setImgRefs = useRef({});
-  const sprayItem = sprays[0] || SPRAYS_AND_DUOS[0];
+  const giftBoxImg = settings?.gift_box_url || BRAND.assets.giftBoxOpen;
 
   const boxItems = useMemo(() => {
     const list = [];
     if (selectedPerfume) list.push(selectedPerfume);
-    if (includeSpray && sprayItem) list.push(sprayItem);
+    if (selectedSpray) list.push(selectedSpray);
     if (selectedJewelry) list.push(selectedJewelry);
     return list;
-  }, [selectedPerfume, includeSpray, sprayItem, selectedJewelry]);
+  }, [selectedPerfume, selectedSpray, selectedJewelry]);
 
   const discountPct = Number(settings?.box_discount_pct ?? 5);
   const rawTotal = boxItems.reduce((sum, it) => sum + it.priceGhs, 0);
@@ -78,7 +85,7 @@ export default function GiftAtelier({
     const rect = boxStageRef.current?.getBoundingClientRect();
     const summaryParts = [
       selectedPerfume?.name,
-      includeSpray ? sprayItem.name : null,
+      selectedSpray ? selectedSpray.name : null,
       selectedJewelry ? selectedJewelry.name : null,
     ].filter(Boolean);
 
@@ -90,7 +97,7 @@ export default function GiftAtelier({
           id: `custom-box-${boxItems.map((b) => b.id).join('-')}`,
           name: `Custom Porshmens Surprise Box (${boxItems.length} pcs)`,
           priceGhs: finalTotal,
-          image: BRAND.assets.giftBoxOpen,
+          image: giftBoxImg,
           subtitle: `${summaryParts.join(' + ')}${cardNote.trim() ? ` · Note: "${cardNote.trim()}"` : ''}`,
         },
         rect
@@ -112,7 +119,7 @@ export default function GiftAtelier({
     const lines = [
       `Hello Porshmens Perfume! Custom Surprise Box Ref: *${orderCode}*`,
       `• Perfume: ${selectedPerfume.name} (GHS ${selectedPerfume.priceGhs})`,
-      includeSpray ? `• Spray Duo: ${sprayItem.name} (GHS ${sprayItem.priceGhs})` : null,
+      selectedSpray ? `• Spray Duo: ${selectedSpray.name} (GHS ${selectedSpray.priceGhs})` : null,
       selectedJewelry ? `• Jewelry Accent: ${selectedJewelry.name} (GHS ${selectedJewelry.priceGhs})` : null,
       bundleDiscount > 0 ? `• ${discountPct}% Surprise Box Savings: -GHS ${bundleDiscount}` : null,
       `• Box Total: GHS ${finalTotal}`,
@@ -238,7 +245,7 @@ export default function GiftAtelier({
             <div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#D4AF37]/15 text-[#9C7218] px-3 py-1 text-[10px] sm:text-[11px] font-semibold mb-2">
                 <Gift className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                Auto 5% Bundle Savings
+                {discountPct > 0 ? `Auto ${discountPct}% Bundle Savings` : 'Custom Luxury Velvet Box'}
               </div>
               <h3 className="font-royal text-2xl sm:text-4xl md:text-5xl text-[#050505] leading-tight">
                 Build a <span className="font-editorial italic text-[#B88B24]">Birthday Surprise Box</span>
@@ -260,7 +267,7 @@ export default function GiftAtelier({
 
                 <div className="relative w-full max-w-[260px] sm:max-w-[430px] flex items-center justify-center">
                   <img
-                    src={BRAND.assets.giftBoxOpen}
+                    src={giftBoxImg}
                     alt="Porshmens Open Velvet Gift Box"
                     className="w-full h-auto object-contain drop-shadow-[0_22px_34px_rgba(0,0,0,0.22)] relative z-10"
                   />
@@ -279,11 +286,11 @@ export default function GiftAtelier({
                           className="h-[78px] sm:h-[140px] w-auto object-contain drop-shadow-[0_12px_18px_rgba(0,0,0,0.45)]"
                         />
                       )}
-                      {includeSpray && sprayItem && (
+                      {selectedSpray && (
                         <motion.img
-                          key="box-spray"
-                          src={sprayItem.images.flacon}
-                          alt={sprayItem.name}
+                          key={selectedSpray.id}
+                          src={selectedSpray.images.flacon}
+                          alt={selectedSpray.name}
                           initial={{ y: -55, opacity: 0, scale: 0.7, rotate: 6 }}
                           animate={{ y: 3, opacity: 1, scale: 1, rotate: 2 }}
                           exit={{ y: -35, opacity: 0, scale: 0.7 }}
@@ -412,36 +419,42 @@ export default function GiftAtelier({
 
                 {mobileStep === 2 && (
                   <div className="space-y-2">
-                    <button
-                      onClick={() => {
-                        fragranceSound.playCrystalClink();
-                        setIncludeSpray((v) => !v);
-                      }}
-                      className={`w-full p-3.5 rounded-2xl border flex items-center justify-between transition-all cursor-pointer ${
-                        includeSpray
-                          ? 'bg-[#11284B] text-white border-[#11284B]'
-                          : 'bg-white text-[#050505] border-black/10'
-                      }`}
-                    >
-                      <div className="flex items-center gap-3 text-left">
-                        <span
-                          className={`w-5 h-5 rounded-full flex items-center justify-center border ${
-                            includeSpray ? 'bg-[#D4AF37] border-[#D4AF37] text-[#050505]' : 'border-black/25'
+                    {inStockSprays.map((sp) => {
+                      const active = selectedSpray?.id === sp.id;
+                      return (
+                        <button
+                          key={sp.id}
+                          onClick={() => {
+                            fragranceSound.playCrystalClink();
+                            setSelectedSpray(active ? null : sp);
+                          }}
+                          className={`w-full p-3.5 rounded-2xl border flex items-center justify-between transition-all cursor-pointer ${
+                            active
+                              ? 'bg-[#11284B] text-white border-[#11284B]'
+                              : 'bg-white text-[#050505] border-black/10'
                           }`}
                         >
-                          {includeSpray && <Check className="w-3 h-3" />}
-                        </span>
-                        <div>
-                          <p className="font-editorial text-base leading-none">{sprayItem.name}</p>
-                          <p className={`text-[11px] mt-1 ${includeSpray ? 'text-white/75' : 'text-black/55'}`}>
-                            Tap to {includeSpray ? 'remove from' : 'add into'} your velvet box
-                          </p>
-                        </div>
-                      </div>
-                      <span className={`text-xs font-bold ${includeSpray ? 'text-[#F6E2A5]' : 'text-[#050505]'}`}>
-                        +{formatPrice(sprayItem.priceGhs, currency)}
-                      </span>
-                    </button>
+                          <div className="flex items-center gap-3 text-left">
+                            <span
+                              className={`w-5 h-5 rounded-full flex items-center justify-center border ${
+                                active ? 'bg-[#D4AF37] border-[#D4AF37] text-[#050505]' : 'border-black/25'
+                              }`}
+                            >
+                              {active && <Check className="w-3 h-3" />}
+                            </span>
+                            <div>
+                              <p className="font-editorial text-base leading-none">{sp.name}</p>
+                              <p className={`text-[11px] mt-1 ${active ? 'text-white/75' : 'text-black/55'}`}>
+                                Tap to {active ? 'remove from' : 'add into'} your velvet box
+                              </p>
+                            </div>
+                          </div>
+                          <span className={`text-xs font-bold ${active ? 'text-[#F6E2A5]' : 'text-[#050505]'}`}>
+                            +{formatPrice(sp.priceGhs, currency)}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
 
@@ -508,7 +521,7 @@ export default function GiftAtelier({
                     </p>
                     {bundleDiscount > 0 && (
                       <p className="text-[10.5px] font-semibold text-[#B88B24]">
-                        5% Off (-{formatPrice(bundleDiscount, currency)})
+                        {discountPct}% Off (-{formatPrice(bundleDiscount, currency)})
                       </p>
                     )}
                   </div>
@@ -572,36 +585,44 @@ export default function GiftAtelier({
                 <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#B88B24] mb-2.5">
                   2. Add Everyday Spray &amp; Deodorant Duo (Optional)
                 </p>
-                <button
-                  onClick={() => {
-                    fragranceSound.playCrystalClink();
-                    setIncludeSpray((v) => !v);
-                  }}
-                  className={`w-full p-4 rounded-2xl border flex items-center justify-between transition-all cursor-pointer ${
-                    includeSpray
-                      ? 'bg-[#11284B] text-white border-[#11284B]'
-                      : 'bg-white text-[#050505] border-black/10 hover:border-[#D4AF37]'
-                  }`}
-                >
-                  <div className="flex items-center gap-3 text-left">
-                    <span
-                      className={`w-5 h-5 rounded-full flex items-center justify-center border ${
-                        includeSpray ? 'bg-[#D4AF37] border-[#D4AF37] text-[#050505]' : 'border-black/25'
-                      }`}
-                    >
-                      {includeSpray && <Check className="w-3 h-3" />}
-                    </span>
-                    <div>
-                      <p className="font-editorial text-lg leading-none">{sprayItem.name}</p>
-                      <p className={`text-xs mt-1 ${includeSpray ? 'text-white/75' : 'text-black/55'}`}>
-                        Crisp marine layering duo — adds fresh all-day finish
-                      </p>
-                    </div>
-                  </div>
-                  <span className={`text-xs font-bold ${includeSpray ? 'text-[#F6E2A5]' : 'text-[#050505]'}`}>
-                    +{formatPrice(sprayItem.priceGhs, currency)}
-                  </span>
-                </button>
+                <div className="space-y-2">
+                  {inStockSprays.map((sp) => {
+                    const active = selectedSpray?.id === sp.id;
+                    return (
+                      <button
+                        key={sp.id}
+                        onClick={() => {
+                          fragranceSound.playCrystalClink();
+                          setSelectedSpray(active ? null : sp);
+                        }}
+                        className={`w-full p-4 rounded-2xl border flex items-center justify-between transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#11284B] text-white border-[#11284B]'
+                            : 'bg-white text-[#050505] border-black/10 hover:border-[#D4AF37]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 text-left">
+                          <span
+                            className={`w-5 h-5 rounded-full flex items-center justify-center border ${
+                              active ? 'bg-[#D4AF37] border-[#D4AF37] text-[#050505]' : 'border-black/25'
+                            }`}
+                          >
+                            {active && <Check className="w-3 h-3" />}
+                          </span>
+                          <div>
+                            <p className="font-editorial text-lg leading-none">{sp.name}</p>
+                            <p className={`text-xs mt-1 ${active ? 'text-white/75' : 'text-black/55'}`}>
+                              {sp.tagline || 'Crisp layering spray — adds fresh all-day finish'}
+                            </p>
+                          </div>
+                        </div>
+                        <span className={`text-xs font-bold ${active ? 'text-[#F6E2A5]' : 'text-[#050505]'}`}>
+                          +{formatPrice(sp.priceGhs, currency)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div>
@@ -635,7 +656,9 @@ export default function GiftAtelier({
                             : 'bg-white text-[#050505] border-black/10 hover:border-[#D4AF37]'
                         }`}
                       >
-                        <p className="text-[11px] sm:text-xs font-semibold truncate">{acc.category}</p>
+                        <p className="text-[11px] sm:text-xs font-semibold truncate">
+                          {acc.subCategory || acc.category}
+                        </p>
                         <p className={`text-[10px] sm:text-[11px] font-medium mt-0.5 ${active ? 'text-[#F2D98D]' : 'text-black/55'}`}>
                           +{formatPrice(acc.priceGhs, currency)}
                         </p>
@@ -668,7 +691,7 @@ export default function GiftAtelier({
                     {bundleDiscount > 0 && (
                       <p className="text-xs font-semibold text-[#B88B24] flex items-center gap-1 mt-0.5">
                         <Sparkles className="w-3.5 h-3.5" />
-                        5% Bundle Savings Applied (-{formatPrice(bundleDiscount, currency)})
+                        {discountPct}% Bundle Savings Applied (-{formatPrice(bundleDiscount, currency)})
                       </p>
                     )}
                   </div>

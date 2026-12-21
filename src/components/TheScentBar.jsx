@@ -11,8 +11,13 @@ import {
   Flame,
   BellRing,
 } from 'lucide-react';
-import { formatPrice, buildWhatsAppUrl } from '../data/catalog';
-import { DEFAULT_STORE, generateOrderCode, logOrderToSupabase } from '../lib/storeSync';
+import { formatPrice } from '../data/catalog';
+import {
+  DEFAULT_STORE,
+  buildStoreWhatsAppUrl,
+  generateOrderCode,
+  logOrderToSupabase,
+} from '../lib/storeSync';
 import { LUXURY_EASE, MaskedHeading, DrawGoldRule } from './ShowroomReveal';
 import { fragranceSound } from '../utils/soundEngine';
 
@@ -44,6 +49,7 @@ const MIST_PARTICLES = Array.from({ length: 14 }, (_, i) => ({
 export default function TheScentBar({
   currency,
   perfumes = DEFAULT_STORE.perfumes,
+  settings,
   onAddToBag,
   onLockScroll,
 }) {
@@ -299,8 +305,9 @@ export default function TheScentBar({
                   </button>
                 ) : (
                   <a
-                    href={buildWhatsAppUrl(
-                      `Hello Porshmens Perfume! Please reserve ${item.name} (${item.house}) for me when the next drop arrives.`
+                    href={buildStoreWhatsAppUrl(
+                      `Hello Porshmens Perfume! Please reserve ${item.name} (${item.house}) for me when the next drop arrives.`,
+                      settings?.whatsapp_number
                     )}
                     target="_blank"
                     rel="noreferrer"
@@ -656,8 +663,9 @@ export default function TheScentBar({
                     </button>
                   ) : (
                     <a
-                      href={buildWhatsAppUrl(
-                        `Hello Porshmens Perfume! Please notify me or reserve ${selected.name} (${selected.house}) when restocked.`
+                      href={buildStoreWhatsAppUrl(
+                        `Hello Porshmens Perfume! Please notify me or reserve ${selected.name} (${selected.house}) when restocked.`,
+                        settings?.whatsapp_number
                       )}
                       target="_blank"
                       rel="noreferrer"
@@ -668,8 +676,9 @@ export default function TheScentBar({
                     </a>
                   )}
                   <a
-                    href={buildWhatsAppUrl(
-                      `Hello Porshmens Perfume! I'd like to order ${selected.name} by ${selected.house} (GHS ${selected.priceGhs}).`
+                    href={buildStoreWhatsAppUrl(
+                      `Hello Porshmens Perfume! I'd like to order ${selected.name} by ${selected.house} (GHS ${selected.priceGhs}).`,
+                      settings?.whatsapp_number
                     )}
                     target="_blank"
                     rel="noreferrer"

@@ -1,6 +1,7 @@
 import React from 'react';
 import { MapPin, Clock, ShieldCheck, Truck, Gift, ArrowUpRight, Star } from 'lucide-react';
-import { BRAND, CLIENT_REVIEWS, buildWhatsAppUrl } from '../data/catalog';
+import { BRAND, CLIENT_REVIEWS } from '../data/catalog';
+import { DEFAULT_TRUST_PILLARS, buildStoreWhatsAppUrl } from '../lib/storeSync';
 import { MaskedHeading, DrawGoldRule, EditorialRise } from './ShowroomReveal';
 
 /**
@@ -36,29 +37,13 @@ export default function SocialProofAndStore({
         </div>
         <DrawGoldRule light />
 
-        {/* 3-Column Compact Trust Strip on Mobile AND Desktop */}
+        {/* 3-Column Compact Trust Strip on Mobile AND Desktop (Live Editable from Admin) */}
         <div className="mt-6 md:mt-10 grid grid-cols-3 gap-2.5 sm:gap-6">
-          {[
-            {
-              icon: ShieldCheck,
-              short: '100% Original',
-              title: '100% Original Sealed Bottles',
-              desc: 'Direct Middle Eastern & niche houses (Lattafa, Afnan, Armaf). Inspect seals on every delivery.',
-            },
-            {
-              icon: Truck,
-              short: 'Fast Delivery',
-              title: 'Same-Day Kumasi · Nationwide',
-              desc: 'Express dispatch from Atonsu across Kumasi in hours, plus safe parcel delivery nationwide.',
-            },
-            {
-              icon: Gift,
-              short: 'Gift Wrapping',
-              title: 'Signature Birthday Packaging',
-              desc: 'Every surprise box leaves neatly arranged with velvet, satin ribbon & your message card.',
-            },
-          ].map((pillar, idx) => {
-            const Icon = pillar.icon;
+          {(Array.isArray(settings?.trust_pillars) && settings.trust_pillars.length > 0
+            ? settings.trust_pillars
+            : DEFAULT_TRUST_PILLARS
+          ).map((pillar, idx) => {
+            const Icon = idx === 0 ? ShieldCheck : idx === 1 ? Truck : Gift;
             return (
               <EditorialRise
                 key={pillar.title}
@@ -150,8 +135,9 @@ export default function SocialProofAndStore({
               Delivery Info
             </button>
             <a
-              href={buildWhatsAppUrl(
-                'Hello Porshmens Perfume! I would like scent recommendations or directions to your Atonsu, Kumasi shop.'
+              href={buildStoreWhatsAppUrl(
+                'Hello Porshmens Perfume! I would like scent recommendations or directions to your Atonsu, Kumasi shop.',
+                settings?.whatsapp_number
               )}
               target="_blank"
               rel="noreferrer"
