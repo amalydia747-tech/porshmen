@@ -3164,6 +3164,19 @@ export default function AdminPortal() {
                             type="button"
                             disabled={uploading === 'reelPoster'}
                             onClick={async () => {
+                              const cdnPoster = getCloudinaryVideoPoster(reelForm.video_url);
+                              if (cdnPoster) {
+                                // Cycle frame timestamp if already using a video frame so owner can pick their favorite moment!
+                                const nextSec = reelForm.poster_url?.includes('so_0.8')
+                                  ? '1.8'
+                                  : reelForm.poster_url?.includes('so_1.8')
+                                    ? '3.0'
+                                    : '0.8';
+                                const freshPoster = cdnPoster.replace('so_0.8', `so_${nextSec}`);
+                                setReelForm((f) => ({ ...f, poster_url: freshPoster }));
+                                flash(`Grabbed real video frame at ${nextSec}s!`);
+                                return;
+                              }
                               setUploading('reelPoster');
                               const thumbFile = await extractVideoThumbnail(reelForm.video_url, 1.0);
                               if (thumbFile) {
