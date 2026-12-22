@@ -483,6 +483,20 @@ export async function submitCustomerReview({ customer, city, product, rating = 5
     display_order: 50,
   });
   if (error) return { ok: false, message: error.message };
+
+  // Notify owner via Resend that a new customer review is waiting for approval
+  supabase.functions
+    .invoke('notify-porshmens-order', {
+      body: {
+        event_type: 'review',
+        customer: displayCustomer,
+        product: String(product || 'Porshmens Perfume').trim(),
+        rating: Math.max(1, Math.min(5, Number(rating || 5))),
+        quote: cleanQuote,
+      },
+    })
+    .catch(() => {});
+
   return { ok: true };
 }
 
