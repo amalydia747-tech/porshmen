@@ -154,6 +154,8 @@ export default function GiftAtelier({
     window.open(buildStoreWhatsAppUrl(lines.join('\n'), settings?.whatsapp_number), '_blank', 'noopener,noreferrer');
   };
 
+  if (giftsets.length === 0 && inStockPerfumes.length === 0) return null;
+
   return (
     <section
       id="gift-atelier"
@@ -181,6 +183,7 @@ export default function GiftAtelier({
         <DrawGoldRule light />
 
         {/* Ready-to-Gift Collector Sets — 2-Column Native App Grid on Mobile & Desktop! */}
+        {giftsets.length > 0 && (
         <div className="mt-6 md:mt-12 grid grid-cols-2 gap-3 sm:gap-6 md:gap-8">
           {giftsets.map((set, idx) => {
             const showReal = Boolean(activeSetPreview[set.id]);
@@ -266,8 +269,10 @@ export default function GiftAtelier({
             );
           })}
         </div>
+        )}
 
         {/* INTERACTIVE 3-STEP "BUILD A SURPRISE BOX" STUDIO — Soft Champagne-Blush Glow (#FBF4F2) */}
+        {inStockPerfumes.length > 0 && (
         <div className="mt-8 md:mt-20 rounded-3xl md:rounded-[32px] border border-[#D4AF37]/35 bg-gradient-to-br from-[#FBF4F2] via-[#FFF9F7] to-[#FDF6EC] p-4 sm:p-8 md:p-12 shadow-[0_20px_60px_rgba(184,139,36,0.08)]">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-2 mb-5 md:mb-10">
             <div>
@@ -753,6 +758,7 @@ export default function GiftAtelier({
             </div>
           </div>
         </div>
+        )}
       </div>
     </section>
   );

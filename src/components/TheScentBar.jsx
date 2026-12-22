@@ -152,6 +152,37 @@ export default function TheScentBar({
     );
   };
 
+  if (!perfumes || perfumes.length === 0) {
+    return (
+      <section
+        id="scent-bar"
+        className="relative py-14 sm:py-20 bg-[#050505] text-white border-t border-[#D4AF37]/20"
+      >
+        <div className="max-w-2xl mx-auto px-6 text-center space-y-4">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#D4AF37]">
+            The Scent Bar · Kumasi Boutique
+          </p>
+          <h2 className="font-royal text-2xl sm:text-4xl font-medium">
+            Fresh Fragrance Collection <span className="text-gold-gradient">Arriving Soon</span>
+          </h2>
+          <p className="text-xs sm:text-sm text-white/65 leading-relaxed">
+            Our shelves are currently being updated with new original Middle Eastern &amp; luxury bottles.
+            Message our Kumasi concierge on WhatsApp to reserve your favorite scent directly.
+          </p>
+          <a
+            href={buildStoreWhatsAppUrl('Hello Porshmens Perfume! Please let me know what original perfumes are available right now.', settings?.whatsapp_number)}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-2 rounded-full bg-gold-gradient text-[#050505] px-6 py-3 text-xs font-bold"
+          >
+            <MessageCircle className="w-4 h-4" />
+            Chat With Our Concierge →
+          </a>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       id="scent-bar"

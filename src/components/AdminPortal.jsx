@@ -65,6 +65,20 @@ import {
 import InstallAppButton from './InstallAppButton';
 import TurnstileWidget, { verifyTurnstileToken } from './TurnstileWidget';
 
+const PAYSTACK_GH_FEE_RATE = 0.0195;
+
+function calcPriceWithPaystackFee(baseGhs) {
+  const n = Number(baseGhs);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  return String(Math.ceil(n / (1 - PAYSTACK_GH_FEE_RATE)));
+}
+
+function calcPaystackFee(grossGhs) {
+  const n = Number(grossGhs);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Number((n * PAYSTACK_GH_FEE_RATE).toFixed(2));
+}
+
 const EMPTY_PRODUCT = {
   id: null,
   category: 'perfume',
@@ -292,6 +306,8 @@ export default function AdminPortal() {
   const [stockSearch, setStockSearch] = useState('');
   const [editorOpen, setEditorOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_PRODUCT);
+  const [autoAddPaystackFee, setAutoAddPaystackFee] = useState(true);
+  const [baseTakeHomePrice, setBaseTakeHomePrice] = useState('');
   const [uploading, setUploading] = useState('');
   const [bgStatus, setBgStatus] = useState('');
   const [aiStatus, setAiStatus] = useState('');
@@ -712,10 +728,14 @@ export default function AdminPortal() {
       sub_category: defaultCategory === 'accessory' ? 'Necklaces' : '',
       display_order: products.length + 1,
     });
+    setAutoAddPaystackFee(true);
+    setBaseTakeHomePrice('');
     setEditorOpen(true);
   };
 
   const openEditProduct = (prod) => {
+    setAutoAddPaystackFee(false);
+    setBaseTakeHomePrice(prod.price_ghs ? String(Math.round(Number(prod.price_ghs) * (1 - PAYSTACK_GH_FEE_RATE))) : '');
     setForm({
       id: prod.id,
       category: prod.category || 'perfume',
@@ -1283,12 +1303,27 @@ export default function AdminPortal() {
     [products]
   );
   const newOrdersCount = useMemo(() => orders.filter((o) => o.status === 'new').length, [orders]);
-  const paidRevenueGhs = useMemo(
-    () =>
-      orders
-        .filter((o) => o.status === 'paid' || o.status === 'packed' || o.status === 'delivered')
-        .reduce((s, o) => s + Number(o.total_ghs || 0), 0),
+  const confirmedOrders = useMemo(
+    () => orders.filter((o) => o.status === 'paid' || o.status === 'packed' || o.status === 'delivered'),
     [orders]
+  );
+  const paidRevenueGhs = useMemo(
+    () => confirmedOrders.reduce((s, o) => s + Number(o.total_ghs || 0), 0),
+    [confirmedOrders]
+  );
+  const totalPaystackFeesGhs = useMemo(
+    () =>
+      Number(
+        confirmedOrders
+          .filter((o) => o.payment_method === 'paystack')
+          .reduce((s, o) => s + calcPaystackFee(o.total_ghs), 0)
+          .toFixed(2)
+      ),
+    [confirmedOrders]
+  );
+  const netRevenueGhs = useMemo(
+    () => Math.max(0, Number((paidRevenueGhs - totalPaystackFeesGhs).toFixed(2))),
+    [paidRevenueGhs, totalPaystackFeesGhs]
   );
   const wholesaleLeadsCount = useMemo(
     () => orders.filter((o) => o.order_type === 'wholesale').length,
@@ -1736,13 +1771,14 @@ export default function AdminPortal() {
 
                 <div className={`rounded-2xl sm:rounded-3xl p-4 sm:p-6 text-white ${ui.cardEmerald}`}>
                   <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#A7F3D0]">
-                    Confirmed Sales
+                    Net Revenue (Take-Home)
                   </p>
                   <p className="font-royal text-2xl sm:text-3xl xl:text-4xl font-semibold text-white mt-1">
-                    GHS {paidRevenueGhs.toLocaleString()}
+                    GHS {netRevenueGhs.toLocaleString()}
                   </p>
-                  <p className="text-[11.5px] text-white/80 mt-1">
-                    {wholesaleLeadsCount} wholesale leads
+                  <p className="text-[11px] text-white/85 mt-1">
+                    Gross: GHS {paidRevenueGhs.toLocaleString()}
+                    {totalPaystackFeesGhs > 0 ? ` · Fees: -GHS ${totalPaystackFeesGhs.toLocaleString()}` : ` · ${wholesaleLeadsCount} wholesale`}
                   </p>
                 </div>
 
@@ -1980,6 +2016,39 @@ export default function AdminPortal() {
                   </button>
                 </form>
               )}
+
+              {/* Live Gross Sales, Payment Fees & Net Take-Home Strip */}
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+                <div className={`rounded-2xl p-3.5 sm:p-4 ${ui.card}`}>
+                  <p className={`text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted}`}>
+                    Gross Sales
+                  </p>
+                  <p className="font-royal text-lg sm:text-2xl font-bold mt-0.5">
+                    GHS {paidRevenueGhs.toLocaleString()}
+                  </p>
+                  <p className={`text-[10.5px] ${ui.textSoft}`}>
+                    {confirmedOrders.length} confirmed {confirmedOrders.length === 1 ? 'order' : 'orders'}
+                  </p>
+                </div>
+                <div className={`rounded-2xl p-3.5 sm:p-4 ${ui.card}`}>
+                  <p className={`text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted}`}>
+                    Paystack Fees (1.95%)
+                  </p>
+                  <p className={`font-royal text-lg sm:text-2xl font-bold mt-0.5 ${isLight ? 'text-[#B45309]' : 'text-[#FBBF24]'}`}>
+                    -GHS {totalPaystackFeesGhs.toLocaleString()}
+                  </p>
+                  <p className={`text-[10.5px] ${ui.textSoft}`}>MoMo &amp; Card orders only</p>
+                </div>
+                <div className={`rounded-2xl p-3.5 sm:p-4 text-white ${ui.cardEmerald}`}>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-[#A7F3D0]">
+                    Your Net Take-Home
+                  </p>
+                  <p className="font-royal text-lg sm:text-2xl font-bold text-white mt-0.5">
+                    GHS {netRevenueGhs.toLocaleString()}
+                  </p>
+                  <p className="text-[10.5px] text-white/80">Real payout after fees</p>
+                </div>
+              </div>
 
               {filteredOrders.length === 0 ? (
                 <div className={`rounded-3xl p-10 text-center space-y-2 ${ui.card}`}>
@@ -4082,12 +4151,22 @@ export default function AdminPortal() {
 
                 <div className="grid grid-cols-3 gap-3">
                   <div>
-                    <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>Price (GHS) *</label>
+                    <label className={`text-[11px] font-semibold block mb-1 ${ui.textMuted}`}>
+                      {autoAddPaystackFee ? 'Your Price (GHS) *' : 'Store Price (GHS) *'}
+                    </label>
                     <input
                       required
                       type="number"
-                      value={form.price_ghs}
-                      onChange={(e) => setForm({ ...form, price_ghs: e.target.value })}
+                      value={autoAddPaystackFee ? baseTakeHomePrice : form.price_ghs}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (autoAddPaystackFee) {
+                          setBaseTakeHomePrice(raw);
+                          setForm({ ...form, price_ghs: calcPriceWithPaystackFee(raw) });
+                        } else {
+                          setForm({ ...form, price_ghs: raw });
+                        }
+                      }}
                       placeholder="380"
                       className={`w-full rounded-xl px-3 py-2.5 text-xs font-bold ${ui.input}`}
                     />
@@ -4113,6 +4192,48 @@ export default function AdminPortal() {
                       className={`w-full rounded-xl px-3 py-2.5 text-xs ${ui.input}`}
                     />
                   </div>
+                </div>
+
+                {/* Smart Auto-Add 1.95% Paystack Fee Helper */}
+                <div className={`rounded-2xl p-3.5 space-y-1.5 ${ui.cardGold}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={autoAddPaystackFee}
+                        onChange={(e) => {
+                          const nextOn = e.target.checked;
+                          setAutoAddPaystackFee(nextOn);
+                          if (nextOn) {
+                            const seed = baseTakeHomePrice || form.price_ghs;
+                            setBaseTakeHomePrice(seed);
+                            if (seed) setForm((f) => ({ ...f, price_ghs: calcPriceWithPaystackFee(seed) }));
+                          }
+                        }}
+                        className="accent-[#D4AF37]"
+                      />
+                      Auto-add 1.95% online payment charge to store price
+                    </label>
+                    {Number(form.price_ghs) > 0 && (
+                      <span className="rounded-full bg-[#047857] text-white px-2.5 py-0.5 text-[10.5px] font-bold">
+                        Customer Pays: GHS {Number(form.price_ghs).toLocaleString()}
+                      </span>
+                    )}
+                  </div>
+                  {Number(form.price_ghs) > 0 && (() => {
+                    const gross = Number(form.price_ghs);
+                    const fee = calcPaystackFee(gross);
+                    const net = Number((gross - fee).toFixed(2));
+                    return (
+                      <p className={`text-[11px] ${ui.textMuted}`}>
+                        On online MoMo/Card orders: Paystack fee is ~<strong>GHS {fee.toLocaleString()}</strong> →{' '}
+                        <strong className={isLight ? 'text-[#047857]' : 'text-[#34D399]'}>
+                          You take home GHS {net.toLocaleString()}
+                        </strong>{' '}
+                        (on Cash/WhatsApp orders you keep the full GHS {gross.toLocaleString()}).
+                      </p>
+                    );
+                  })()}
                 </div>
 
                 <div>
@@ -4795,6 +4916,27 @@ export default function AdminPortal() {
                       : 'Quote'}
                   </span>
                 </div>
+                {selectedOrder.payment_method === 'paystack' && Number(selectedOrder.total_ghs) > 0 && (() => {
+                  const gross = Number(selectedOrder.total_ghs);
+                  const fee = calcPaystackFee(gross);
+                  const net = Number((gross - fee).toFixed(2));
+                  return (
+                    <div className={`pt-2 mt-1 border-t space-y-1 text-xs ${ui.border}`}>
+                      <div className="flex justify-between">
+                        <span className={ui.textMuted}>Paystack Charge (1.95%)</span>
+                        <span className={isLight ? 'text-[#B45309] font-semibold' : 'text-[#FBBF24] font-semibold'}>
+                          -GHS {fee.toLocaleString()}
+                        </span>
+                      </div>
+                      <div className="flex justify-between font-bold">
+                        <span className={isLight ? 'text-[#047857]' : 'text-[#34D399]'}>Your Net Take-Home</span>
+                        <span className={isLight ? 'text-[#047857]' : 'text-[#34D399]'}>
+                          GHS {net.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Footer Actions */}

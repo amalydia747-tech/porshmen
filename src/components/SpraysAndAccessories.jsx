@@ -39,7 +39,8 @@ export default function SpraysAndAccessories({
     Array.isArray(settings?.wholesale_brands) && settings.wholesale_brands.length > 0
       ? settings.wholesale_brands
       : WHOLESALE_BRANDS;
-  const sprayList = sprays.length > 0 ? sprays : SPRAYS_AND_DUOS;
+  const sprayList = Array.isArray(sprays) ? sprays : [];
+  const hasSpraysOrJewelry = sprayList.length > 0 || accessories.length > 0;
   const [boxToggle, setBoxToggle] = useState({});
   const [activeAccCat, setActiveAccCat] = useState('all');
   const [selectedTierIdx, setSelectedTierIdx] = useState(1);
@@ -107,6 +108,8 @@ export default function SpraysAndAccessories({
       className="py-10 sm:py-16 md:py-24 bg-[#F7F7F9] text-[#050505] overflow-hidden"
     >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8 md:px-12">
+        {hasSpraysOrJewelry && (
+          <>
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-2 pb-4 md:pb-7">
           <div>
@@ -258,7 +261,8 @@ export default function SpraysAndAccessories({
 
         {/* DESKTOP EDITORIAL LAYOUT (lg+) */}
         <div className="hidden lg:grid mt-12 grid-cols-12 gap-7 items-stretch">
-          <div className={`col-span-5 grid ${sprayList.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-5`}>
+          {sprayList.length > 0 && (
+          <div className={`${visibleAccessories.length > 0 ? 'col-span-5' : 'col-span-12'} grid ${sprayList.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} gap-5`}>
             {sprayList.map((spray) => {
               const showBox = Boolean(boxToggle[spray.id]);
               return (
@@ -317,8 +321,10 @@ export default function SpraysAndAccessories({
               );
             })}
           </div>
+          )}
 
-          <div className="col-span-7 grid grid-cols-3 gap-6">
+          {visibleAccessories.length > 0 && (
+          <div className={`${sprayList.length > 0 ? 'col-span-7 grid-cols-3' : 'col-span-12 grid-cols-4'} grid gap-6`}>
             {visibleAccessories.map((acc, idx) => {
               const accLabel = acc.subCategory || acc.category;
               return (
@@ -371,10 +377,13 @@ export default function SpraysAndAccessories({
               );
             })}
           </div>
+          )}
         </div>
 
         {/* PROMINENT ANIMATED "VIEW ALL PRODUCTS" SHOWCASE GATEWAY (RIGHT BEFORE WHOLESALE) */}
-        {onNavigate && (
+        </>
+        )}
+        {onNavigate && totalProductsCount > 0 && (
           <EditorialRise className="mt-9 md:mt-16 flex flex-col items-center text-center">
             <div className="w-full rounded-3xl border border-[#D4AF37]/35 bg-gradient-to-b from-white via-[#FFFDF8] to-[#FAF4E6] px-5 py-7 sm:px-10 sm:py-10 shadow-[0_16px_48px_rgba(184,139,36,0.1)] flex flex-col items-center gap-4 relative overflow-hidden">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#050505] text-[#F6E2A5] px-3.5 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em]">

@@ -101,6 +101,8 @@ export default function ScentMoodVault({
 
   const activeItem = items[Math.max(0, Math.min(items.length - 1, targetIdx))] || items[0];
 
+  if (allVaultItems.length === 0) return null;
+
   const handleLoupeMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
     const px = e.clientX - rect.left;

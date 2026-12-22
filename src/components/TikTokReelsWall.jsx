@@ -28,6 +28,8 @@ export default function TikTokReelsWall({
     onLockScroll?.(false);
   };
 
+  if (!reels || reels.length === 0) return null;
+
   return (
     <section className="py-10 sm:py-16 md:py-22 bg-[#050505] text-white overflow-hidden border-t border-[#D4AF37]/20">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-8 md:px-12">

@@ -590,7 +590,7 @@ export async function fetchLiveStoreData() {
 
     const catBySlug = Object.fromEntries((next.categories || DEFAULT_CATEGORIES).map((c) => [c.slug, c]));
 
-    if (!prodRes.error && Array.isArray(prodRes.data) && prodRes.data.length > 0) {
+    if (!prodRes.error && Array.isArray(prodRes.data)) {
       const mapped = prodRes.data.map((row) => {
         const qty = row.stock_qty === null || row.stock_qty === undefined ? null : Number(row.stock_qty);
         const effectiveInStock = row.in_stock !== false && (qty === null || qty > 0);
@@ -648,13 +648,14 @@ export async function fetchLiveStoreData() {
           x.homeSection === 'custom'
       );
 
-      if (perfumes.length) next.perfumes = perfumes;
-      if (sprays.length) next.sprays = sprays;
-      if (giftsets.length) next.giftsets = giftsets;
-      if (accessories.length) next.accessories = accessories;
+      // Always reflect exact live DB truth (never revive deleted products from hardcoded defaults)
+      next.perfumes = perfumes;
+      next.sprays = sprays;
+      next.giftsets = giftsets;
+      next.accessories = accessories;
     }
 
-    if (!reelRes.error && Array.isArray(reelRes.data) && reelRes.data.length > 0) {
+    if (!reelRes.error && Array.isArray(reelRes.data)) {
       next.reels = reelRes.data.map((r) => ({
         id: r.id,
         title: r.title,
@@ -666,7 +667,7 @@ export async function fetchLiveStoreData() {
       }));
     }
 
-    if (!revRes.error && Array.isArray(revRes.data) && revRes.data.length > 0) {
+    if (!revRes.error && Array.isArray(revRes.data)) {
       next.reviews = revRes.data.map((r) => ({
         id: r.id,
         customer: r.customer,
