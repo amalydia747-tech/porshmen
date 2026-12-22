@@ -34,6 +34,7 @@ import {
   Wand2,
   Zap,
   Users,
+  Cloud,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
@@ -49,6 +50,11 @@ import {
   generateOrderCode,
 } from '../lib/storeSync';
 import { removeBackgroundAI, removeSolidBackgroundFast } from '../utils/bgRemover';
+import {
+  resolveCloudinaryConfig,
+  uploadToCloudinary,
+  getCloudinaryVideoPoster,
+} from '../utils/cloudinary';
 import InstallAppButton from './InstallAppButton';
 
 const EMPTY_PRODUCT = {
@@ -442,6 +448,8 @@ export default function AdminPortal() {
     await supabase.auth.signOut();
   };
 
+  const cloudinaryCfg = useMemo(() => resolveCloudinaryConfig(settings), [settings]);
+
   const uploadMedia = async (file, folder = 'flacons', slot = 'flacon', displayLabel = '', skipRecompress = false) => {
     if (!supabase || !file) return '';
     setUploading(slot);
@@ -449,19 +457,48 @@ export default function AdminPortal() {
       !skipRecompress && file.type.startsWith('image/') && !file.type.includes('svg')
         ? await compressImageFile(file)
         : file;
-    const ext = optimized.name.split('.').pop() || 'webp';
-    const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-    const { error } = await supabase.storage.from('porshmens-media').upload(path, optimized, {
-      cacheControl: '3600',
-      upsert: false,
-    });
-    setUploading('');
-    if (error) {
-      flash(`Upload error: ${error.message}`);
-      return '';
+
+    let publicUrl = '';
+    let storagePath = '';
+    let sizeBytes = optimized.size || 0;
+    let providerNote = skipRecompress ? 'Transparent studio cutout' : 'Uploaded from Porshmens Studio';
+
+    if (cloudinaryCfg.enabled) {
+      try {
+        const res = await uploadToCloudinary(optimized, {
+          cloudName: cloudinaryCfg.cloudName,
+          uploadPreset: cloudinaryCfg.uploadPreset,
+          folder,
+        });
+        publicUrl = res.publicUrl;
+        storagePath = `cloudinary:${res.publicId || `${folder}/${Date.now()}`}`;
+        sizeBytes = res.bytes || sizeBytes;
+        providerNote = skipRecompress
+          ? 'Cloudinary CDN · Transparent studio cutout'
+          : 'Hosted on Cloudinary CDN';
+      } catch (err) {
+        setUploading('');
+        flash(err?.message || 'Cloudinary upload failed.');
+        return '';
+      }
+    } else {
+      const ext = optimized.name.split('.').pop() || 'webp';
+      const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const { error } = await supabase.storage.from('porshmens-media').upload(path, optimized, {
+        cacheControl: '3600',
+        upsert: false,
+      });
+      if (error) {
+        setUploading('');
+        flash(`Upload error: ${error.message}`);
+        return '';
+      }
+      const { data } = supabase.storage.from('porshmens-media').getPublicUrl(path);
+      publicUrl = data.publicUrl;
+      storagePath = path;
     }
-    const { data } = supabase.storage.from('porshmens-media').getPublicUrl(path);
-    const publicUrl = data.publicUrl;
+
+    setUploading('');
 
     const slug = `${folder}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`;
     const cleanName = displayLabel || file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
@@ -469,11 +506,11 @@ export default function AdminPortal() {
       slug,
       name: cleanName,
       folder,
-      storage_path: path,
+      storage_path: storagePath,
       public_url: publicUrl,
       mime_type: optimized.type || 'image/webp',
-      size_bytes: optimized.size || 0,
-      notes: skipRecompress ? 'Transparent studio cutout' : 'Uploaded from Porshmens Studio',
+      size_bytes: sizeBytes,
+      notes: providerNote,
     });
     loadAdminData();
     return publicUrl;
@@ -521,8 +558,8 @@ export default function AdminPortal() {
   };
 
   const deleteAsset = async (asset) => {
-    if (!supabase || !window.confirm(`Delete asset "${asset.name}" from storage & library?`)) return;
-    if (asset.storage_path) {
+    if (!supabase || !window.confirm(`Delete asset "${asset.name}" from library?`)) return;
+    if (asset.storage_path && !String(asset.storage_path).startsWith('cloudinary:')) {
       await supabase.storage.from('porshmens-media').remove([asset.storage_path]);
     }
     await supabase.from('porshmens_assets').delete().eq('id', asset.id);
@@ -1104,6 +1141,8 @@ export default function AdminPortal() {
       bag_image_url: settings.bag_image_url || BRAND.assets.bagFull,
       paystack_enabled: settings.paystack_enabled !== false,
       paystack_public_key: settings.paystack_public_key || '',
+      cloudinary_cloud_name: (settings.cloudinary_cloud_name || '').trim(),
+      cloudinary_upload_preset: (settings.cloudinary_upload_preset || '').trim(),
       about_headline: settings.about_headline || '',
       about_story: settings.about_story || '',
       faqs: (settings.faqs || DEFAULT_FAQS).filter((f) => f.q?.trim() && f.a?.trim()),
@@ -2554,23 +2593,29 @@ export default function AdminPortal() {
                           const url = await uploadMedia(file, 'video', 'reel', reelForm.title || 'TikTok Reel');
                           if (url) {
                             setReelForm((f) => ({ ...f, video_url: url }));
-                            // Auto-capture crisp cover thumbnail from the uploaded video!
-                            setUploading('reelPoster');
-                            const thumbFile = await extractVideoThumbnail(file, 0.6);
-                            if (thumbFile) {
-                              const thumbUrl = await uploadMedia(
-                                thumbFile,
-                                'boxed',
-                                'reelPoster',
-                                `${reelForm.title || 'Reel'} Cover`,
-                                true
-                              );
-                              if (thumbUrl) {
-                                setReelForm((f) => ({ ...f, poster_url: thumbUrl }));
-                                flash('Video uploaded & cover thumbnail captured automatically!');
-                              }
+                            const cdnPoster = getCloudinaryVideoPoster(url);
+                            if (cdnPoster) {
+                              setReelForm((f) => ({ ...f, poster_url: cdnPoster }));
+                              flash('Video uploaded to Cloudinary & instant cover thumbnail generated!');
                             } else {
-                              setUploading('');
+                              // Auto-capture crisp cover thumbnail from the uploaded video!
+                              setUploading('reelPoster');
+                              const thumbFile = await extractVideoThumbnail(file, 0.6);
+                              if (thumbFile) {
+                                const thumbUrl = await uploadMedia(
+                                  thumbFile,
+                                  'boxed',
+                                  'reelPoster',
+                                  `${reelForm.title || 'Reel'} Cover`,
+                                  true
+                                );
+                                if (thumbUrl) {
+                                  setReelForm((f) => ({ ...f, poster_url: thumbUrl }));
+                                  flash('Video uploaded & cover thumbnail captured automatically!');
+                                }
+                              } else {
+                                setUploading('');
+                              }
                             }
                           }
                         }}
@@ -2847,11 +2892,33 @@ export default function AdminPortal() {
             <div className="space-y-5">
               <div className={`rounded-3xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 ${ui.cardGold}`}>
                 <div>
-                  <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
-                    Supabase Cloud Media Vault ({assets.length} Files)
-                  </h2>
-                  <p className={`text-xs mt-0.5 ${ui.textMuted}`}>
-                    Every product flacon, real stock box, gold jewelry piece, luxury bag, crest logo, velvet gift box &amp; hero video hosted in `porshmens-media`.
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                      Cloud Media Vault ({assets.length} Files)
+                    </h2>
+                    {cloudinaryCfg.enabled ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#047857] text-white px-2.5 py-0.5 text-[10px] font-bold">
+                        <Cloud className="w-3 h-3" />
+                        Cloudinary CDN · {cloudinaryCfg.cloudName}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTab('settings');
+                          setSettingsSubTab('general');
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#B45309] text-white px-2.5 py-0.5 text-[10px] font-bold cursor-pointer hover:bg-[#92400E]"
+                      >
+                        <Cloud className="w-3 h-3" />
+                        Supabase Storage · Connect Cloudinary →
+                      </button>
+                    )}
+                  </div>
+                  <p className={`text-xs mt-1 ${ui.textMuted}`}>
+                    {cloudinaryCfg.enabled
+                      ? `New uploads go straight to your isolated Cloudinary account (${cloudinaryCfg.cloudName}) with auto f_auto,q_auto optimization.`
+                      : 'Every product flacon, real stock box, gold jewelry piece, luxury bag & hero video. Add Cloudinary in Store & Home → General to offload future uploads.'}
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -2877,7 +2944,7 @@ export default function AdminPortal() {
                         const file = e.target.files?.[0];
                         if (!file) return;
                         const url = await uploadMedia(file, newAssetFolder, 'assetLib');
-                        if (url) flash(`Uploaded "${file.name}" to Supabase Cloud!`);
+                        if (url) flash(`Uploaded "${file.name}" to ${cloudinaryCfg.enabled ? 'Cloudinary CDN' : 'Supabase Cloud'}!`);
                       }}
                     />
                   </label>
@@ -2930,6 +2997,11 @@ export default function AdminPortal() {
                         <span className="absolute top-1.5 left-1.5 rounded-full bg-black/75 text-[#F6E2A5] px-2 py-0.5 text-[9px] font-semibold uppercase">
                           {asset.folder}
                         </span>
+                        {String(asset.storage_path || '').startsWith('cloudinary:') && (
+                          <span className="absolute top-1.5 right-1.5 rounded-full bg-[#047857] text-white px-1.5 py-0.5 text-[8px] font-bold uppercase">
+                            CDN
+                          </span>
+                        )}
                       </div>
 
                       <div className="min-w-0">
@@ -3141,6 +3213,61 @@ export default function AdminPortal() {
                         placeholder="pk_test_... or pk_live_..."
                         className={`w-full rounded-xl px-3.5 py-2 text-xs font-mono ${ui.input}`}
                       />
+                    </div>
+
+                    {/* Cloudinary Free Media CDN Box */}
+                    <div className={`rounded-2xl p-4 space-y-3 ${ui.cardSub}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold flex items-center gap-1.5">
+                            <Cloud className="w-3.5 h-3.5 text-[#B45309]" />
+                            Cloudinary Media CDN (Isolated Free Storage)
+                          </p>
+                          <p className={`text-[11px] mt-0.5 ${ui.textMuted}`}>
+                            Keeps photos &amp; TikTok videos off your shared Supabase DB with auto WebP/AVIF &amp; video optimization. AI BG Remover stays 100% free in-browser.
+                          </p>
+                        </div>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                            cloudinaryCfg.enabled
+                              ? 'bg-[#047857] text-white'
+                              : 'bg-[#B45309] text-white'
+                          }`}
+                        >
+                          {cloudinaryCfg.enabled ? 'Cloudinary Active' : 'Using Supabase'}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label className={`text-[10px] font-semibold block mb-1 ${ui.textMuted}`}>
+                            Cloud Name
+                          </label>
+                          <input
+                            value={settings.cloudinary_cloud_name || ''}
+                            onChange={(e) =>
+                              setSettings({ ...settings, cloudinary_cloud_name: e.target.value.trim() })
+                            }
+                            placeholder="e.g. dxyz123abc"
+                            className={`w-full rounded-xl px-3 py-2 text-xs font-mono ${ui.input}`}
+                          />
+                        </div>
+                        <div>
+                          <label className={`text-[10px] font-semibold block mb-1 ${ui.textMuted}`}>
+                            Unsigned Upload Preset
+                          </label>
+                          <input
+                            value={settings.cloudinary_upload_preset || ''}
+                            onChange={(e) =>
+                              setSettings({ ...settings, cloudinary_upload_preset: e.target.value.trim() })
+                            }
+                            placeholder="e.g. porshmens_unsigned"
+                            className={`w-full rounded-xl px-3 py-2 text-xs font-mono ${ui.input}`}
+                          />
+                        </div>
+                      </div>
+                      <p className={`text-[10px] ${ui.textSoft}`}>
+                        In Cloudinary: Settings → Upload → Upload presets → Add preset → Signing Mode: <strong>Unsigned</strong> · Folder: <code>porshmens</code>. Click <strong>Save All Changes</strong> above once entered.
+                      </p>
                     </div>
                   </div>
 

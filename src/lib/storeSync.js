@@ -132,6 +132,8 @@ export const DEFAULT_SETTINGS = {
   bag_image_url: BRAND.assets.bagFull,
   paystack_enabled: true,
   paystack_public_key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || '',
+  cloudinary_cloud_name: import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '',
+  cloudinary_upload_preset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || '',
   about_headline: 'Your Destination for Original Scents & Heartfelt Gifts in Ghana',
   about_story:
     'Founded in Atonsu, Kumasi (Ashanti Region, Ghana), Porshmens Perfume was created with one simple promise: making 100% authentic Middle Eastern & luxury fragrances, thoughtfully wrapped birthday surprise boxes, and 18k gold-tone jewelry effortless to shop — whether you are buying a single signature bottle or stocking your own perfume business. We specialize in long-lasting, compliment-pulling original houses including Lattafa, Afnan, Armaf, Rave, and Matelot.',
@@ -669,6 +671,10 @@ export async function fetchLiveStoreData() {
         paystack_enabled: s.paystack_enabled !== false,
         paystack_public_key:
           s.paystack_public_key || import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || '',
+        cloudinary_cloud_name:
+          s.cloudinary_cloud_name || import.meta.env.VITE_CLOUDINARY_CLOUD_NAME || '',
+        cloudinary_upload_preset:
+          s.cloudinary_upload_preset || import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || '',
         about_headline: s.about_headline || DEFAULT_SETTINGS.about_headline,
         about_story: s.about_story || DEFAULT_SETTINGS.about_story,
         faqs: Array.isArray(s.faqs) && s.faqs.length > 0 ? s.faqs : DEFAULT_FAQS,
