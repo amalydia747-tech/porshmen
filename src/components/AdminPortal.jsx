@@ -239,6 +239,7 @@ export default function AdminPortal() {
   const [loading, setLoading] = useState(false);
 
   const [tab, setTab] = useState('overview'); // overview | orders | customers | stock | reels | assets | store
+  const [storeSubTab, setStoreSubTab] = useState('general'); // general | hero | promos | wholesale | policies
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
   const [orders, setOrders] = useState([]);
@@ -1064,7 +1065,7 @@ export default function AdminPortal() {
   };
 
   const handleSaveSettings = async (e) => {
-    e.preventDefault();
+    e?.preventDefault?.();
     if (!supabase) return;
     const brandsArray = Array.isArray(settings.wholesale_brands)
       ? settings.wholesale_brands
@@ -2994,171 +2995,236 @@ export default function AdminPortal() {
             </div>
           )}
 
-          {/* ==================== TAB 6: STORE & HOME SECTIONS ==================== */}
+          {/* ==================== TAB 6: ORGANIZED 5-SUBTAB STORE & HOME HUB ==================== */}
           {tab === 'store' && (
-            <div className="space-y-6">
-              {/* 1) Promo / Coupon Codes */}
-              <div className={`rounded-3xl p-5 sm:p-7 space-y-4 ${ui.card}`}>
-                <h2 className={`font-royal text-xl font-semibold flex items-center gap-2 ${ui.goldText}`}>
-                  <Tag className="w-5 h-5 text-[#D4AF37]" />
-                  Promo &amp; TikTok Discount Codes
-                </h2>
-                <form onSubmit={handleAddCoupon} className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
-                  <input
-                    required
-                    value={couponForm.code}
-                    onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
-                    placeholder="CODE (e.g. BIRTHDAY10)"
-                    className={`col-span-2 rounded-xl px-3.5 py-2.5 text-xs uppercase ${ui.input}`}
-                  />
-                  <select
-                    value={couponForm.discount_type}
-                    onChange={(e) => setCouponForm({ ...couponForm, discount_type: e.target.value })}
-                    className={`rounded-xl px-3 py-2.5 text-xs ${ui.select}`}
-                  >
-                    <option value="percent">% Off</option>
-                    <option value="fixed">GHS Off</option>
-                  </select>
-                  <input
-                    required
-                    type="number"
-                    value={couponForm.discount_value}
-                    onChange={(e) => setCouponForm({ ...couponForm, discount_value: e.target.value })}
-                    placeholder="Discount"
-                    className={`rounded-xl px-3.5 py-2.5 text-xs ${ui.input}`}
-                  />
-                  <input
-                    type="number"
-                    min="0"
-                    value={couponForm.min_order_ghs}
-                    onChange={(e) => setCouponForm({ ...couponForm, min_order_ghs: e.target.value })}
-                    placeholder="Min GHS (0=none)"
-                    className={`rounded-xl px-3.5 py-2.5 text-xs ${ui.input}`}
-                  />
-                  <button
-                    type="submit"
-                    className="col-span-2 sm:col-span-1 rounded-full bg-gold-gradient text-[#050505] py-2.5 text-xs font-bold cursor-pointer"
-                  >
-                    + Create
-                  </button>
-                </form>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                  {coupons.map((cp) => (
-                    <div key={cp.id} className={`rounded-2xl px-4 py-3 flex items-center justify-between gap-3 ${ui.cardSub}`}>
-                      <div>
-                        <span className={`font-royal text-sm font-semibold ${ui.goldText}`}>{cp.code}</span>
-                        <span className={`text-xs ml-2.5 ${ui.textMuted}`}>
-                          {cp.discount_type === 'fixed' ? `GHS ${cp.discount_value} Off` : `${cp.discount_value}% Off`}
-                          {cp.min_order_ghs > 0 ? ` · Min GHS ${cp.min_order_ghs}` : ''} · Used {cp.usage_count || 0}×
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => toggleCoupon(cp)}
-                          className={`rounded-full px-3 py-1 text-[10.5px] font-bold cursor-pointer ${
-                            cp.is_active
-                              ? 'bg-[#047857] text-white border border-[#065F46]'
-                              : 'bg-[#4B5563] text-white border border-[#374151]'
-                          }`}
-                        >
-                          {cp.is_active ? 'Active' : 'Paused'}
-                        </button>
-                        <button onClick={() => deleteCoupon(cp)} className={`${ui.textSoft} hover:text-rose-500 cursor-pointer`}>
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* 1B) BIRTHDAY SURPRISE BOX PRODUCT CURATION MANAGER */}
-              <div className={`rounded-3xl p-5 sm:p-7 space-y-4 ${ui.cardGold}`}>
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h2 className={`font-royal text-xl font-semibold flex items-center gap-2 ${ui.goldText}`}>
-                      <Gift className="w-5 h-5 text-[#D4AF37]" />
-                      Birthday Surprise Box Products
-                    </h2>
-                    <p className={`text-xs mt-0.5 ${ui.textMuted}`}>
-                      Tap any product to include or exclude it from the live Surprise Box Builder, or add dedicated Box Add-Ons (chocolates, teddy bears, roses, watches).
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setTab('stock');
-                      openNewProduct('box-addons');
-                    }}
-                    className="rounded-full bg-gold-gradient text-[#050505] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer self-start"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add Box Add-On
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-5">
+              {/* Clean Sub-Tab Switcher + Always-Visible Save CTA */}
+              <div className={`rounded-3xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${ui.card}`}>
+                <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                   {[
-                    {
-                      title: 'Step 1 · Hero Perfumes',
-                      items: products.filter((p) => p.category === 'perfume'),
-                    },
-                    {
-                      title: 'Step 2 · Body Sprays',
-                      items: products.filter((p) => p.category === 'spray'),
-                    },
-                    {
-                      title: 'Step 3 · Jewelry & Box Add-Ons',
-                      items: products.filter((p) => !['perfume', 'spray', 'giftset'].includes(p.category)),
-                    },
-                  ].map((col) => (
-                    <div key={col.title} className={`rounded-2xl p-4 space-y-2 ${ui.card}`}>
-                      <p className={`text-[11px] font-bold uppercase tracking-wider ${ui.goldText}`}>
-                        {col.title}
-                      </p>
-                      <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
-                        {col.items.map((p) => {
-                          const included = p.in_surprise_box !== false;
-                          return (
-                            <button
-                              key={p.id}
-                              type="button"
-                              onClick={() => toggleSurpriseBox(p)}
-                              className={`w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left text-xs border transition-all cursor-pointer ${
-                                included
-                                  ? isLight
-                                    ? 'border-[#047857] bg-[#ECFDF5] text-[#064E3B]'
-                                    : 'border-[#059669] bg-[#064E3B]/55 text-white'
-                                  : `${ui.cardSub} opacity-65`
-                              }`}
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <img src={p.flacon_url} alt="" className="w-7 h-7 object-contain flex-shrink-0" />
-                                <span className="font-semibold truncate">{p.name}</span>
-                              </div>
-                              <span
-                                className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full flex-shrink-0 ${
-                                  included
-                                    ? 'bg-[#047857] text-white'
-                                    : 'bg-[#4B5563] text-white'
-                                }`}
-                              >
-                                {included ? 'In Box' : 'Hidden'}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
+                    { id: 'general', label: 'General & Paystack' },
+                    { id: 'hero', label: 'Hero & Trust' },
+                    { id: 'promos', label: 'Promos & Gift Box' },
+                    { id: 'wholesale', label: 'Wholesale' },
+                    { id: 'policies', label: 'About, FAQs & Policies' },
+                  ].map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => setStoreSubTab(st.id)}
+                      className={`flex-shrink-0 px-4 py-2 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                        storeSubTab === st.id ? ui.pillActive : ui.pillIdle
+                      }`}
+                    >
+                      {st.label}
+                    </button>
                   ))}
                 </div>
+
+                <button
+                  type="button"
+                  onClick={handleSaveSettings}
+                  className="rounded-full bg-gold-gradient text-[#050505] px-6 py-2.5 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_8px_22px_rgba(212,175,55,0.28)] flex-shrink-0"
+                >
+                  <Check className="w-4 h-4" />
+                  Save Store Settings
+                </button>
               </div>
 
-              {/* 2) Master Home & Store Settings Form */}
-              <form onSubmit={handleSaveSettings} className={`rounded-3xl p-5 sm:p-7 space-y-7 ${ui.card}`}>
-                {/* Desktop 2-Column Group: Hero + Brand Media */}
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 pb-6 border-b border-black/10">
-                  <div className="space-y-3">
+              {/* SUB-TAB 1: GENERAL, DELIVERY, CONTACT, RATES & PAYSTACK */}
+              {storeSubTab === 'general' && (
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+                  {/* Left: Banner & Delivery Fees */}
+                  <div className={`xl:col-span-6 rounded-3xl p-5 sm:p-6 space-y-5 ${ui.card}`}>
+                    <div className="space-y-2.5">
+                      <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                        Top Announcement Banner
+                      </h2>
+                      <input
+                        type="text"
+                        value={settings.announcement_text || ''}
+                        onChange={(e) => setSettings({ ...settings, announcement_text: e.target.value })}
+                        placeholder="Announcement bar text (blank to hide)..."
+                        className={`w-full rounded-xl px-3.5 py-2.5 text-xs sm:text-sm ${ui.input}`}
+                      />
+                      <div className="flex flex-wrap gap-1.5">
+                        {BANNER_PRESETS.map((preset, i) => (
+                          <button
+                            type="button"
+                            key={i}
+                            onClick={() => setSettings({ ...settings, announcement_text: preset })}
+                            className={`rounded-full border px-3 py-1 text-[10.5px] font-medium cursor-pointer ${ui.pillIdle}`}
+                          >
+                            {preset ? `Preset ${i + 1}` : 'Hide Banner'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className={`pt-4 border-t space-y-3 ${ui.border}`}>
+                      <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                        Delivery Fees &amp; Exchange Rates
+                      </h2>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <div>
+                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Kumasi (GHS)</label>
+                          <input
+                            type="number"
+                            value={settings.delivery_kumasi_ghs ?? 30}
+                            onChange={(e) => setSettings({ ...settings, delivery_kumasi_ghs: e.target.value })}
+                            className={`w-full rounded-xl px-3 py-2 text-xs font-semibold ${ui.input}`}
+                          />
+                        </div>
+                        <div>
+                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Nationwide (GHS)</label>
+                          <input
+                            type="number"
+                            value={settings.delivery_nationwide_ghs ?? 50}
+                            onChange={(e) => setSettings({ ...settings, delivery_nationwide_ghs: e.target.value })}
+                            className={`w-full rounded-xl px-3 py-2 text-xs font-semibold ${ui.input}`}
+                          />
+                        </div>
+                        <div>
+                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>1 USD in GHS</label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            value={settings.usd_rate || 15.2}
+                            onChange={(e) => setSettings({ ...settings, usd_rate: e.target.value })}
+                            className={`w-full rounded-xl px-3 py-2 text-xs font-semibold ${ui.input}`}
+                          />
+                        </div>
+                        <div>
+                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>1 GBP in GHS</label>
+                          <input
+                            type="number"
+                            step="0.1"
+                            value={settings.gbp_rate || 19.4}
+                            onChange={(e) => setSettings({ ...settings, gbp_rate: e.target.value })}
+                            className={`w-full rounded-xl px-3 py-2 text-xs font-semibold ${ui.input}`}
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Delivery Summary Note</label>
+                        <input
+                          value={settings.delivery_note || ''}
+                          onChange={(e) => setSettings({ ...settings, delivery_note: e.target.value })}
+                          placeholder="Same-day rider dispatch across Kumasi..."
+                          className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Paystack Checkout Box */}
+                    <div className={`rounded-2xl p-4 space-y-3 ${ui.cardSub}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold">Paystack Checkout (MTN MoMo · Telecel · Card)</p>
+                          <p className={`text-[11px] ${ui.textMuted}`}>
+                            Switch from Test (`pk_test_...`) to Live (`pk_live_...`) anytime.
+                          </p>
+                        </div>
+                        <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={settings.paystack_enabled !== false}
+                            onChange={(e) => setSettings({ ...settings, paystack_enabled: e.target.checked })}
+                            className="accent-[#D4AF37]"
+                          />
+                          Enabled
+                        </label>
+                      </div>
+                      <input
+                        value={settings.paystack_public_key || ''}
+                        onChange={(e) => setSettings({ ...settings, paystack_public_key: e.target.value.trim() })}
+                        placeholder="pk_test_... or pk_live_..."
+                        className={`w-full rounded-xl px-3.5 py-2 text-xs font-mono ${ui.input}`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Right: Contact, Boutique Info & Socials */}
+                  <div className={`xl:col-span-6 rounded-3xl p-5 sm:p-6 space-y-4 ${ui.card}`}>
+                    <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                      Boutique Contact, Order Alerts &amp; Socials
+                    </h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>WhatsApp Number</label>
+                        <input
+                          value={settings.whatsapp_number || ''}
+                          onChange={(e) => setSettings({ ...settings, whatsapp_number: e.target.value })}
+                          className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+                      <div>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Public Support Email</label>
+                        <input
+                          type="email"
+                          value={settings.contact_email || ''}
+                          onChange={(e) => setSettings({ ...settings, contact_email: e.target.value })}
+                          className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Order Alert Email (Private Inbox)</label>
+                        <input
+                          type="email"
+                          value={settings.admin_notify_email || ''}
+                          onChange={(e) => setSettings({ ...settings, admin_notify_email: e.target.value })}
+                          className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+                      <div>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Store Location</label>
+                        <input
+                          value={settings.store_location || ''}
+                          onChange={(e) => setSettings({ ...settings, store_location: e.target.value })}
+                          className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+                      <div>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Opening Hours</label>
+                        <input
+                          value={settings.store_hours || ''}
+                          onChange={(e) => setSettings({ ...settings, store_hours: e.target.value })}
+                          className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+                      <div>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>TikTok Handle</label>
+                        <input
+                          value={settings.tiktok_handle || ''}
+                          onChange={(e) => setSettings({ ...settings, tiktok_handle: e.target.value })}
+                          className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+                      <div>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Instagram Handle</label>
+                        <input
+                          value={settings.instagram_handle || ''}
+                          onChange={(e) => setSettings({ ...settings, instagram_handle: e.target.value })}
+                          className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Linktree / Social Hub URL</label>
+                        <input
+                          value={settings.linktree_url || ''}
+                          onChange={(e) => setSettings({ ...settings, linktree_url: e.target.value })}
+                          className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SUB-TAB 2: HERO CINEMA & HOME TRUST PILLARS */}
+              {storeSubTab === 'hero' && (
+                <div className="space-y-5">
+                  <div className={`rounded-3xl p-5 sm:p-6 space-y-4 ${ui.card}`}>
                     <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
                       Hero Cinema Film &amp; Headlines
                     </h2>
@@ -3180,15 +3246,18 @@ export default function AdminPortal() {
                         />
                       </div>
                     </div>
-                    <input
-                      value={settings.hero_description || ''}
-                      onChange={(e) => setSettings({ ...settings, hero_description: e.target.value })}
-                      placeholder="Hero description..."
-                      className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
-                    />
-                    <label className={`flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/60 p-3.5 text-xs font-semibold cursor-pointer ${ui.goldText}`}>
+                    <div>
+                      <label className={`text-xs block mb-1 ${ui.textMuted}`}>Hero Description</label>
+                      <textarea
+                        rows={2}
+                        value={settings.hero_description || ''}
+                        onChange={(e) => setSettings({ ...settings, hero_description: e.target.value })}
+                        className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
+                      />
+                    </div>
+                    <label className={`flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/60 p-4 text-xs font-semibold cursor-pointer ${ui.goldText}`}>
                       <Upload className="w-4 h-4" />
-                      {uploading === 'heroVideo' ? 'Uploading new Hero film...' : 'Upload New Seasonal Hero Video (.mp4)'}
+                      {uploading === 'heroVideo' ? 'Uploading new Hero film...' : 'Upload New Seasonal Hero Video (.mp4 / .webm)'}
                       <input
                         type="file"
                         accept="video/mp4,video/webm"
@@ -3201,58 +3270,153 @@ export default function AdminPortal() {
                     </label>
                   </div>
 
-                  {/* Promo Banner + Delivery + Brand Assets */}
-                  <div className="space-y-3">
-                    <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
-                      Top Promo Banner, Delivery &amp; Gift Box Photo
+                  <div className={`rounded-3xl p-5 sm:p-6 space-y-4 ${ui.card}`}>
+                    <h2 className={`font-royal text-lg font-semibold flex items-center gap-2 ${ui.goldText}`}>
+                      <ShieldCheck className="w-5 h-5 text-[#D4AF37]" />
+                      Home Trust Pillars (3 Promise Cards)
                     </h2>
-                    <input
-                      type="text"
-                      value={settings.announcement_text || ''}
-                      onChange={(e) => setSettings({ ...settings, announcement_text: e.target.value })}
-                      placeholder="Announcement bar text (blank to hide)..."
-                      className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
-                    />
-                    <div className="flex flex-wrap gap-1.5">
-                      {BANNER_PRESETS.map((preset, i) => (
-                        <button
-                          type="button"
-                          key={i}
-                          onClick={() => setSettings({ ...settings, announcement_text: preset })}
-                          className={`rounded-full border px-3 py-1 text-[10.5px] font-medium cursor-pointer ${ui.pillIdle}`}
-                        >
-                          {preset ? `Preset ${i + 1}` : 'Hide Banner'}
-                        </button>
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                      {(settings.trust_pillars || DEFAULT_TRUST_PILLARS).map((pillar, idx) => (
+                        <div key={pillar.id || idx} className={`rounded-2xl p-4 space-y-2 ${ui.cardSub}`}>
+                          <input
+                            value={pillar.short || ''}
+                            onChange={(e) => updateTrustPillar(idx, 'short', e.target.value)}
+                            placeholder="Mobile Short Label"
+                            className={`w-full rounded-xl px-3 py-1.5 text-xs font-semibold ${ui.input}`}
+                          />
+                          <input
+                            value={pillar.title || ''}
+                            onChange={(e) => updateTrustPillar(idx, 'title', e.target.value)}
+                            placeholder="Desktop Heading"
+                            className={`w-full rounded-xl px-3 py-1.5 text-xs ${ui.input}`}
+                          />
+                          <textarea
+                            rows={2}
+                            value={pillar.desc || ''}
+                            onChange={(e) => updateTrustPillar(idx, 'desc', e.target.value)}
+                            placeholder="Promise description..."
+                            className={`w-full rounded-xl px-3 py-1.5 text-xs ${ui.input}`}
+                          />
+                        </div>
                       ))}
                     </div>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                  </div>
+                </div>
+              )}
+
+              {/* SUB-TAB 3: PROMO CODES & BIRTHDAY SURPRISE BOX CURATION */}
+              {storeSubTab === 'promos' && (
+                <div className="space-y-5">
+                  <div className={`rounded-3xl p-5 sm:p-6 space-y-4 ${ui.card}`}>
+                    <h2 className={`font-royal text-lg font-semibold flex items-center gap-2 ${ui.goldText}`}>
+                      <Tag className="w-5 h-5 text-[#D4AF37]" />
+                      Promo &amp; TikTok Discount Codes
+                    </h2>
+                    <form onSubmit={handleAddCoupon} className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+                      <input
+                        required
+                        value={couponForm.code}
+                        onChange={(e) => setCouponForm({ ...couponForm, code: e.target.value.toUpperCase() })}
+                        placeholder="CODE (e.g. BIRTHDAY10)"
+                        className={`col-span-2 rounded-xl px-3.5 py-2.5 text-xs uppercase ${ui.input}`}
+                      />
+                      <select
+                        value={couponForm.discount_type}
+                        onChange={(e) => setCouponForm({ ...couponForm, discount_type: e.target.value })}
+                        className={`rounded-xl px-3 py-2.5 text-xs ${ui.select}`}
+                      >
+                        <option value="percent">% Off</option>
+                        <option value="fixed">GHS Off</option>
+                      </select>
+                      <input
+                        required
+                        type="number"
+                        value={couponForm.discount_value}
+                        onChange={(e) => setCouponForm({ ...couponForm, discount_value: e.target.value })}
+                        placeholder="Discount"
+                        className={`rounded-xl px-3.5 py-2.5 text-xs ${ui.input}`}
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        value={couponForm.min_order_ghs}
+                        onChange={(e) => setCouponForm({ ...couponForm, min_order_ghs: e.target.value })}
+                        placeholder="Min GHS (0=none)"
+                        className={`rounded-xl px-3.5 py-2.5 text-xs ${ui.input}`}
+                      />
+                      <button
+                        type="submit"
+                        className="col-span-2 sm:col-span-1 rounded-full bg-gold-gradient text-[#050505] py-2.5 text-xs font-bold cursor-pointer"
+                      >
+                        + Create
+                      </button>
+                    </form>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                      {coupons.map((cp) => (
+                        <div key={cp.id} className={`rounded-2xl px-4 py-3 flex items-center justify-between gap-3 ${ui.cardSub}`}>
+                          <div>
+                            <span className={`font-royal text-sm font-semibold ${ui.goldText}`}>{cp.code}</span>
+                            <span className={`text-xs ml-2.5 ${ui.textMuted}`}>
+                              {cp.discount_type === 'fixed' ? `GHS ${cp.discount_value} Off` : `${cp.discount_value}% Off`}
+                              {cp.min_order_ghs > 0 ? ` · Min GHS ${cp.min_order_ghs}` : ''} · Used {cp.usage_count || 0}×
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => toggleCoupon(cp)}
+                              className={`rounded-full px-3 py-1 text-[10.5px] font-bold cursor-pointer ${
+                                cp.is_active
+                                  ? 'bg-[#047857] text-white border border-[#065F46]'
+                                  : 'bg-[#4B5563] text-white border border-[#374151]'
+                              }`}
+                            >
+                              {cp.is_active ? 'Active' : 'Paused'}
+                            </button>
+                            <button onClick={() => deleteCoupon(cp)} className={`${ui.textSoft} hover:text-rose-500 cursor-pointer`}>
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Birthday Surprise Box Pricing & Product Curation */}
+                  <div className={`rounded-3xl p-5 sm:p-6 space-y-5 ${ui.cardGold}`}>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Kumasi (GHS)</label>
-                        <input
-                          type="number"
-                          value={settings.delivery_kumasi_ghs ?? 30}
-                          onChange={(e) => setSettings({ ...settings, delivery_kumasi_ghs: e.target.value })}
-                          className={`w-full rounded-xl px-3 py-2 text-sm ${ui.input}`}
-                        />
+                        <h2 className={`font-royal text-lg font-semibold flex items-center gap-2 ${ui.goldText}`}>
+                          <Gift className="w-5 h-5 text-[#D4AF37]" />
+                          Birthday Surprise Box Settings &amp; Products
+                        </h2>
+                        <p className={`text-xs mt-0.5 ${ui.textMuted}`}>
+                          Set your bundle discount, optional velvet box fee, and toggle which items appear in each step.
+                        </p>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTab('stock');
+                          openNewProduct('box-addons');
+                        }}
+                        className="rounded-full bg-gold-gradient text-[#050505] px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer self-start"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add Box Add-On
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div>
-                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Nationwide (GHS)</label>
-                        <input
-                          type="number"
-                          value={settings.delivery_nationwide_ghs ?? 50}
-                          onChange={(e) => setSettings({ ...settings, delivery_nationwide_ghs: e.target.value })}
-                          className={`w-full rounded-xl px-3 py-2 text-sm ${ui.input}`}
-                        />
-                      </div>
-                      <div>
-                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Box Discount (%)</label>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Bundle Discount (%)</label>
                         <input
                           type="number"
                           min="0"
                           max="30"
                           value={settings.box_discount_pct ?? 5}
                           onChange={(e) => setSettings({ ...settings, box_discount_pct: e.target.value })}
-                          className={`w-full rounded-xl px-3 py-2 text-sm ${ui.input}`}
+                          className={`w-full rounded-xl px-3 py-2 text-xs font-semibold ${ui.input}`}
                         />
                       </div>
                       <div>
@@ -3263,181 +3427,67 @@ export default function AdminPortal() {
                           value={settings.box_base_fee_ghs ?? 0}
                           onChange={(e) => setSettings({ ...settings, box_base_fee_ghs: e.target.value })}
                           placeholder="0 = Free"
-                          className={`w-full rounded-xl px-3 py-2 text-sm ${ui.input}`}
+                          className={`w-full rounded-xl px-3 py-2 text-xs font-semibold ${ui.input}`}
                         />
                       </div>
                     </div>
-                    <div>
-                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Delivery Info Note (Concierge Modal)</label>
-                      <input
-                        value={settings.delivery_note || ''}
-                        onChange={(e) => setSettings({ ...settings, delivery_note: e.target.value })}
-                        placeholder="Same-day rider dispatch across Kumasi..."
-                        className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
-                      />
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {[
+                        { title: 'Step 1 · Hero Perfumes', items: products.filter((p) => p.category === 'perfume') },
+                        { title: 'Step 2 · Body Sprays', items: products.filter((p) => p.category === 'spray') },
+                        {
+                          title: 'Step 3 · Jewelry & Box Add-Ons',
+                          items: products.filter((p) => !['perfume', 'spray', 'giftset'].includes(p.category)),
+                        },
+                      ].map((col) => (
+                        <div key={col.title} className={`rounded-2xl p-4 space-y-2 ${ui.card}`}>
+                          <p className={`text-[11px] font-bold uppercase tracking-wider ${ui.goldText}`}>
+                            {col.title}
+                          </p>
+                          <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
+                            {col.items.map((p) => {
+                              const included = p.in_surprise_box !== false;
+                              return (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onClick={() => toggleSurpriseBox(p)}
+                                  className={`w-full rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-left text-xs border transition-all cursor-pointer ${
+                                    included
+                                      ? isLight
+                                        ? 'border-[#047857] bg-[#ECFDF5] text-[#064E3B]'
+                                        : 'border-[#059669] bg-[#064E3B]/55 text-white'
+                                      : `${ui.cardSub} opacity-65`
+                                  }`}
+                                >
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <img src={p.flacon_url} alt="" className="w-7 h-7 object-contain flex-shrink-0" />
+                                    <span className="font-semibold truncate">{p.name}</span>
+                                  </div>
+                                  <span
+                                    className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full flex-shrink-0 ${
+                                      included ? 'bg-[#047857] text-white' : 'bg-[#4B5563] text-white'
+                                    }`}
+                                  >
+                                    {included ? 'In Box' : 'Hidden'}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 </div>
+              )}
 
-                {/* Contact, Alerts, Socials & Exchange Rates */}
-                <div className="space-y-3 pb-6 border-b border-black/10">
+              {/* SUB-TAB 4: WHOLESALE DESK */}
+              {storeSubTab === 'wholesale' && (
+                <div className={`rounded-3xl p-5 sm:p-6 space-y-4 ${ui.card}`}>
                   <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
-                    Contact, Order Alert Email, Socials &amp; Live Exchange Rates
-                  </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-                    <div>
-                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>WhatsApp Number</label>
-                      <input
-                        value={settings.whatsapp_number || ''}
-                        onChange={(e) => setSettings({ ...settings, whatsapp_number: e.target.value })}
-                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
-                      />
-                    </div>
-                    <div>
-                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Order Alert Email</label>
-                      <input
-                        type="email"
-                        value={settings.admin_notify_email || ''}
-                        onChange={(e) => setSettings({ ...settings, admin_notify_email: e.target.value })}
-                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
-                      />
-                    </div>
-                    <div>
-                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Public Email</label>
-                      <input
-                        type="email"
-                        value={settings.contact_email || ''}
-                        onChange={(e) => setSettings({ ...settings, contact_email: e.target.value })}
-                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
-                      />
-                    </div>
-                    <div>
-                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>1 USD in GHS</label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        value={settings.usd_rate || 15.2}
-                        onChange={(e) => setSettings({ ...settings, usd_rate: e.target.value })}
-                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
-                      />
-                    </div>
-                    <div>
-                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>1 GBP in GHS</label>
-                      <input
-                        type="number"
-                        step="0.1"
-                        value={settings.gbp_rate || 19.4}
-                        onChange={(e) => setSettings({ ...settings, gbp_rate: e.target.value })}
-                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
-                      />
-                    </div>
-                    <div>
-                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>TikTok Handle</label>
-                      <input
-                        value={settings.tiktok_handle || ''}
-                        onChange={(e) => setSettings({ ...settings, tiktok_handle: e.target.value })}
-                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
-                      />
-                    </div>
-                    <div>
-                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Instagram Handle</label>
-                      <input
-                        value={settings.instagram_handle || ''}
-                        onChange={(e) => setSettings({ ...settings, instagram_handle: e.target.value })}
-                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
-                      />
-                    </div>
-                    <div>
-                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Linktree URL</label>
-                      <input
-                        value={settings.linktree_url || ''}
-                        onChange={(e) => setSettings({ ...settings, linktree_url: e.target.value })}
-                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
-                      />
-                    </div>
-                    <div>
-                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Store Location</label>
-                      <input
-                        value={settings.store_location || ''}
-                        onChange={(e) => setSettings({ ...settings, store_location: e.target.value })}
-                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
-                      />
-                    </div>
-                    <div>
-                      <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Opening Hours</label>
-                      <input
-                        value={settings.store_hours || ''}
-                        onChange={(e) => setSettings({ ...settings, store_hours: e.target.value })}
-                        className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Paystack MoMo & Card Checkout Controls */}
-                  <div className={`rounded-2xl p-4 mt-3 space-y-3 ${ui.cardSub}`}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-bold">Paystack Instant Checkout (MTN MoMo · Telecel · Card)</p>
-                        <p className={`text-[11px] ${ui.textMuted}`}>
-                          Paste your Live Public Key (`pk_live_...`) here anytime to switch from Test Mode to Live Mode.
-                        </p>
-                      </div>
-                      <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={settings.paystack_enabled !== false}
-                          onChange={(e) => setSettings({ ...settings, paystack_enabled: e.target.checked })}
-                          className="accent-[#D4AF37]"
-                        />
-                        Paystack Enabled
-                      </label>
-                    </div>
-                    <input
-                      value={settings.paystack_public_key || ''}
-                      onChange={(e) => setSettings({ ...settings, paystack_public_key: e.target.value.trim() })}
-                      placeholder="pk_test_... or pk_live_..."
-                      className={`w-full rounded-xl px-3.5 py-2 text-xs font-mono ${ui.input}`}
-                    />
-                  </div>
-                </div>
-
-                {/* Trust Pillars Editor (Home Community Section) */}
-                <div className="space-y-3 pb-6 border-b border-black/10">
-                  <h2 className={`font-royal text-lg font-semibold flex items-center gap-2 ${ui.goldText}`}>
-                    <ShieldCheck className="w-5 h-5 text-[#D4AF37]" />
-                    Home Trust Pillars (3 Promise Cards)
-                  </h2>
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-                    {(settings.trust_pillars || DEFAULT_TRUST_PILLARS).map((pillar, idx) => (
-                      <div key={pillar.id || idx} className={`rounded-2xl p-4 space-y-2 ${ui.cardSub}`}>
-                        <input
-                          value={pillar.short || ''}
-                          onChange={(e) => updateTrustPillar(idx, 'short', e.target.value)}
-                          placeholder="Mobile Short Label"
-                          className={`w-full rounded-xl px-3 py-1.5 text-xs font-semibold ${ui.input}`}
-                        />
-                        <input
-                          value={pillar.title || ''}
-                          onChange={(e) => updateTrustPillar(idx, 'title', e.target.value)}
-                          placeholder="Desktop Heading"
-                          className={`w-full rounded-xl px-3 py-1.5 text-xs ${ui.input}`}
-                        />
-                        <textarea
-                          rows={2}
-                          value={pillar.desc || ''}
-                          onChange={(e) => updateTrustPillar(idx, 'desc', e.target.value)}
-                          placeholder="Promise description..."
-                          className={`w-full rounded-xl px-3 py-1.5 text-xs ${ui.input}`}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Wholesale Tiers & Brand Focus Pills */}
-                <div className="space-y-3">
-                  <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
-                    Wholesale Tiers &amp; Reseller Brands
+                    Wholesale &amp; Reseller Tiers
                   </h2>
                   <div>
                     <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>
@@ -3458,14 +3508,14 @@ export default function AdminPortal() {
                       className={`w-full rounded-xl px-3.5 py-2.5 text-xs ${ui.input}`}
                     />
                   </div>
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     {(settings.wholesale_tiers || WHOLESALE_TIERS).map((tier, idx) => (
-                      <div key={tier.id || idx} className={`rounded-2xl p-4 space-y-2 ${ui.cardSub}`}>
+                      <div key={tier.id || idx} className={`rounded-2xl p-4 space-y-2.5 ${ui.cardSub}`}>
                         <input
                           value={tier.title || ''}
                           onChange={(e) => updateWholesaleTier(idx, 'title', e.target.value)}
                           placeholder="Tier Title"
-                          className={`w-full rounded-xl px-3 py-1.5 text-xs font-semibold ${ui.input}`}
+                          className={`w-full rounded-xl px-3 py-2 text-xs font-semibold ${ui.input}`}
                         />
                         <div className="grid grid-cols-2 gap-2">
                           <input
@@ -3482,120 +3532,122 @@ export default function AdminPortal() {
                           />
                         </div>
                         <textarea
-                          rows={2}
+                          rows={3}
                           value={tier.perks || ''}
                           onChange={(e) => updateWholesaleTier(idx, 'perks', e.target.value)}
                           placeholder="Wholesale benefits..."
-                          className={`w-full rounded-xl px-3 py-1.5 text-xs ${ui.input}`}
+                          className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
                         />
                       </div>
                     ))}
                   </div>
                 </div>
+              )}
 
-                {/* About Us Story, FAQs & Policy Notices */}
-                <div className="space-y-4 pt-6 border-t border-black/10">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* SUB-TAB 5: ABOUT US, FAQS & SHIPPING/RETURN RULES */}
+              {storeSubTab === 'policies' && (
+                <div className="space-y-5">
+                  <div className={`rounded-3xl p-5 sm:p-6 space-y-4 ${ui.card}`}>
                     <div>
                       <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
-                        About Us Story, FAQs &amp; Shipping/Return Rules
+                        About Story, Shipping Cutoffs &amp; Return Window
                       </h2>
                       <p className={`text-[11px] ${ui.textMuted}`}>
-                        Updates `/about`, `/shipping`, and `/returns` live while keeping legal Privacy &amp; Terms protections safe.
+                        Updates `/about`, `/shipping`, and `/returns` live while keeping Privacy &amp; Terms legally protected.
                       </p>
                     </div>
-                  </div>
 
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div className="space-y-2.5">
-                      <label className={`text-[11px] font-semibold block ${ui.textMuted}`}>About Page Headline</label>
-                      <input
-                        value={settings.about_headline || ''}
-                        onChange={(e) => setSettings({ ...settings, about_headline: e.target.value })}
-                        placeholder="Your Destination for Original Scents & Heartfelt Gifts..."
-                        className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-semibold ${ui.input}`}
-                      />
-                      <label className={`text-[11px] font-semibold block ${ui.textMuted}`}>About Porshmens Brand Story</label>
-                      <textarea
-                        rows={5}
-                        value={settings.about_story || ''}
-                        onChange={(e) => setSettings({ ...settings, about_story: e.target.value })}
-                        placeholder="Share your Kumasi story, brands, and values..."
-                        className={`w-full rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${ui.input}`}
-                      />
-                    </div>
-
-                    <div className="space-y-2.5">
-                      <div className="grid grid-cols-3 gap-2">
-                        <div>
-                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Kumasi Cutoff</label>
-                          <input
-                            value={settings.shipping_cutoff_kumasi || ''}
-                            onChange={(e) => setSettings({ ...settings, shipping_cutoff_kumasi: e.target.value })}
-                            placeholder="4:30 PM GMT"
-                            className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
-                          />
-                        </div>
-                        <div>
-                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Nationwide Cutoff</label>
-                          <input
-                            value={settings.shipping_cutoff_nationwide || ''}
-                            onChange={(e) => setSettings({ ...settings, shipping_cutoff_nationwide: e.target.value })}
-                            placeholder="3:00 PM GMT"
-                            className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
-                          />
-                        </div>
-                        <div>
-                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Return Window (hrs)</label>
-                          <input
-                            type="number"
-                            min="12"
-                            max="336"
-                            value={settings.return_window_hours ?? 48}
-                            onChange={(e) => setSettings({ ...settings, return_window_hours: e.target.value })}
-                            className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>
-                          Seasonal / Special Shipping Notice (Optional — highlights on /shipping)
-                        </label>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                      <div className="space-y-2.5">
+                        <label className={`text-[11px] font-semibold block ${ui.textMuted}`}>About Page Headline</label>
                         <input
-                          value={settings.shipping_extra_note || ''}
-                          onChange={(e) => setSettings({ ...settings, shipping_extra_note: e.target.value })}
-                          placeholder="e.g. Festive Week: Order before 2 PM for guaranteed same-day Kumasi delivery"
-                          className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
+                          value={settings.about_headline || ''}
+                          onChange={(e) => setSettings({ ...settings, about_headline: e.target.value })}
+                          placeholder="Your Destination for Original Scents & Heartfelt Gifts..."
+                          className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-semibold ${ui.input}`}
+                        />
+                        <label className={`text-[11px] font-semibold block ${ui.textMuted}`}>About Porshmens Brand Story</label>
+                        <textarea
+                          rows={5}
+                          value={settings.about_story || ''}
+                          onChange={(e) => setSettings({ ...settings, about_story: e.target.value })}
+                          placeholder="Share your Kumasi story, brands, and values..."
+                          className={`w-full rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${ui.input}`}
                         />
                       </div>
 
-                      <div>
-                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>
-                          Additional Return / Policy Note (Optional — highlights on /returns)
-                        </label>
-                        <input
-                          value={settings.returns_extra_note || ''}
-                          onChange={(e) => setSettings({ ...settings, returns_extra_note: e.target.value })}
-                          placeholder="e.g. Clearance sale bottles & personalized ribbon boxes are final sale"
-                          className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
-                        />
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-3 gap-2">
+                          <div>
+                            <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Kumasi Cutoff</label>
+                            <input
+                              value={settings.shipping_cutoff_kumasi || ''}
+                              onChange={(e) => setSettings({ ...settings, shipping_cutoff_kumasi: e.target.value })}
+                              placeholder="4:30 PM GMT"
+                              className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                            />
+                          </div>
+                          <div>
+                            <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Nationwide Cutoff</label>
+                            <input
+                              value={settings.shipping_cutoff_nationwide || ''}
+                              onChange={(e) => setSettings({ ...settings, shipping_cutoff_nationwide: e.target.value })}
+                              placeholder="3:00 PM GMT"
+                              className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                            />
+                          </div>
+                          <div>
+                            <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Return Window (hrs)</label>
+                            <input
+                              type="number"
+                              min="12"
+                              max="336"
+                              value={settings.return_window_hours ?? 48}
+                              onChange={(e) => setSettings({ ...settings, return_window_hours: e.target.value })}
+                              className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>
+                            Seasonal / Special Shipping Notice (highlights on /shipping)
+                          </label>
+                          <input
+                            value={settings.shipping_extra_note || ''}
+                            onChange={(e) => setSettings({ ...settings, shipping_extra_note: e.target.value })}
+                            placeholder="e.g. Festive Week: Order before 2 PM for same-day Kumasi dispatch"
+                            className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
+                          />
+                        </div>
+
+                        <div>
+                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>
+                            Additional Return / Policy Note (highlights on /returns)
+                          </label>
+                          <input
+                            value={settings.returns_extra_note || ''}
+                            onChange={(e) => setSettings({ ...settings, returns_extra_note: e.target.value })}
+                            placeholder="e.g. Clearance items & personalized ribbon boxes are final sale"
+                            className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Interactive FAQ Manager */}
-                  <div className="space-y-2.5 pt-2">
+                  {/* Interactive FAQ Manager Card */}
+                  <div className={`rounded-3xl p-5 sm:p-6 space-y-4 ${ui.card}`}>
                     <div className="flex items-center justify-between">
-                      <label className={`text-xs font-bold ${ui.goldText}`}>
+                      <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
                         Frequently Asked Questions ({(settings.faqs || DEFAULT_FAQS).length})
-                      </label>
+                      </h2>
                       <button
                         type="button"
                         onClick={addFaq}
-                        className="rounded-full bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/60 px-3 py-1 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="rounded-full bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/60 px-3.5 py-1.5 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
-                        <Plus className="w-3 h-3" />
+                        <Plus className="w-3.5 h-3.5" />
                         Add FAQ
                       </button>
                     </div>
@@ -3630,14 +3682,7 @@ export default function AdminPortal() {
                     </div>
                   </div>
                 </div>
-
-                <button
-                  type="submit"
-                  className="w-full sm:w-auto rounded-full bg-gold-gradient text-[#050505] px-8 py-3.5 text-xs font-bold cursor-pointer shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
-                >
-                  Save All Live Store Settings
-                </button>
-              </form>
+              )}
             </div>
           )}
         </main>
