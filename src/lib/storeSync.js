@@ -78,6 +78,29 @@ export const DEFAULT_WHOLESALE_BRANDS = [
   'Giftsets & Sprays',
 ];
 
+export const DEFAULT_FAQS = [
+  {
+    q: 'Are perfumes sold at Porshmens Perfume 100% original?',
+    a: 'Yes — 100% authentic and factory-sealed. We source directly from trusted distributors of Lattafa, Afnan, Armaf, and Rave. Every buyer is welcome to inspect batch seals and flacons upon delivery or pickup at our Atonsu, Kumasi boutique.',
+  },
+  {
+    q: 'Do you deliver outside Kumasi (Accra, Takoradi, Tamale & nationwide)?',
+    a: 'Yes! We dispatch same-day across Kumasi (Atonsu, Adum, KNUST, Santasi, Ahodwo & environs) and ship safely bubble-wrapped parcels next-day nationwide to Accra, Tema, Takoradi, Cape Coast, Sunyani, Tamale, Ho, and beyond.',
+  },
+  {
+    q: 'Can I customize a Birthday Surprise Box with perfume and gold jewelry?',
+    a: 'Absolutely. Use our interactive Gift Atelier on the homepage to pair any in-stock perfume with an optional body spray duo, 18k gold-tone necklace, bracelet, or anklet, and a complimentary handwritten card inside our matte-black velvet box.',
+  },
+  {
+    q: 'Can I order from abroad (UK, USA, Canada, Europe) to surprise someone in Ghana?',
+    a: 'Yes! Switch currency to USD or GBP, pay securely online with Visa or Mastercard via Paystack, add a birthday card message, and we deliver straight to your loved one in Kumasi or anywhere in Ghana.',
+  },
+  {
+    q: 'Do you offer wholesale prices for resellers and event favors?',
+    a: 'Yes! Our Wholesale & Reseller Desk serves vendors, campus sellers, salons, and wedding/corporate events across Ghana starting from 6+ bottles, 12+ bottles, and 24+ master cartons.',
+  },
+];
+
 export const DEFAULT_SETTINGS = {
   announcement_text: 'Same-Day Kumasi Delivery · Free Birthday Gift Card on All Surprise Boxes',
   whatsapp_number: BRAND.whatsappNumber,
@@ -109,6 +132,15 @@ export const DEFAULT_SETTINGS = {
   bag_image_url: BRAND.assets.bagFull,
   paystack_enabled: true,
   paystack_public_key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || '',
+  about_headline: 'Your Destination for Original Scents & Heartfelt Gifts in Ghana',
+  about_story:
+    'Founded in Atonsu, Kumasi (Ashanti Region, Ghana), Porshmens Perfume was created with one simple promise: making 100% authentic Middle Eastern & luxury fragrances, thoughtfully wrapped birthday surprise boxes, and 18k gold-tone jewelry effortless to shop — whether you are buying a single signature bottle or stocking your own perfume business. We specialize in long-lasting, compliment-pulling original houses including Lattafa, Afnan, Armaf, Rave, and Matelot.',
+  faqs: DEFAULT_FAQS,
+  shipping_cutoff_kumasi: '4:30 PM GMT',
+  shipping_cutoff_nationwide: '3:00 PM GMT',
+  shipping_extra_note: '',
+  return_window_hours: 48,
+  returns_extra_note: '',
 };
 
 export const DEFAULT_CATEGORIES = [
@@ -623,6 +655,14 @@ export async function fetchLiveStoreData() {
         paystack_enabled: s.paystack_enabled !== false,
         paystack_public_key:
           s.paystack_public_key || import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || '',
+        about_headline: s.about_headline || DEFAULT_SETTINGS.about_headline,
+        about_story: s.about_story || DEFAULT_SETTINGS.about_story,
+        faqs: Array.isArray(s.faqs) && s.faqs.length > 0 ? s.faqs : DEFAULT_FAQS,
+        shipping_cutoff_kumasi: s.shipping_cutoff_kumasi || DEFAULT_SETTINGS.shipping_cutoff_kumasi,
+        shipping_cutoff_nationwide: s.shipping_cutoff_nationwide || DEFAULT_SETTINGS.shipping_cutoff_nationwide,
+        shipping_extra_note: s.shipping_extra_note || '',
+        return_window_hours: Number(s.return_window_hours || 48),
+        returns_extra_note: s.returns_extra_note || '',
       };
     }
 

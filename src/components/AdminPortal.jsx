@@ -40,6 +40,7 @@ import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
 import {
   DEFAULT_STORE,
   DEFAULT_CATEGORIES,
+  DEFAULT_FAQS,
   DEFAULT_TRUST_PILLARS,
   DEFAULT_WHOLESALE_BRANDS,
   buildStoreWhatsAppUrl,
@@ -382,6 +383,7 @@ export default function AdminPortal() {
           Array.isArray(s.data.trust_pillars) && s.data.trust_pillars.length > 0
             ? s.data.trust_pillars
             : DEFAULT_TRUST_PILLARS,
+        faqs: Array.isArray(s.data.faqs) && s.data.faqs.length > 0 ? s.data.faqs : DEFAULT_FAQS,
       });
     }
     setLoading(false);
@@ -1043,6 +1045,24 @@ export default function AdminPortal() {
     setSettings({ ...settings, trust_pillars: pillars });
   };
 
+  const updateFaq = (idx, field, val) => {
+    const list = Array.isArray(settings.faqs) ? [...settings.faqs] : [...DEFAULT_FAQS];
+    list[idx] = { ...list[idx], [field]: val };
+    setSettings({ ...settings, faqs: list });
+  };
+
+  const addFaq = () => {
+    const list = Array.isArray(settings.faqs) ? [...settings.faqs] : [...DEFAULT_FAQS];
+    list.push({ q: '', a: '' });
+    setSettings({ ...settings, faqs: list });
+  };
+
+  const removeFaq = (idx) => {
+    const list = Array.isArray(settings.faqs) ? [...settings.faqs] : [...DEFAULT_FAQS];
+    list.splice(idx, 1);
+    setSettings({ ...settings, faqs: list });
+  };
+
   const handleSaveSettings = async (e) => {
     e.preventDefault();
     if (!supabase) return;
@@ -1083,6 +1103,14 @@ export default function AdminPortal() {
       bag_image_url: settings.bag_image_url || BRAND.assets.bagFull,
       paystack_enabled: settings.paystack_enabled !== false,
       paystack_public_key: settings.paystack_public_key || '',
+      about_headline: settings.about_headline || '',
+      about_story: settings.about_story || '',
+      faqs: (settings.faqs || DEFAULT_FAQS).filter((f) => f.q?.trim() && f.a?.trim()),
+      shipping_cutoff_kumasi: settings.shipping_cutoff_kumasi || '4:30 PM GMT',
+      shipping_cutoff_nationwide: settings.shipping_cutoff_nationwide || '3:00 PM GMT',
+      shipping_extra_note: settings.shipping_extra_note || '',
+      return_window_hours: Number(settings.return_window_hours || 48),
+      returns_extra_note: settings.returns_extra_note || '',
       updated_at: new Date().toISOString(),
     });
     if (error) flash(`Error: ${error.message}`);
@@ -3462,6 +3490,144 @@ export default function AdminPortal() {
                         />
                       </div>
                     ))}
+                  </div>
+                </div>
+
+                {/* About Us Story, FAQs & Policy Notices */}
+                <div className="space-y-4 pt-6 border-t border-black/10">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                        About Us Story, FAQs &amp; Shipping/Return Rules
+                      </h2>
+                      <p className={`text-[11px] ${ui.textMuted}`}>
+                        Updates `/about`, `/shipping`, and `/returns` live while keeping legal Privacy &amp; Terms protections safe.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <div className="space-y-2.5">
+                      <label className={`text-[11px] font-semibold block ${ui.textMuted}`}>About Page Headline</label>
+                      <input
+                        value={settings.about_headline || ''}
+                        onChange={(e) => setSettings({ ...settings, about_headline: e.target.value })}
+                        placeholder="Your Destination for Original Scents & Heartfelt Gifts..."
+                        className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-semibold ${ui.input}`}
+                      />
+                      <label className={`text-[11px] font-semibold block ${ui.textMuted}`}>About Porshmens Brand Story</label>
+                      <textarea
+                        rows={5}
+                        value={settings.about_story || ''}
+                        onChange={(e) => setSettings({ ...settings, about_story: e.target.value })}
+                        placeholder="Share your Kumasi story, brands, and values..."
+                        className={`w-full rounded-xl px-3.5 py-2.5 text-xs leading-relaxed ${ui.input}`}
+                      />
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <div className="grid grid-cols-3 gap-2">
+                        <div>
+                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Kumasi Cutoff</label>
+                          <input
+                            value={settings.shipping_cutoff_kumasi || ''}
+                            onChange={(e) => setSettings({ ...settings, shipping_cutoff_kumasi: e.target.value })}
+                            placeholder="4:30 PM GMT"
+                            className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                          />
+                        </div>
+                        <div>
+                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Nationwide Cutoff</label>
+                          <input
+                            value={settings.shipping_cutoff_nationwide || ''}
+                            onChange={(e) => setSettings({ ...settings, shipping_cutoff_nationwide: e.target.value })}
+                            placeholder="3:00 PM GMT"
+                            className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                          />
+                        </div>
+                        <div>
+                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Return Window (hrs)</label>
+                          <input
+                            type="number"
+                            min="12"
+                            max="336"
+                            value={settings.return_window_hours ?? 48}
+                            onChange={(e) => setSettings({ ...settings, return_window_hours: e.target.value })}
+                            className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>
+                          Seasonal / Special Shipping Notice (Optional — highlights on /shipping)
+                        </label>
+                        <input
+                          value={settings.shipping_extra_note || ''}
+                          onChange={(e) => setSettings({ ...settings, shipping_extra_note: e.target.value })}
+                          placeholder="e.g. Festive Week: Order before 2 PM for guaranteed same-day Kumasi delivery"
+                          className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+
+                      <div>
+                        <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>
+                          Additional Return / Policy Note (Optional — highlights on /returns)
+                        </label>
+                        <input
+                          value={settings.returns_extra_note || ''}
+                          onChange={(e) => setSettings({ ...settings, returns_extra_note: e.target.value })}
+                          placeholder="e.g. Clearance sale bottles & personalized ribbon boxes are final sale"
+                          className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Interactive FAQ Manager */}
+                  <div className="space-y-2.5 pt-2">
+                    <div className="flex items-center justify-between">
+                      <label className={`text-xs font-bold ${ui.goldText}`}>
+                        Frequently Asked Questions ({(settings.faqs || DEFAULT_FAQS).length})
+                      </label>
+                      <button
+                        type="button"
+                        onClick={addFaq}
+                        className="rounded-full bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/60 px-3 py-1 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        Add FAQ
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                      {(settings.faqs || DEFAULT_FAQS).map((faq, idx) => (
+                        <div key={idx} className={`rounded-2xl p-3.5 space-y-2 ${ui.cardSub}`}>
+                          <div className="flex items-center gap-2">
+                            <input
+                              value={faq.q || ''}
+                              onChange={(e) => updateFaq(idx, 'q', e.target.value)}
+                              placeholder="Customer question..."
+                              className={`flex-1 rounded-xl px-3 py-1.5 text-xs font-semibold ${ui.input}`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeFaq(idx)}
+                              title="Remove FAQ"
+                              className={`p-1.5 rounded-full cursor-pointer ${ui.textSoft} hover:text-rose-500`}
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          <textarea
+                            rows={2}
+                            value={faq.a || ''}
+                            onChange={(e) => updateFaq(idx, 'a', e.target.value)}
+                            placeholder="Clear answer..."
+                            className={`w-full rounded-xl px-3 py-1.5 text-xs ${ui.input}`}
+                          />
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
 

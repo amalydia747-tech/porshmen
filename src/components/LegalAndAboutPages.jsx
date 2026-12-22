@@ -16,7 +16,7 @@ import {
   PackageCheck,
 } from 'lucide-react';
 import { BRAND } from '../data/catalog';
-import { buildStoreWhatsAppUrl } from '../lib/storeSync';
+import { DEFAULT_FAQS, DEFAULT_SETTINGS, buildStoreWhatsAppUrl } from '../lib/storeSync';
 
 const FAQS = [
   {
@@ -68,6 +68,14 @@ export default function LegalAndAboutPages({
   const hours = settings?.store_hours || BRAND.hours;
   const kumasiFee = settings?.delivery_kumasi_ghs ?? 30;
   const nationwideFee = settings?.delivery_nationwide_ghs ?? 50;
+  const aboutHeadline = settings?.about_headline || DEFAULT_SETTINGS.about_headline;
+  const aboutStory = settings?.about_story || DEFAULT_SETTINGS.about_story;
+  const liveFaqs = Array.isArray(settings?.faqs) && settings.faqs.length > 0 ? settings.faqs : DEFAULT_FAQS;
+  const cutoffKumasi = settings?.shipping_cutoff_kumasi || '4:30 PM GMT';
+  const cutoffNationwide = settings?.shipping_cutoff_nationwide || '3:00 PM GMT';
+  const shippingExtraNote = settings?.shipping_extra_note || '';
+  const returnWindowHours = Number(settings?.return_window_hours || 48);
+  const returnsExtraNote = settings?.returns_extra_note || '';
 
   return (
     <div className="min-h-screen bg-[#F7F7F9] text-[#050505] pb-24">
@@ -182,22 +190,11 @@ export default function LegalAndAboutPages({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-8 rounded-3xl bg-white border border-black/8 p-6 sm:p-9 space-y-5 shadow-sm">
                 <h2 className="font-royal text-2xl sm:text-3xl text-[#050505]">
-                  Your Destination for Original Scents &amp; Heartfelt Gifts in Ghana
+                  {aboutHeadline}
                 </h2>
-                <p className="text-sm sm:text-[15px] text-black/75 leading-relaxed">
-                  Founded in <strong>Atonsu, Kumasi (Ashanti Region, Ghana)</strong>,{' '}
-                  <strong>Porshmens Perfume</strong> was created with one simple promise: making
-                  100% authentic Middle Eastern &amp; luxury fragrances, thoughtfully wrapped
-                  birthday surprise boxes, and 18k gold-tone jewelry effortless to shop — whether
-                  you are buying a single signature bottle or stocking your own perfume business.
-                </p>
-                <p className="text-sm sm:text-[15px] text-black/75 leading-relaxed">
-                  We specialize in long-lasting, compliment-pulling original houses including{' '}
-                  <strong>Lattafa, Afnan, Armaf, Rave, and Matelot</strong>. Every bottle leaves
-                  our Kumasi boutique factory-sealed, inspected, and packed with care for same-day
-                  rider delivery across Kumasi or secure next-day parcel delivery nationwide across
-                  Accra, Tema, Takoradi, Cape Coast, Sunyani, and Tamale.
-                </p>
+                <div className="space-y-3 text-sm sm:text-[15px] text-black/75 leading-relaxed whitespace-pre-line">
+                  {aboutStory}
+                </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
                   {[
@@ -267,11 +264,11 @@ export default function LegalAndAboutPages({
               </div>
             </div>
 
-            {/* Interactive FAQ Section */}
+            {/* Interactive FAQ Section (Live Editable from /admin) */}
             <section className="rounded-3xl bg-white border border-black/8 p-6 sm:p-9 space-y-4 shadow-sm">
               <h2 className="font-royal text-2xl sm:text-3xl">Frequently Asked Questions</h2>
               <div className="space-y-2.5">
-                {FAQS.map((item, idx) => {
+                {liveFaqs.map((item, idx) => {
                   const open = openFaq === idx;
                   return (
                     <div key={item.q} className="rounded-2xl border border-black/10 overflow-hidden">
@@ -324,11 +321,20 @@ export default function LegalAndAboutPages({
               </div>
             </div>
 
+            {shippingExtraNote && (
+              <div className="rounded-2xl bg-[#FAF4E4] border border-[#D4AF37]/60 p-4 text-xs sm:text-sm text-[#111114] font-medium">
+                <span className="font-bold text-[#9C7218] uppercase tracking-wider text-[11px] block mb-1">
+                  Important Shipping Notice
+                </span>
+                {shippingExtraNote}
+              </div>
+            )}
+
             <section className="space-y-2">
               <h2 className="font-royal text-xl text-[#050505]">1. Order Processing &amp; Cutoff Times</h2>
               <ul className="list-disc pl-5 space-y-1.5">
-                <li><strong>Kumasi Same-Day Delivery:</strong> Orders confirmed before <strong>4:30 PM GMT</strong> (Monday–Saturday) are dispatched the same day via dedicated rider.</li>
-                <li><strong>Nationwide Ghana Parcels:</strong> Orders confirmed before <strong>3:00 PM GMT</strong> ship out the same day or next morning via trusted express courier / VIP station parcel for next-day arrival.</li>
+                <li><strong>Kumasi Same-Day Delivery:</strong> Orders confirmed before <strong>{cutoffKumasi}</strong> (Monday–Saturday) are dispatched the same day via dedicated rider.</li>
+                <li><strong>Nationwide Ghana Parcels:</strong> Orders confirmed before <strong>{cutoffNationwide}</strong> ship out the same day or next morning via trusted express courier / VIP station parcel for next-day arrival.</li>
                 <li><strong>Free Boutique Pickup:</strong> Pick up directly at our showroom in <strong>{location}</strong> during opening hours ({hours}) at zero delivery cost.</li>
               </ul>
             </section>
@@ -384,9 +390,18 @@ export default function LegalAndAboutPages({
               </div>
             </div>
 
+            {returnsExtraNote && (
+              <div className="rounded-2xl bg-[#FAF4E4] border border-[#D4AF37]/60 p-4 text-xs sm:text-sm text-[#111114] font-medium">
+                <span className="font-bold text-[#9C7218] uppercase tracking-wider text-[11px] block mb-1">
+                  Additional Store Policy Note
+                </span>
+                {returnsExtraNote}
+              </div>
+            )}
+
             <section className="space-y-2">
-              <h2 className="font-royal text-xl text-[#050505]">1. Eligible Returns &amp; Exchanges (48 Hours)</h2>
-              <p>You may request a free replacement, exchange, or refund within <strong>48 hours</strong> of receiving your order if:</p>
+              <h2 className="font-royal text-xl text-[#050505]">1. Eligible Returns &amp; Exchanges ({returnWindowHours} Hours)</h2>
+              <p>You may request a free replacement, exchange, or refund within <strong>{returnWindowHours} hours</strong> of receiving your order if:</p>
               <ul className="list-disc pl-5 space-y-1.5">
                 <li>You received the wrong fragrance, gift set, or jewelry item.</li>
                 <li>Your bottle arrived physically broken, leaking, or damaged during transit (please share a quick unboxing photo or short video via WhatsApp within 24–48 hours).</li>
