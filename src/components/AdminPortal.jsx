@@ -1474,10 +1474,14 @@ export default function AdminPortal() {
               </div>
               <button
                 type="submit"
-                disabled={loading}
-                className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-sm font-bold cursor-pointer shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
+                disabled={loading || !loginTurnstileToken}
+                className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-sm font-bold cursor-pointer shadow-[0_10px_28px_rgba(212,175,55,0.28)] disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {loading ? 'Signing in...' : 'Enter Management Board'}
+                {loading
+                  ? 'Signing in...'
+                  : !loginTurnstileToken
+                    ? 'Completing Security Check...'
+                    : 'Enter Management Board'}
               </button>
             </form>
           )}

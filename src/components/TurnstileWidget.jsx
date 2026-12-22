@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
 export const TURNSTILE_SITE_KEY =
@@ -26,7 +26,10 @@ function loadTurnstileScript() {
       const check = () => (window.turnstile ? resolve(window.turnstile) : setTimeout(check, 60));
       check();
     };
-    script.onerror = () => resolve(null);
+    script.onerror = () => {
+      turnstileScriptPromise = null;
+      resolve(null);
+    };
     document.head.appendChild(script);
   });
 
@@ -41,7 +44,7 @@ export async function verifyTurnstileToken(token, action) {
   if (!token) {
     return {
       ok: false,
-      message: 'Please wait a moment for the quick security check to finish, then try again.',
+      message: 'Please wait a moment for the security check to finish, then try again.',
     };
   }
   try {
@@ -61,7 +64,8 @@ export async function verifyTurnstileToken(token, action) {
 }
 
 /**
- * Explicit-render Cloudflare Turnstile widget with automatic single-use token reset.
+ * Explicit-render Cloudflare Turnstile widget with automatic single-use token reset
+ * and clean retry fallback if a slow network interrupts loading.
  */
 export default function TurnstileWidget({
   action = 'review',
@@ -75,6 +79,8 @@ export default function TurnstileWidget({
   const containerRef = useRef(null);
   const widgetIdRef = useRef(null);
   const callbacksRef = useRef({ onVerify, onExpire });
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
     callbacksRef.current = { onVerify, onExpire };
@@ -82,8 +88,15 @@ export default function TurnstileWidget({
 
   useEffect(() => {
     let active = true;
+    setLoadFailed(false);
+    callbacksRef.current.onVerify?.('');
+
     loadTurnstileScript().then((turnstile) => {
-      if (!active || !turnstile || !containerRef.current) return;
+      if (!active) return;
+      if (!turnstile || !containerRef.current) {
+        setLoadFailed(true);
+        return;
+      }
       if (widgetIdRef.current !== null) {
         try {
           turnstile.remove(widgetIdRef.current);
@@ -97,12 +110,16 @@ export default function TurnstileWidget({
         action,
         theme,
         size,
-        callback: (token) => callbacksRef.current.onVerify?.(token),
+        callback: (token) => {
+          setLoadFailed(false);
+          callbacksRef.current.onVerify?.(token);
+        },
         'expired-callback': () => {
           callbacksRef.current.onVerify?.('');
           callbacksRef.current.onExpire?.();
         },
         'error-callback': () => {
+          setLoadFailed(true);
           callbacksRef.current.onVerify?.('');
         },
       });
@@ -119,11 +136,12 @@ export default function TurnstileWidget({
         widgetIdRef.current = null;
       }
     };
-  }, [action, theme, size]);
+  }, [action, theme, size, retryCount]);
 
   // Reset single-use token after every submission attempt
   useEffect(() => {
     if (resetSignal > 0 && widgetIdRef.current !== null && window.turnstile) {
+      callbacksRef.current.onVerify?.('');
       try {
         window.turnstile.reset(widgetIdRef.current);
       } catch {
@@ -132,5 +150,21 @@ export default function TurnstileWidget({
     }
   }, [resetSignal]);
 
-  return <div ref={containerRef} className={`min-h-[65px] ${className}`} />;
+  return (
+    <div className={className}>
+      <div ref={containerRef} className="min-h-[65px]" />
+      {loadFailed && (
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-amber-500">
+          <span>Security check didn&apos;t load.</span>
+          <button
+            type="button"
+            onClick={() => setRetryCount((c) => c + 1)}
+            className="underline font-semibold cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+    </div>
+  );
 }

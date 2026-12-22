@@ -1016,13 +1016,15 @@ export default function CartDrawer({
                             <button
                               type="button"
                               onClick={handleDirectMomoCheckout}
-                              disabled={submitting}
-                              className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-[12.5px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_32px_rgba(212,175,55,0.28)] cursor-pointer disabled:opacity-50"
+                              disabled={submitting || !turnstileToken}
+                              className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-[12.5px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_32px_rgba(212,175,55,0.28)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <Smartphone className="w-4 h-4" />
                               {submitting
                                 ? 'Sending Prompt to Your Phone...'
-                                : `Send MoMo Prompt · GHS ${totalPayableGhs.toLocaleString()}`}
+                                : !turnstileToken
+                                  ? 'Completing Security Check...'
+                                  : `Send MoMo Prompt · GHS ${totalPayableGhs.toLocaleString()}`}
                             </button>
                             <p className="text-[10px] text-center text-white/50 flex items-center justify-center gap-1">
                               <ShieldCheck className="w-3 h-3 text-[#D4AF37]" />
@@ -1034,13 +1036,15 @@ export default function CartDrawer({
                             <button
                               type="button"
                               onClick={handlePaystackCheckout}
-                              disabled={submitting}
-                              className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-[12.5px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_32px_rgba(212,175,55,0.28)] cursor-pointer disabled:opacity-50"
+                              disabled={submitting || !turnstileToken}
+                              className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-[12.5px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_32px_rgba(212,175,55,0.28)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <CreditCard className="w-4 h-4" />
                               {submitting
                                 ? 'Opening Secure Card Form...'
-                                : `Pay by Card · GHS ${totalPayableGhs.toLocaleString()}`}
+                                : !turnstileToken
+                                  ? 'Completing Security Check...'
+                                  : `Pay by Card · GHS ${totalPayableGhs.toLocaleString()}`}
                             </button>
                             <p className="text-[10px] text-center text-white/50 flex items-center justify-center gap-1">
                               <ShieldCheck className="w-3 h-3 text-[#D4AF37]" />
@@ -1054,11 +1058,13 @@ export default function CartDrawer({
                     {/* SECONDARY: WHATSAPP MANUAL ORDER */}
                     <button
                       onClick={handleCheckoutWhatsApp}
-                      disabled={submitting}
-                      className="w-full rounded-full border border-white/20 hover:border-[#D4AF37] text-white py-2.5 text-[12px] font-semibold flex items-center justify-center gap-2 cursor-pointer"
+                      disabled={submitting || !turnstileToken}
+                      className="w-full rounded-full border border-white/20 hover:border-[#D4AF37] text-white py-2.5 text-[12px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
                       <MessageCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
-                      Or Order on WhatsApp (Pay on Delivery) →
+                      {!turnstileToken
+                        ? 'Waiting for Security Check...'
+                        : 'Or Order on WhatsApp (Pay on Delivery) →'}
                     </button>
 
                     <button

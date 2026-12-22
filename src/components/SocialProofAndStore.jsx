@@ -339,10 +339,14 @@ export default function SocialProofAndStore({
 
                   <button
                     type="submit"
-                    disabled={submitting}
-                    className="w-full rounded-full bg-gold-gradient text-[#050505] py-3 text-xs font-bold cursor-pointer shadow-md"
+                    disabled={submitting || !turnstileToken}
+                    className="w-full rounded-full bg-gold-gradient text-[#050505] py-3 text-xs font-bold cursor-pointer shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {submitting ? 'Submitting...' : 'Submit Review for Approval'}
+                    {submitting
+                      ? 'Submitting...'
+                      : !turnstileToken
+                        ? 'Completing Security Check...'
+                        : 'Submit Review for Approval'}
                   </button>
                 </form>
               )}
