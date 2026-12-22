@@ -34,6 +34,10 @@ import {
   Zap,
   Users,
   SlidersHorizontal,
+  Eye,
+  Phone,
+  MapPin,
+  CreditCard,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
@@ -303,6 +307,7 @@ export default function AdminPortal() {
 
   // Orders filter & manual order modal
   const [orderFilter, setOrderFilter] = useState('all');
+  const [selectedOrder, setSelectedOrder] = useState(null);
   const [manualOrderOpen, setManualOrderOpen] = useState(false);
   const [manualOrder, setManualOrder] = useState({
     customer_name: '',
@@ -883,6 +888,7 @@ export default function AdminPortal() {
   const updateOrderStatus = async (order, nextStatus) => {
     if (!supabase) return;
     setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status: nextStatus } : o)));
+    setSelectedOrder((prev) => (prev && prev.id === order.id ? { ...prev, status: nextStatus } : prev));
     await supabase
       .from('porshmens_orders')
       .update({ status: nextStatus, updated_at: new Date().toISOString() })
@@ -894,6 +900,7 @@ export default function AdminPortal() {
     if (!supabase || !window.confirm(`Delete order ${order.order_code}?`)) return;
     await supabase.from('porshmens_orders').delete().eq('id', order.id);
     setOrders((prev) => prev.filter((o) => o.id !== order.id));
+    setSelectedOrder((prev) => (prev && prev.id === order.id ? null : prev));
     flash(`Deleted ${order.order_code}`);
   };
 
@@ -1805,9 +1812,11 @@ export default function AdminPortal() {
                       {orders.slice(0, 5).map((o) => {
                         const typeMeta = ORDER_TYPE_META[o.order_type] || ORDER_TYPE_META.retail;
                         return (
-                          <div
+                          <button
+                            type="button"
                             key={o.id}
-                            className={`rounded-2xl p-3.5 flex items-center justify-between gap-3 ${ui.cardSub}`}
+                            onClick={() => setSelectedOrder(o)}
+                            className={`w-full text-left rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:border-[#D4AF37] transition-colors ${ui.cardSub}`}
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
@@ -1826,9 +1835,9 @@ export default function AdminPortal() {
                               <p className="font-royal text-sm font-bold">
                                 {Number(o.total_ghs) > 0 ? `GHS ${Number(o.total_ghs).toLocaleString()}` : 'Quote'}
                               </p>
-                              <p className={`text-[10px] uppercase ${ui.textSoft}`}>{o.status}</p>
+                              <p className={`text-[10px] uppercase ${ui.textSoft}`}>{o.status} · View →</p>
                             </div>
-                          </div>
+                          </button>
                         );
                       })}
                     </div>
@@ -2001,12 +2010,18 @@ export default function AdminPortal() {
                           return (
                             <tr key={order.id} className={`text-xs ${ui.tableRow}`}>
                               <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                                <p className={`font-royal text-sm font-semibold ${ui.goldText}`}>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedOrder(order)}
+                                  className={`font-royal text-sm font-semibold underline decoration-dotted underline-offset-2 cursor-pointer ${ui.goldText}`}
+                                >
                                   {order.order_code}
-                                </p>
-                                <span className={`inline-block mt-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${isLight ? typeMeta.light : typeMeta.dark}`}>
-                                  {typeMeta.label}
-                                </span>
+                                </button>
+                                <div>
+                                  <span className={`inline-block mt-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${isLight ? typeMeta.light : typeMeta.dark}`}>
+                                    {typeMeta.label}
+                                  </span>
+                                </div>
                                 <p className={`text-[10px] mt-1 ${ui.textSoft}`}>
                                   {new Date(order.created_at).toLocaleDateString()}
                                 </p>
@@ -2066,6 +2081,14 @@ export default function AdminPortal() {
                                 </select>
                               </td>
                               <td className="py-3.5 px-4 align-top text-right whitespace-nowrap space-x-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedOrder(order)}
+                                  className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-semibold cursor-pointer ${ui.btnOutline}`}
+                                >
+                                  <Eye className="w-3 h-3 text-[#B88B24]" />
+                                  View
+                                </button>
                                 {waCustomerPhone && (
                                   <a
                                     href={buildStoreWhatsAppUrl(
@@ -2114,10 +2137,23 @@ export default function AdminPortal() {
                               <p className="text-sm font-semibold mt-0.5">
                                 {order.customer_name || 'Web Shopper'} {order.customer_phone ? `· ${order.customer_phone}` : ''}
                               </p>
+                              <p className={`text-[11px] mt-0.5 ${ui.textMuted}`}>
+                                {Array.isArray(order.items) ? `${order.items.length} item${order.items.length === 1 ? '' : 's'}` : 'Order'} · {order.delivery_zone}
+                              </p>
                             </div>
-                            <p className="font-royal text-lg font-bold">
-                              {Number(order.total_ghs) > 0 ? `GHS ${Number(order.total_ghs).toLocaleString()}` : 'Quote'}
-                            </p>
+                            <div className="text-right">
+                              <p className="font-royal text-lg font-bold">
+                                {Number(order.total_ghs) > 0 ? `GHS ${Number(order.total_ghs).toLocaleString()}` : 'Quote'}
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedOrder(order)}
+                                className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/50 px-3 py-1 text-[10.5px] font-bold cursor-pointer"
+                              >
+                                <Eye className="w-3 h-3" />
+                                View Details
+                              </button>
+                            </div>
                           </div>
                           <div className="flex flex-wrap gap-1.5 pt-2 border-t border-black/10">
                             {ORDER_STATUSES.map((st) => (
@@ -4485,6 +4521,301 @@ export default function AdminPortal() {
           </form>
         </div>
       )}
+
+      {/* ==================== ORDER DETAILS MODAL ==================== */}
+      {selectedOrder && (() => {
+        const typeMeta = ORDER_TYPE_META[selectedOrder.order_type] || ORDER_TYPE_META.retail;
+        const cleanPhone = String(selectedOrder.customer_phone || '').replace(/[^\d]/g, '');
+        const waPhone = cleanPhone.startsWith('0') ? `233${cleanPhone.slice(1)}` : cleanPhone;
+        const displayEmail =
+          selectedOrder.customer_email && !String(selectedOrder.customer_email).toLowerCase().startsWith('order.')
+            ? selectedOrder.customer_email
+            : '';
+        const isPaid =
+          selectedOrder.payment_status === 'paid' ||
+          selectedOrder.payment_status === 'paid_test' ||
+          selectedOrder.payment_method === 'paystack' ||
+          selectedOrder.status === 'paid';
+        const orderItems = Array.isArray(selectedOrder.items) ? selectedOrder.items : [];
+        const itemsSum = orderItems.reduce(
+          (sum, it) => sum + Number(it.priceGhs || 0) * Number(it.qty || 1),
+          0
+        );
+
+        const copyRiderSlip = () => {
+          const slip = [
+            `PORSHMENS PERFUME · DISPATCH SLIP`,
+            `Order: ${selectedOrder.order_code} (${isPaid ? 'PAID' : 'PAY ON DELIVERY'})`,
+            `Customer: ${selectedOrder.customer_name || 'Web Shopper'}`,
+            selectedOrder.customer_phone ? `Phone: ${selectedOrder.customer_phone}` : null,
+            `Delivery: ${selectedOrder.delivery_zone || 'Kumasi'}`,
+            selectedOrder.delivery_note ? `Location / Note: ${selectedOrder.delivery_note}` : null,
+            selectedOrder.gift_note ? `Gift Card Note: "${selectedOrder.gift_note}"` : null,
+            '',
+            ...orderItems.map(
+              (it) =>
+                `- ${it.qty || 1}x ${it.name}${it.subtitle ? ` (${it.subtitle})` : ''}${
+                  Number(it.priceGhs) > 0 ? ` — GHS ${(Number(it.priceGhs) * Number(it.qty || 1)).toLocaleString()}` : ''
+                }`
+            ),
+            '',
+            `Total: ${Number(selectedOrder.total_ghs) > 0 ? `GHS ${Number(selectedOrder.total_ghs).toLocaleString()}` : 'Quote'}`,
+          ]
+            .filter((x) => x !== null)
+            .join('\n');
+          navigator.clipboard?.writeText(slip);
+          flash(`Copied dispatch summary for ${selectedOrder.order_code}!`);
+        };
+
+        return (
+          <div
+            onClick={() => setSelectedOrder(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-2xl rounded-3xl p-5 sm:p-7 space-y-5 my-auto shadow-2xl max-h-[90vh] overflow-y-auto ${ui.modal}`}
+            >
+              {/* Header */}
+              <div className={`flex items-start justify-between gap-3 pb-4 border-b ${ui.border}`}>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className={`font-royal text-xl sm:text-2xl font-semibold ${ui.goldText}`}>
+                      {selectedOrder.order_code}
+                    </h3>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold ${isLight ? typeMeta.light : typeMeta.dark}`}>
+                      {typeMeta.label}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold text-white ${
+                        isPaid ? 'bg-[#047857]' : 'bg-[#B45309]'
+                      }`}
+                    >
+                      {isPaid ? 'Paid' : 'Unpaid / Pay on Delivery'}
+                    </span>
+                  </div>
+                  <p className={`text-xs mt-1 ${ui.textMuted}`}>
+                    Placed {new Date(selectedOrder.created_at).toLocaleString()}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedOrder(null)}
+                  className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer ${ui.btnOutline}`}
+                  aria-label="Close order details"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Quick Status Switcher */}
+              <div className="space-y-2">
+                <p className={`text-[11px] font-semibold uppercase tracking-wider ${ui.textMuted}`}>
+                  Order Status
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {ORDER_STATUSES.map((st) => (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => updateOrderStatus(selectedOrder, st.id)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border cursor-pointer ${
+                        selectedOrder.status === st.id
+                          ? isLight
+                            ? st.light
+                            : st.dark
+                          : ui.pillIdle
+                      }`}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Customer & Delivery Info */}
+              <div className={`rounded-2xl p-4 space-y-3 ${ui.cardSub}`}>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className={`text-[10.5px] font-semibold uppercase tracking-wider ${ui.textMuted}`}>
+                      Customer &amp; Delivery
+                    </p>
+                    <p className="text-base font-bold mt-0.5">
+                      {selectedOrder.customer_name || 'Web Shopper'}
+                    </p>
+                    <p className={`text-xs mt-0.5 ${ui.textMuted}`}>
+                      {selectedOrder.customer_phone || 'No phone number'}
+                      {displayEmail ? ` · ${displayEmail}` : ' · No email provided'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {cleanPhone && (
+                      <a
+                        href={`tel:${cleanPhone}`}
+                        className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ${ui.btnOutline}`}
+                      >
+                        <Phone className="w-3.5 h-3.5 text-[#B88B24]" />
+                        Call
+                      </a>
+                    )}
+                    {waPhone && (
+                      <a
+                        href={buildStoreWhatsAppUrl(
+                          `Hello ${selectedOrder.customer_name || ''}! Update on your Porshmens Perfume order (${selectedOrder.order_code}): Status is now ${selectedOrder.status.toUpperCase()}.`,
+                          waPhone
+                        )}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 text-xs font-semibold"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        WhatsApp
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                <div className={`pt-2.5 border-t space-y-1.5 text-xs ${ui.border}`}>
+                  <p className="flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-[#B88B24] flex-shrink-0" />
+                    <span className="font-semibold">Delivery Option:</span>{' '}
+                    <span>{selectedOrder.delivery_zone || 'Kumasi (Same-Day)'}</span>
+                  </p>
+                  {selectedOrder.delivery_note && (
+                    <p className={ui.textMuted}>
+                      <span className="font-semibold">Location / Delivery Note:</span> {selectedOrder.delivery_note}
+                    </p>
+                  )}
+                  {selectedOrder.gift_note && (
+                    <div className="rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/45 px-3.5 py-2.5 mt-2">
+                      <p className={`text-[10.5px] font-bold uppercase tracking-wider ${ui.goldText}`}>
+                        Handwritten Gift Card Note
+                      </p>
+                      <p className="text-xs italic mt-0.5">“{selectedOrder.gift_note}”</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Ordered Items */}
+              <div className="space-y-2.5">
+                <p className={`text-[11px] font-semibold uppercase tracking-wider ${ui.textMuted}`}>
+                  Items Ordered ({orderItems.length})
+                </p>
+                {orderItems.length === 0 ? (
+                  <p className={`text-xs ${ui.textMuted}`}>No itemized products attached to this order.</p>
+                ) : (
+                  <div className={`rounded-2xl divide-y overflow-hidden border ${ui.border}`}>
+                    {orderItems.map((it, idx) => {
+                      const qty = Number(it.qty || 1);
+                      const unitPrice = Number(it.priceGhs || 0);
+                      return (
+                        <div key={idx} className="p-3.5 flex items-start justify-between gap-3 text-xs">
+                          <div className="min-w-0">
+                            <p className="font-bold text-sm">
+                              {qty}× {it.name}
+                            </p>
+                            {it.subtitle && (
+                              <p className={`text-[11px] mt-0.5 leading-relaxed ${ui.textMuted}`}>
+                                {it.subtitle}
+                              </p>
+                            )}
+                            {unitPrice > 0 && qty > 1 && (
+                              <p className={`text-[10.5px] mt-0.5 ${ui.textSoft}`}>
+                                GHS {unitPrice.toLocaleString()} each
+                              </p>
+                            )}
+                          </div>
+                          <p className="font-royal text-sm font-bold flex-shrink-0">
+                            {unitPrice > 0 ? `GHS ${(unitPrice * qty).toLocaleString()}` : 'Quote'}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Payment & Totals Breakdown */}
+              <div className={`rounded-2xl p-4 space-y-2 text-xs ${ui.cardSub}`}>
+                <div className="flex items-center justify-between">
+                  <span className={`inline-flex items-center gap-1.5 ${ui.textMuted}`}>
+                    <CreditCard className="w-3.5 h-3.5 text-[#B88B24]" />
+                    Payment Method
+                  </span>
+                  <span className="font-semibold capitalize">
+                    {selectedOrder.payment_method === 'paystack'
+                      ? `Paystack (${selectedOrder.payment_channel || 'MoMo / Card'})`
+                      : selectedOrder.payment_method || 'WhatsApp / Pay on Delivery'}
+                  </span>
+                </div>
+                {selectedOrder.payment_reference && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className={ui.textMuted}>Payment Ref</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(selectedOrder.payment_reference);
+                        flash('Copied payment reference!');
+                      }}
+                      className="font-mono text-[11px] inline-flex items-center gap-1 underline cursor-pointer"
+                    >
+                      {selectedOrder.payment_reference}
+                      <Copy className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
+                {itemsSum > 0 && (
+                  <div className="flex justify-between">
+                    <span className={ui.textMuted}>Items Subtotal</span>
+                    <span>GHS {itemsSum.toLocaleString()}</span>
+                  </div>
+                )}
+                {selectedOrder.coupon_code && (
+                  <div className="flex justify-between text-[#047857] font-semibold">
+                    <span>Promo Code ({selectedOrder.coupon_code})</span>
+                    <span>-GHS {Number(selectedOrder.discount_ghs || 0).toLocaleString()}</span>
+                  </div>
+                )}
+                {Number(selectedOrder.delivery_fee_ghs || 0) > 0 && (
+                  <div className="flex justify-between">
+                    <span className={ui.textMuted}>Delivery Fee</span>
+                    <span>GHS {Number(selectedOrder.delivery_fee_ghs).toLocaleString()}</span>
+                  </div>
+                )}
+                <div className={`flex items-center justify-between pt-2.5 mt-1 border-t ${ui.border}`}>
+                  <span className="font-bold text-sm">Order Total</span>
+                  <span className={`font-royal text-2xl font-bold ${ui.goldText}`}>
+                    {Number(selectedOrder.total_ghs) > 0
+                      ? `GHS ${Number(selectedOrder.total_ghs).toLocaleString()}`
+                      : 'Quote'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Footer Actions */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={copyRiderSlip}
+                  className="rounded-full bg-gold-gradient text-[#050505] px-5 py-2.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  Copy Rider / Dispatch Slip
+                </button>
+                <button
+                  type="button"
+                  onClick={() => deleteOrder(selectedOrder)}
+                  className="rounded-full bg-[#9F1239] hover:bg-[#881337] text-white px-4 py-2.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete Order
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* NATIVE MOBILE BOTTOM TAB BAR (< lg) */}
       <nav className={`fixed bottom-0 inset-x-0 z-40 lg:hidden backdrop-blur-xl px-1 py-2 grid grid-cols-7 gap-0.5 ${ui.bottomNav}`}>

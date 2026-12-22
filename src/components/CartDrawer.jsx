@@ -124,10 +124,10 @@ export default function CartDrawer({
       const paystackRef = `${orderCode}-${Date.now().toString(36).toUpperCase()}`;
 
       const cleanDigits = customerPhone.replace(/[^\d]/g, '') || 'guest';
-      const checkoutEmail =
-        customerEmail.trim() && customerEmail.includes('@')
-          ? customerEmail.trim()
-          : `order.${cleanDigits}@porshmensperfume.com`;
+      const realCustomerEmail =
+        customerEmail.trim() && customerEmail.includes('@') ? customerEmail.trim() : '';
+      // Paystack requires an email field to open MoMo/Card checkout even for buyers without email
+      const paystackEmail = realCustomerEmail || `order.${cleanDigits}@porshmensperfume.com`;
 
       const orderItems = items.map((it) => ({
         id: it.id,
@@ -142,7 +142,7 @@ export default function CartDrawer({
         order_type: hasCustomBox ? 'surprise_box' : 'retail',
         customer_name: customerName.trim() || 'Paystack Shopper',
         customer_phone: customerPhone.trim(),
-        customer_email: checkoutEmail,
+        customer_email: realCustomerEmail,
         delivery_zone: deliveryZone,
         delivery_note: customerNote.trim(),
         delivery_fee_ghs: deliveryFeeGhs,
@@ -155,7 +155,7 @@ export default function CartDrawer({
 
       const handler = PaystackPop.setup({
         key: paystackKey,
-        email: checkoutEmail,
+        email: paystackEmail,
         amount: Math.max(100, Math.round(totalPayableGhs * 100)), // GHS pesewas
         currency: 'GHS',
         ref: paystackRef,
@@ -345,7 +345,21 @@ export default function CartDrawer({
                     <span className="text-white/55">Delivery</span>
                     <span className="text-white/90">{paidReceipt.deliveryZone}</span>
                   </div>
+                  {Array.isArray(paidReceipt.items) && paidReceipt.items.length > 0 && (
+                    <div className="pt-2 mt-1 border-t border-white/10 space-y-1">
+                      {paidReceipt.items.map((it, idx) => (
+                        <div key={idx} className="flex justify-between text-[11px] text-white/75">
+                          <span className="truncate pr-2">{it.qty}× {it.name}</span>
+                          <span className="flex-shrink-0">GHS {(it.priceGhs * it.qty).toLocaleString()}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
+
+                <p className="text-[11px] text-white/55">
+                  No email? Screenshot this receipt or tap below to save it straight on WhatsApp.
+                </p>
 
                 <a
                   href={buildStoreWhatsAppUrl(
@@ -478,7 +492,7 @@ export default function CartDrawer({
                         type="email"
                         value={customerEmail}
                         onChange={(e) => setCustomerEmail(e.target.value)}
-                        placeholder="Email (for receipt)"
+                        placeholder="Email (optional)"
                         className="w-full rounded-xl bg-white/[0.05] border border-white/15 focus:border-[#D4AF37] focus:outline-none px-3 py-2 text-[12px] text-white"
                       />
                       <input
