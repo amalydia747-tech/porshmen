@@ -491,10 +491,41 @@ export default function App() {
               )}
               target="_blank"
               rel="noreferrer"
-              className="inline-block mt-3 rounded-full bg-gold-gradient text-[#050505] px-6 py-3 text-[12.5px] font-semibold shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
+              className="inline-flex items-center gap-2 mt-3 rounded-full bg-gold-gradient text-[#050505] px-5 py-2.5 text-[12.5px] font-semibold shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
             >
+              <img
+                src="/icons/payments/whatsapp.jpg"
+                alt="WhatsApp"
+                className="w-5 h-5 rounded-full object-cover bg-white p-0.5"
+              />
               Chat on WhatsApp →
             </a>
+
+            <div className="pt-3 space-y-1.5">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
+                Accepted Payments
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { src: '/icons/payments/mtn.jpg', alt: 'MTN Mobile Money', cls: 'bg-[#FFCC00]' },
+                  { src: '/icons/payments/telecel.jpg', alt: 'Telecel Cash', cls: 'bg-white' },
+                  { src: '/icons/payments/airtel.webp', alt: 'AirtelTigo Money', cls: 'bg-white' },
+                  { src: '/icons/payments/card.png', alt: 'Visa & Mastercard', cls: 'bg-white' },
+                ].map((badge) => (
+                  <span
+                    key={badge.alt}
+                    title={badge.alt}
+                    className={`h-8 px-2 rounded-lg border border-white/15 inline-flex items-center justify-center overflow-hidden ${badge.cls}`}
+                  >
+                    <img
+                      src={badge.src}
+                      alt={badge.alt}
+                      className="h-6 w-auto max-w-[54px] object-contain"
+                    />
+                  </span>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -536,10 +567,6 @@ export default function App() {
               </a>
               <span>·</span>
               <span>IG {liveStore.settings?.instagram_handle || BRAND.instagram}</span>
-              <span>·</span>
-              <a href="/admin" className="text-white/45 hover:text-[#F6E2A5] underline underline-offset-4">
-                Studio Login
-              </a>
             </div>
           </div>
         </div>

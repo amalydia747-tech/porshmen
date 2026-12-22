@@ -448,9 +448,36 @@ export default function ProductDetailPage({
                   onClick={handleWhatsAppBuy}
                   className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 px-6 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
                 >
-                  <MessageCircle className="w-4 h-4" />
+                  <img
+                    src="/icons/payments/whatsapp.jpg"
+                    alt="WhatsApp"
+                    className="w-5 h-5 rounded-full object-cover bg-white p-0.5"
+                  />
                   {product.inStock ? 'Order Instantly on WhatsApp →' : 'Reserve Next Drop on WhatsApp →'}
                 </button>
+              </div>
+
+              {/* Accepted Ghana Mobile Money & Card Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-black/8">
+                <span className="text-[10.5px] font-semibold uppercase tracking-wider text-black/50">
+                  Pay Instantly With
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {[
+                    { src: '/icons/payments/mtn.jpg', alt: 'MTN MoMo', bg: 'bg-[#FFCC00]' },
+                    { src: '/icons/payments/telecel.jpg', alt: 'Telecel Cash', bg: 'bg-white' },
+                    { src: '/icons/payments/airtel.webp', alt: 'AirtelTigo Money', bg: 'bg-white' },
+                    { src: '/icons/payments/card.png', alt: 'Visa & Mastercard', bg: 'bg-white' },
+                  ].map((p) => (
+                    <span
+                      key={p.alt}
+                      title={p.alt}
+                      className={`h-7 px-1.5 rounded-md border border-black/10 inline-flex items-center justify-center ${p.bg}`}
+                    >
+                      <img src={p.src} alt={p.alt} className="h-5 w-auto max-w-[44px] object-contain" />
+                    </span>
+                  ))}
+                </div>
               </div>
 
               {/* Delivery & Authenticity Assurances */}

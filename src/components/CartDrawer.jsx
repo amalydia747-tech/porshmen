@@ -28,9 +28,9 @@ import { LUXURY_EASE } from './ShowroomReveal';
 import TurnstileWidget, { verifyTurnstileToken } from './TurnstileWidget';
 
 const MOMO_PROVIDERS = [
-  { id: 'mtn', label: 'MTN MoMo', activeClass: 'bg-[#FFCC00] text-[#050505] border-[#FFCC00]' },
-  { id: 'vod', label: 'Telecel Cash', activeClass: 'bg-[#E11D48] text-white border-[#E11D48]' },
-  { id: 'atl', label: 'AT Money', activeClass: 'bg-[#1D4ED8] text-white border-[#1D4ED8]' },
+  { id: 'mtn', label: 'MTN MoMo', logo: '/icons/payments/mtn.jpg', activeClass: 'bg-[#FFCC00] text-[#050505] border-[#FFCC00]' },
+  { id: 'vod', label: 'Telecel', logo: '/icons/payments/telecel.jpg', activeClass: 'bg-white text-[#E11D48] border-[#E11D48]' },
+  { id: 'atl', label: 'AT Money', logo: '/icons/payments/airtel.webp', activeClass: 'bg-white text-[#DC2626] border-[#DC2626]' },
 ];
 
 function detectGhanaMomoProvider(phone) {
@@ -626,9 +626,13 @@ export default function CartDrawer({
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-xs font-bold inline-flex items-center justify-center gap-2 shadow-lg"
+                  className="w-full rounded-full bg-gold-gradient text-[#050505] py-3 text-xs font-bold inline-flex items-center justify-center gap-2 shadow-lg"
                 >
-                  <MessageCircle className="w-4 h-4" />
+                  <img
+                    src="/icons/payments/whatsapp.jpg"
+                    alt="WhatsApp"
+                    className="w-5 h-5 rounded-full object-cover bg-white p-0.5"
+                  />
                   Send Paid Receipt on WhatsApp →
                 </a>
 
@@ -1003,13 +1007,18 @@ export default function CartDrawer({
                                   key={prov.id}
                                   type="button"
                                   onClick={() => setMomoProvider(prov.id)}
-                                  className={`rounded-xl py-1.5 px-2 text-[10.5px] font-bold border transition-all cursor-pointer ${
+                                  className={`rounded-xl py-1.5 px-1.5 text-[10px] font-bold border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                                     momoProvider === prov.id
-                                      ? prov.activeClass
-                                      : 'border-white/15 bg-white/[0.03] text-white/70 hover:border-white/35'
+                                      ? `${prov.activeClass} ring-2 ring-[#D4AF37]/70`
+                                      : 'border-white/15 bg-white/[0.04] text-white/80 hover:border-white/35'
                                   }`}
                                 >
-                                  {prov.label}
+                                  <img
+                                    src={prov.logo}
+                                    alt={prov.label}
+                                    className="w-5 h-5 rounded object-cover bg-white flex-shrink-0"
+                                  />
+                                  <span className="truncate">{prov.label}</span>
                                 </button>
                               ))}
                             </div>
@@ -1032,14 +1041,18 @@ export default function CartDrawer({
                             </p>
                           </div>
                         ) : (
-                          <div className="space-y-1">
+                          <div className="space-y-1.5">
                             <button
                               type="button"
                               onClick={handlePaystackCheckout}
                               disabled={submitting || !turnstileToken}
-                              className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-[12.5px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_32px_rgba(212,175,55,0.28)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="w-full rounded-full bg-gold-gradient text-[#050505] py-3 text-[12.5px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_32px_rgba(212,175,55,0.28)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             >
-                              <CreditCard className="w-4 h-4" />
+                              <img
+                                src="/icons/payments/card.png"
+                                alt="Visa & Mastercard"
+                                className="h-5 w-auto rounded bg-white px-1 py-0.5 object-contain"
+                              />
                               {submitting
                                 ? 'Opening Secure Card Form...'
                                 : !turnstileToken
@@ -1061,7 +1074,11 @@ export default function CartDrawer({
                       disabled={submitting || !turnstileToken}
                       className="w-full rounded-full border border-white/20 hover:border-[#D4AF37] text-white py-2.5 text-[12px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                     >
-                      <MessageCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
+                      <img
+                        src="/icons/payments/whatsapp.jpg"
+                        alt="WhatsApp"
+                        className="w-4 h-4 rounded-full object-cover bg-white p-0.5"
+                      />
                       {!turnstileToken
                         ? 'Waiting for Security Check...'
                         : 'Or Order on WhatsApp (Pay on Delivery) →'}

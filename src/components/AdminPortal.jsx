@@ -38,6 +38,9 @@ import {
   Phone,
   MapPin,
   CreditCard,
+  Bell,
+  BellRing,
+  CheckCheck,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
@@ -64,6 +67,15 @@ import {
 } from '../utils/cloudinary';
 import InstallAppButton from './InstallAppButton';
 import TurnstileWidget, { verifyTurnstileToken } from './TurnstileWidget';
+import {
+  isPushSupported,
+  isIosBrowserNotInstalled,
+  getActivePushSubscription,
+  enableBackgroundPush,
+  disableBackgroundPush,
+  playNotificationChime,
+  formatRelativeTime,
+} from '../utils/adminPush';
 
 const PAYSTACK_GH_FEE_RATE = 0.0195;
 
@@ -276,6 +288,11 @@ export default function AdminPortal() {
   const [reviews, setReviews] = useState([]);
   const [coupons, setCoupons] = useState([]);
   const [assets, setAssets] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifFilter, setNotifFilter] = useState('all'); // 'all' | 'unread' | 'orders' | 'reviews'
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
   const [settings, setSettings] = useState(DEFAULT_STORE.settings);
   const [statusMsg, setStatusMsg] = useState('');
   const [loadError, setLoadError] = useState('');
@@ -371,6 +388,112 @@ export default function AdminPortal() {
     });
     return () => listener.subscription.unsubscribe();
   }, []);
+
+  // Check if this device already has background phone alerts active
+  useEffect(() => {
+    if (!session) return;
+    getActivePushSubscription().then((sub) => setPushEnabled(Boolean(sub)));
+  }, [session]);
+
+  // Live Realtime listener for new orders & reviews — updates Bell badge & chimes instantly!
+  useEffect(() => {
+    if (!supabase || !session) return;
+    const channel = supabase
+      .channel('porshmens-admin-notifications')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'porshmens_notifications' },
+        (payload) => {
+          const item = payload.new;
+          if (!item) return;
+          setNotifications((prev) => [item, ...prev.filter((n) => n.id !== item.id)]);
+          playNotificationChime();
+          flash(`New Alert: ${item.title}`);
+          loadAdminData();
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [session]);
+
+  // Deep-link support when admin taps a lock-screen push notification (?tab=orders&ref=PP-123)
+  useEffect(() => {
+    if (!session || orders.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const targetTab = params.get('tab');
+    const ref = params.get('ref');
+    if (targetTab && ['overview', 'orders', 'customers', 'stock', 'media', 'assets', 'store'].includes(targetTab)) {
+      setTab(targetTab);
+    }
+    if (ref) {
+      const found = orders.find((o) => o.order_code === ref);
+      if (found) setSelectedOrder(found);
+      window.history.replaceState({}, '', '/admin');
+    }
+  }, [session, orders.length]);
+
+  const unreadNotifCount = useMemo(
+    () => notifications.filter((n) => !n.is_read).length,
+    [notifications]
+  );
+
+  const filteredNotifications = useMemo(() => {
+    return notifications.filter((n) => {
+      if (notifFilter === 'unread') return !n.is_read;
+      if (notifFilter === 'orders') return n.target_tab === 'orders' || String(n.type || '').startsWith('order') || n.type === 'wholesale';
+      if (notifFilter === 'reviews') return n.type === 'review';
+      return true;
+    });
+  }, [notifications, notifFilter]);
+
+  const handleOpenNotification = async (notif) => {
+    if (!notif) return;
+    if (!notif.is_read && supabase) {
+      setNotifications((prev) => prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n)));
+      await supabase.from('porshmens_notifications').update({ is_read: true }).eq('id', notif.id);
+    }
+    setNotifOpen(false);
+    if (notif.target_tab) setTab(notif.target_tab);
+    if (notif.ref_code) {
+      const match = orders.find((o) => o.order_code === notif.ref_code);
+      if (match) setSelectedOrder(match);
+    }
+  };
+
+  const handleMarkAllNotifsRead = async () => {
+    if (!supabase || unreadNotifCount === 0) return;
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+    await supabase.from('porshmens_notifications').update({ is_read: true }).eq('is_read', false);
+    flash('All notifications marked as read.');
+  };
+
+  const handleClearReadNotifs = async () => {
+    if (!supabase) return;
+    setNotifications((prev) => prev.filter((n) => !n.is_read));
+    await supabase.from('porshmens_notifications').delete().eq('is_read', true);
+    flash('Cleared read notifications.');
+  };
+
+  const handleToggleBackgroundPush = async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
+    if (pushEnabled) {
+      await disableBackgroundPush();
+      setPushEnabled(false);
+      flash('Phone background alerts turned off for this device.');
+    } else {
+      const res = await enableBackgroundPush(session?.user?.email || '');
+      if (res.ok) {
+        setPushEnabled(true);
+        flash(`Phone alerts turned on for this ${res.deviceLabel}! Check your screen for a test alert.`);
+      } else {
+        flash(res.message || 'Could not enable alerts on this device.');
+      }
+    }
+    setPushBusy(false);
+  };
 
   const flash = (msg) => {
     setStatusMsg(msg);
@@ -472,7 +595,7 @@ export default function AdminPortal() {
     if (!supabase) return;
     setLoading(true);
     setLoadError('');
-    const [p, c, o, cust, r, rv, cp, as, s] = await Promise.all([
+    const [p, c, o, cust, r, rv, cp, as, s, nf] = await Promise.all([
       supabase.from('porshmens_products').select('*').order('display_order', { ascending: true }),
       supabase.from('porshmens_categories').select('*').order('display_order', { ascending: true }),
       supabase.from('porshmens_orders').select('*').order('created_at', { ascending: false }).limit(200),
@@ -482,6 +605,7 @@ export default function AdminPortal() {
       supabase.from('porshmens_coupons').select('*').order('created_at', { ascending: false }),
       supabase.from('porshmens_assets').select('*').order('folder', { ascending: true }).order('name', { ascending: true }),
       supabase.from('porshmens_settings').select('*').eq('id', 1).maybeSingle(),
+      supabase.from('porshmens_notifications').select('*').order('created_at', { ascending: false }).limit(60),
     ]);
     const errs = [p.error, c.error, o.error, cust.error, r.error, rv.error, cp.error, as.error, s.error].filter(Boolean);
     if (errs.length > 0) {
@@ -495,6 +619,7 @@ export default function AdminPortal() {
     if (!rv.error) setReviews(rv.data || []);
     if (!cp.error) setCoupons(cp.data || []);
     if (!as.error) setAssets(as.data || []);
+    if (!nf.error) setNotifications(nf.data || []);
     if (!s.error && s.data) {
       setSettings({
         ...DEFAULT_STORE.settings,
@@ -1665,6 +1790,25 @@ export default function AdminPortal() {
             <div className="lg:hidden">
               <InstallAppButton mode="admin" className="!px-2.5 !py-1.5 !text-[10.5px]" />
             </div>
+            {/* Notification Bell Icon + Unread Count */}
+            <button
+              type="button"
+              onClick={() => setNotifOpen(true)}
+              aria-label="Open notifications"
+              className={`relative w-9 h-9 rounded-full flex items-center justify-center cursor-pointer ${ui.btnOutline}`}
+              title="Notifications & Phone Alerts"
+            >
+              {unreadNotifCount > 0 ? (
+                <BellRing className="w-4 h-4 text-[#B45309]" />
+              ) : (
+                <Bell className="w-4 h-4" />
+              )}
+              {unreadNotifCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#9F1239] text-white text-[10px] font-bold flex items-center justify-center shadow-sm">
+                  {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                </span>
+              )}
+            </button>
             <button
               onClick={toggleTheme}
               aria-label="Toggle theme"
@@ -4962,6 +5106,190 @@ export default function AdminPortal() {
           </div>
         );
       })()}
+
+      {/* ==================== NOTIFICATIONS DRAWER / INBOX MODAL ==================== */}
+      {notifOpen && (
+        <div
+          onClick={() => setNotifOpen(false)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex justify-end"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md h-full flex flex-col shadow-2xl ${ui.modal}`}
+          >
+            {/* Header */}
+            <div className={`px-5 py-4 border-b flex items-center justify-between gap-3 ${ui.border}`}>
+              <div>
+                <h3 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                  Notifications {unreadNotifCount > 0 ? `(${unreadNotifCount})` : ''}
+                </h3>
+                <p className={`text-[11px] ${ui.textMuted}`}>
+                  Orders, payments &amp; reviews — tap any item to open it
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setNotifOpen(false)}
+                className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer ${ui.btnOutline}`}
+                aria-label="Close notifications"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* 1-Tap Background Phone & Lock-Screen Alerts Banner */}
+            <div className={`px-5 py-3.5 border-b ${ui.border}`}>
+              <div className={`rounded-2xl p-3.5 space-y-2.5 ${ui.cardGold}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold flex items-center gap-1.5">
+                      <BellRing className="w-3.5 h-3.5 text-[#B45309]" />
+                      Phone &amp; Lock-Screen Alerts
+                    </p>
+                    <p className={`text-[11px] mt-0.5 leading-snug ${ui.textMuted}`}>
+                      {pushEnabled
+                        ? 'This device will buzz whenever a new order or review arrives — even when the app is closed.'
+                        : 'Get instant alerts on this phone or computer even when Porshmens Studio is closed.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={pushBusy}
+                    onClick={handleToggleBackgroundPush}
+                    className={`flex-shrink-0 rounded-full px-3.5 py-1.5 text-[11px] font-bold cursor-pointer disabled:opacity-50 ${
+                      pushEnabled
+                        ? 'bg-[#047857] text-white'
+                        : 'bg-gold-gradient text-[#050505]'
+                    }`}
+                  >
+                    {pushBusy ? 'Saving...' : pushEnabled ? 'Alerts On ✓' : 'Turn On'}
+                  </button>
+                </div>
+                {isIosBrowserNotInstalled() && !pushEnabled && (
+                  <p className={`text-[10.5px] ${ui.textMuted}`}>
+                    iPhone tip: Tap <strong>Share → Add to Home Screen</strong> first, then open the installed Studio icon to turn on lock-screen alerts.
+                  </p>
+                )}
+                {!isPushSupported() && !isIosBrowserNotInstalled() && (
+                  <p className={`text-[10.5px] ${ui.textMuted}`}>
+                    Live alerts inside this screen are active; use Chrome/Edge or Android/iPhone Home Screen app for lock-screen alerts.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Filter Pills & Mark All Read */}
+            <div className={`px-5 py-3 border-b flex items-center justify-between gap-2 ${ui.border}`}>
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'unread', label: `Unread (${unreadNotifCount})` },
+                  { id: 'orders', label: 'Orders' },
+                  { id: 'reviews', label: 'Reviews' },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setNotifFilter(f.id)}
+                    className={`px-3 py-1 rounded-full text-[11px] font-semibold border cursor-pointer flex-shrink-0 ${
+                      notifFilter === f.id ? ui.pillActive : ui.pillIdle
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              {unreadNotifCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleMarkAllNotifsRead}
+                  className={`text-[11px] font-semibold inline-flex items-center gap-1 flex-shrink-0 cursor-pointer ${ui.goldText}`}
+                  title="Mark all read"
+                >
+                  <CheckCheck className="w-3.5 h-3.5" />
+                  Read all
+                </button>
+              )}
+            </div>
+
+            {/* Notifications List */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+              {filteredNotifications.length === 0 ? (
+                <div className="py-16 text-center space-y-2">
+                  <Bell className={`w-8 h-8 mx-auto opacity-40 ${ui.textMuted}`} />
+                  <p className="font-editorial text-lg">You&apos;re all caught up</p>
+                  <p className={`text-xs max-w-xs mx-auto ${ui.textMuted}`}>
+                    New paid MoMo/Card orders, WhatsApp orders, wholesale leads, and customer reviews will appear here instantly.
+                  </p>
+                </div>
+              ) : (
+                filteredNotifications.map((n) => {
+                  const badgeBg =
+                    n.type === 'order_paid'
+                      ? 'bg-[#047857]'
+                      : n.type === 'review'
+                        ? 'bg-[#1E40AF]'
+                        : n.type === 'wholesale'
+                          ? 'bg-[#111114]'
+                          : 'bg-[#B45309]';
+                  const badgeText =
+                    n.type === 'order_paid'
+                      ? 'Paid'
+                      : n.type === 'review'
+                        ? 'Review'
+                        : n.type === 'wholesale'
+                          ? 'Wholesale'
+                          : 'Order';
+                  return (
+                    <button
+                      key={n.id}
+                      type="button"
+                      onClick={() => handleOpenNotification(n)}
+                      className={`w-full text-left rounded-2xl p-3.5 transition-all cursor-pointer border ${
+                        !n.is_read
+                          ? isLight
+                            ? 'bg-[#FFFDF5] border-[#D4AF37] shadow-sm'
+                            : 'bg-[#D4AF37]/10 border-[#D4AF37]/50'
+                          : `${ui.cardSub} opacity-80 hover:opacity-100`
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-1.5">
+                          <span className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold text-white ${badgeBg}`}>
+                            {badgeText}
+                          </span>
+                          {!n.is_read && (
+                            <span className="w-2 h-2 rounded-full bg-[#9F1239]" title="Unread" />
+                          )}
+                        </div>
+                        <span className={`text-[10.5px] flex-shrink-0 ${ui.textSoft}`}>
+                          {formatRelativeTime(n.created_at)}
+                        </span>
+                      </div>
+                      <p className="text-xs sm:text-sm font-bold mt-1.5 leading-snug">{n.title}</p>
+                      {n.body && (
+                        <p className={`text-[11.5px] mt-0.5 leading-relaxed ${ui.textMuted}`}>{n.body}</p>
+                      )}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            {notifications.some((n) => n.is_read) && (
+              <div className={`px-5 py-3 border-t flex justify-end ${ui.border}`}>
+                <button
+                  type="button"
+                  onClick={handleClearReadNotifs}
+                  className={`text-xs font-semibold cursor-pointer ${ui.textMuted} hover:text-rose-500`}
+                >
+                  Clear Read Notifications
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* NATIVE MOBILE BOTTOM TAB BAR (< lg) */}
       <nav className={`fixed bottom-0 inset-x-0 z-40 lg:hidden backdrop-blur-xl px-1 py-2 grid grid-cols-7 gap-0.5 ${ui.bottomNav}`}>
