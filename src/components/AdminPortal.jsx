@@ -4948,7 +4948,7 @@ export default function AdminPortal() {
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className={`w-full max-w-2xl rounded-3xl p-5 sm:p-7 space-y-5 my-auto shadow-2xl max-h-[90vh] overflow-y-auto ${ui.modal}`}
+              className={`w-full max-w-2xl rounded-3xl p-5 sm:p-7 space-y-5 my-auto shadow-2xl max-h-[90vh] overflow-y-auto ${ui.modalBg}`}
             >
               {/* Header */}
               <div className={`flex items-start justify-between gap-3 pb-4 border-b ${ui.border}`}>
@@ -5061,7 +5061,13 @@ export default function AdminPortal() {
                     </p>
                   )}
                   {selectedOrder.gift_note && (
-                    <div className="rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/45 px-3.5 py-2.5 mt-2">
+                    <div
+                      className={`rounded-xl border px-3.5 py-2.5 mt-2 ${
+                        isLight
+                          ? 'bg-[#FEF3C7] border-[#D4AF37] text-[#111114]'
+                          : 'bg-[#251E0E] border-[#D4AF37]/55 text-white'
+                      }`}
+                    >
                       <p className={`text-[10.5px] font-bold uppercase tracking-wider ${ui.goldText}`}>
                         Handwritten Gift Card Note
                       </p>
@@ -5220,7 +5226,7 @@ export default function AdminPortal() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-md h-full flex flex-col shadow-2xl ${ui.modal}`}
+            className={`w-full max-w-md h-full flex flex-col shadow-2xl ${ui.modalBg}`}
           >
             {/* Header */}
             <div className={`px-5 py-4 border-b flex items-center justify-between gap-3 ${ui.border}`}>
