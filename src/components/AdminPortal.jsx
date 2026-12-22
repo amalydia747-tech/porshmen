@@ -41,6 +41,7 @@ import {
   Bell,
   BellRing,
   CheckCheck,
+  Fingerprint,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
@@ -76,6 +77,13 @@ import {
   playNotificationChime,
   formatRelativeTime,
 } from '../utils/adminPush';
+import {
+  isBiometricSupported,
+  getBiometricLabel,
+  hasLocalDevicePasskey,
+  registerAdminBiometric,
+  loginWithAdminBiometric,
+} from '../utils/adminPasskey';
 
 const PAYSTACK_GH_FEE_RATE = 0.0195;
 
@@ -293,6 +301,9 @@ export default function AdminPortal() {
   const [notifFilter, setNotifFilter] = useState('all'); // 'all' | 'unread' | 'orders' | 'reviews'
   const [pushEnabled, setPushEnabled] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
+  const [biometricBusy, setBiometricBusy] = useState(false);
+  const [biometricReady, setBiometricReady] = useState(() => hasLocalDevicePasskey());
+  const biometricLabel = useMemo(() => getBiometricLabel(), []);
   const [settings, setSettings] = useState(DEFAULT_STORE.settings);
   const [statusMsg, setStatusMsg] = useState('');
   const [loadError, setLoadError] = useState('');
@@ -493,6 +504,30 @@ export default function AdminPortal() {
       }
     }
     setPushBusy(false);
+  };
+
+  const handleEnableBiometric = async () => {
+    if (biometricBusy) return;
+    setBiometricBusy(true);
+    const res = await registerAdminBiometric();
+    setBiometricBusy(false);
+    if (res.ok) {
+      setBiometricReady(true);
+      flash(`${biometricLabel} is now turned on! Next time you can sign in with 1 tap.`);
+    } else {
+      flash(res.message || `Could not set up ${biometricLabel}.`);
+    }
+  };
+
+  const handleBiometricLogin = async () => {
+    if (biometricBusy || loading) return;
+    setAuthError('');
+    setBiometricBusy(true);
+    const res = await loginWithAdminBiometric();
+    setBiometricBusy(false);
+    if (!res.ok) {
+      setAuthError(res.message || `${biometricLabel} sign-in did not complete.`);
+    }
   };
 
   const flash = (msg) => {
@@ -1608,9 +1643,33 @@ export default function AdminPortal() {
                   {authError}
                 </p>
               )}
+
+              {isBiometricSupported() && (
+                <div className="space-y-3">
+                  <button
+                    type="button"
+                    disabled={biometricBusy || loading}
+                    onClick={handleBiometricLogin}
+                    className="w-full rounded-full bg-[#111114] text-[#F6E2A5] border-2 border-[#D4AF37] hover:bg-[#1E1E24] py-3.5 px-4 text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_28px_rgba(0,0,0,0.22)] disabled:opacity-50"
+                  >
+                    <Fingerprint className="w-4 h-4 text-[#D4AF37]" />
+                    {biometricBusy ? `Scanning ${biometricLabel}...` : `Sign In with ${biometricLabel}`}
+                  </button>
+                  <div className="flex items-center gap-3">
+                    <div className={`h-px flex-1 ${isLight ? 'bg-black/10' : 'bg-white/10'}`} />
+                    <span className={`text-[10.5px] uppercase tracking-wider font-semibold ${ui.textSoft}`}>
+                      or use password
+                    </span>
+                    <div className={`h-px flex-1 ${isLight ? 'bg-black/10' : 'bg-white/10'}`} />
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-3">
                 <input
                   type="email"
+                  name="email"
+                  autoComplete="username"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -1619,6 +1678,8 @@ export default function AdminPortal() {
                 />
                 <input
                   type="password"
+                  name="password"
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -1727,6 +1788,23 @@ export default function AdminPortal() {
         {/* Sidebar Footer Controls */}
         <div className={`space-y-2.5 pt-4 border-t ${ui.border}`}>
           <InstallAppButton mode="admin" variant="sidebar" />
+          {isBiometricSupported() && (
+            <button
+              type="button"
+              disabled={biometricBusy}
+              onClick={handleEnableBiometric}
+              className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between cursor-pointer disabled:opacity-50 ${
+                biometricReady
+                  ? 'bg-[#047857] text-white'
+                  : ui.btnOutline
+              }`}
+            >
+              <span className="flex items-center gap-2 truncate">
+                <Fingerprint className={`w-4 h-4 flex-shrink-0 ${biometricReady ? 'text-[#A7F3D0]' : 'text-[#B88B24]'}`} />
+                <span className="truncate">{biometricBusy ? 'Setting up...' : biometricReady ? `${biometricLabel} On ✓` : `Turn On ${biometricLabel}`}</span>
+              </span>
+            </button>
+          )}
           <button
             onClick={toggleTheme}
             className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between cursor-pointer ${ui.btnOutline}`}
@@ -1893,6 +1971,33 @@ export default function AdminPortal() {
           {/* ==================== TAB 1: OVERVIEW ==================== */}
           {tab === 'overview' && (
             <div className="space-y-6">
+              {/* 1-Tap Face ID / Fingerprint Setup Prompt (Hides Automatically Once Enabled on This Phone!) */}
+              {isBiometricSupported() && !biometricReady && (
+                <div className={`rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 ${ui.cardGold}`}>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-2xl bg-[#111114] text-[#F6E2A5] flex items-center justify-center flex-shrink-0">
+                      <Fingerprint className="w-5 h-5 text-[#D4AF37]" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs sm:text-sm font-bold">
+                        Skip typing your password next time
+                      </p>
+                      <p className={`text-[11px] sm:text-xs ${ui.textMuted}`}>
+                        Turn on {biometricLabel} on this device for instant 1-tap sign-in.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={biometricBusy}
+                    onClick={handleEnableBiometric}
+                    className="rounded-full bg-gold-gradient text-[#050505] px-4 py-2 text-xs font-bold cursor-pointer disabled:opacity-50"
+                  >
+                    {biometricBusy ? 'Setting up...' : `Turn On ${biometricLabel}`}
+                  </button>
+                </div>
+              )}
+
               {/* 4-Column Desktop KPI Row */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
                 <div className={`rounded-2xl sm:rounded-3xl p-4 sm:p-6 ${ui.card}`}>
