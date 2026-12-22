@@ -20,9 +20,12 @@ import CatalogSearchModal from './components/CatalogSearchModal';
 import StoreInfoModal from './components/StoreInfoModal';
 import ShopPage from './components/ShopPage';
 import ProductDetailPage from './components/ProductDetailPage';
+import LegalAndAboutPages from './components/LegalAndAboutPages';
+import CookieConsentBanner from './components/CookieConsentBanner';
 import InstallAppButton from './components/InstallAppButton';
 import { BRAND } from './data/catalog';
 import { DEFAULT_STORE, buildStoreWhatsAppUrl, fetchLiveStoreData } from './lib/storeSync';
+import { applyPageSeo } from './utils/seo';
 import { fragranceSound } from './utils/soundEngine';
 
 const ROOM_IDS = ['hero', 'scent-bar', 'mood-vault', 'gift-atelier', 'sprays-jewelry', 'reviews'];
@@ -39,6 +42,7 @@ export default function App() {
   const [bagOpen, setBagOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [storeInfoOpen, setStoreInfoOpen] = useState(false);
+  const [cookieSettingsOpen, setCookieSettingsOpen] = useState(false);
   const [bagPulseKey, setBagPulseKey] = useState(0);
   const [dropEvent, setDropEvent] = useState(null);
   const [activeRoom, setActiveRoom] = useState('hero');
@@ -192,15 +196,63 @@ export default function App() {
   const cleanPath = route.pathname.replace(/\/+$/, '') || '/';
   const isShopRoute = cleanPath === '/shop';
   const productMatch = cleanPath.match(/^\/product\/([^/]+)$/);
-  const initialShopCat = new URLSearchParams(route.search).get('category') || 'all';
+  const legalMatch = cleanPath.match(/^\/(about|privacy|terms|returns)$/);
+  const searchParams = new URLSearchParams(route.search);
+  const initialShopCat = searchParams.get('category') || 'all';
+  const initialShopQuery = searchParams.get('q') || '';
 
-  if (isShopRoute || productMatch) {
+  useEffect(() => {
+    if (productMatch) return; // ProductDetailPage sets its own rich Product JSON-LD SEO
+    if (isShopRoute) {
+      applyPageSeo({
+        title: 'Shop All Perfumes, Gift Sets & Gold Jewelry — Porshmens Perfume Ghana',
+        description:
+          'Browse and filter all 100% original Lattafa, Afnan & Armaf perfumes, mini gift sets, body sprays, necklaces, bracelets & anklets with same-day Kumasi & nationwide Ghana delivery.',
+        path: `/shop${route.search || ''}`,
+      });
+    } else if (legalMatch) {
+      const p = legalMatch[1];
+      const map = {
+        about: {
+          title: 'About Us & FAQ — Porshmens Perfume Kumasi, Ghana',
+          description:
+            'Discover Porshmens Perfume in Atonsu, Kumasi: 100% original sealed Middle Eastern & designer fragrances, birthday surprise boxes, wholesale supply & nationwide Ghana delivery.',
+        },
+        returns: {
+          title: 'Returns, Refunds & 100% Authenticity Policy — Porshmens Perfume',
+          description:
+            'Read Porshmens Perfume’s 100% sealed authenticity guarantee, 48-hour exchange/refund policy, and Kumasi & nationwide delivery inspection rules.',
+        },
+        privacy: {
+          title: 'Privacy Policy — Porshmens Perfume Ghana',
+          description:
+            'How Porshmens Perfume protects your order information, Paystack payment privacy, and cookie preferences under the Ghana Data Protection Act.',
+        },
+        terms: {
+          title: 'Terms & Conditions — Porshmens Perfume Ghana',
+          description:
+            'Terms of purchase, GHS pricing, Paystack MoMo/Card payments, delivery zones, custom surprise boxes, and wholesale orders at Porshmens Perfume.',
+        },
+      };
+      applyPageSeo({ ...map[p], path: `/${p}` });
+    } else {
+      applyPageSeo({
+        title: 'Porshmens Perfume — Original Perfumes & Luxury Gift Boxes in Kumasi, Ghana',
+        description:
+          'Shop 100% original Lattafa, Afnan & Armaf perfumes, custom birthday surprise gift boxes, body sprays & 18k gold jewelry at Porshmens Perfume in Atonsu, Kumasi with nationwide Ghana delivery.',
+        path: '/',
+      });
+    }
+  }, [cleanPath, route.search, isShopRoute, productMatch, legalMatch]);
+
+  if (isShopRoute || productMatch || legalMatch) {
     return (
       <>
         {isShopRoute ? (
           <ShopPage
             liveStore={liveStore}
             initialCategory={initialShopCat}
+            initialQuery={initialShopQuery}
             currency={currency}
             onCurrencyChange={setCurrency}
             bagCount={totalBagCount}
@@ -208,7 +260,7 @@ export default function App() {
             onAddToBag={addToBag}
             onNavigate={navigate}
           />
-        ) : (
+        ) : productMatch ? (
           <ProductDetailPage
             productSlug={decodeURIComponent(productMatch[1])}
             liveStore={liveStore}
@@ -217,6 +269,14 @@ export default function App() {
             bagCount={totalBagCount}
             onOpenBag={() => setBagOpen(true)}
             onAddToBag={addToBag}
+            onNavigate={navigate}
+          />
+        ) : (
+          <LegalAndAboutPages
+            page={legalMatch[1]}
+            settings={liveStore.settings}
+            bagCount={totalBagCount}
+            onOpenBag={() => setBagOpen(true)}
             onNavigate={navigate}
           />
         )}
@@ -239,6 +299,11 @@ export default function App() {
           onUpdateQty={updateQty}
           onRemove={removeItem}
           onClear={() => setCartItems([])}
+        />
+        <CookieConsentBanner
+          forceOpen={cookieSettingsOpen}
+          onCloseForce={() => setCookieSettingsOpen(false)}
+          onNavigate={navigate}
         />
       </>
     );
@@ -428,23 +493,46 @@ export default function App() {
           </div>
         </div>
 
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-12 mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/50">
-          <span>© {new Date().getFullYear()} {BRAND.fullName}. All rights reserved.</span>
-          <div className="flex items-center gap-4">
-            <a
-              href={liveStore.settings?.linktree_url || BRAND.linktree}
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[#F6E2A5]"
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-12 mt-12 pt-6 border-t border-white/10 flex flex-col gap-4 text-xs text-white/55">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2">
+            <button onClick={() => navigate('/about')} className="hover:text-[#F6E2A5] cursor-pointer">
+              About Us &amp; FAQ
+            </button>
+            <button onClick={() => navigate('/returns')} className="hover:text-[#F6E2A5] cursor-pointer">
+              Returns &amp; Authenticity
+            </button>
+            <button onClick={() => navigate('/privacy')} className="hover:text-[#F6E2A5] cursor-pointer">
+              Privacy Policy
+            </button>
+            <button onClick={() => navigate('/terms')} className="hover:text-[#F6E2A5] cursor-pointer">
+              Terms &amp; Conditions
+            </button>
+            <button
+              onClick={() => setCookieSettingsOpen(true)}
+              className="hover:text-[#F6E2A5] cursor-pointer"
             >
-              TikTok {liveStore.settings?.tiktok_handle || BRAND.tiktok}
-            </a>
-            <span>·</span>
-            <span>IG {liveStore.settings?.instagram_handle || BRAND.instagram}</span>
-            <span>·</span>
-            <a href="/admin" className="text-white/45 hover:text-[#F6E2A5] underline underline-offset-4">
-              Studio Login
-            </a>
+              Cookie Settings
+            </button>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-white/45 pt-2 border-t border-white/6">
+            <span>© {new Date().getFullYear()} {BRAND.fullName} · porshmensperfume.com · All rights reserved.</span>
+            <div className="flex items-center gap-4">
+              <a
+                href={liveStore.settings?.linktree_url || BRAND.linktree}
+                target="_blank"
+                rel="noreferrer"
+                className="hover:text-[#F6E2A5]"
+              >
+                TikTok {liveStore.settings?.tiktok_handle || BRAND.tiktok}
+              </a>
+              <span>·</span>
+              <span>IG {liveStore.settings?.instagram_handle || BRAND.instagram}</span>
+              <span>·</span>
+              <a href="/admin" className="text-white/45 hover:text-[#F6E2A5] underline underline-offset-4">
+                Studio Login
+              </a>
+            </div>
           </div>
         </div>
       </footer>
@@ -483,6 +571,12 @@ export default function App() {
         open={storeInfoOpen}
         onClose={() => setStoreInfoOpen(false)}
         settings={liveStore.settings}
+      />
+
+      <CookieConsentBanner
+        forceOpen={cookieSettingsOpen}
+        onCloseForce={() => setCookieSettingsOpen(false)}
+        onNavigate={navigate}
       />
     </div>
   );

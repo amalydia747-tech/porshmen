@@ -30,6 +30,7 @@ const MOOD_OPTIONS = [
 export default function ShopPage({
   liveStore,
   initialCategory = 'all',
+  initialQuery = '',
   currency,
   onCurrencyChange,
   bagCount,
@@ -48,7 +49,7 @@ export default function ShopPage({
   const [mood, setMood] = useState('all');
   const [inStockOnly, setInStockOnly] = useState(false);
   const [sortBy, setSortBy] = useState('featured');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery || '');
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const imgRefs = useRef({});
@@ -56,6 +57,10 @@ export default function ShopPage({
   useEffect(() => {
     setCategory(initialCategory || 'all');
   }, [initialCategory]);
+
+  useEffect(() => {
+    if (initialQuery) setQuery(initialQuery);
+  }, [initialQuery]);
 
   const categoryCounts = useMemo(() => {
     const map = { all: allProducts.length };

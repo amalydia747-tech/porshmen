@@ -22,6 +22,7 @@ import {
 } from '../lib/storeSync';
 import { LUXURY_EASE } from './ShowroomReveal';
 import { fragranceSound } from '../utils/soundEngine';
+import { applyPageSeo, buildProductJsonLd } from '../utils/seo';
 
 const MIST_PARTICLES = Array.from({ length: 14 }, (_, i) => ({
   id: i,
@@ -58,6 +59,20 @@ export default function ProductDetailPage({
     setQty(1);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [productSlug]);
+
+  useEffect(() => {
+    if (!product) return;
+    applyPageSeo({
+      title: `${product.name} (${product.house}) — GHS ${Number(product.priceGhs || 0).toLocaleString()} | Porshmens Perfume Ghana`,
+      description:
+        product.tagline ||
+        `Buy 100% original ${product.name} by ${product.house} in Kumasi & across Ghana at Porshmens Perfume.`,
+      path: `/product/${product.id}`,
+      image: product.images?.flacon || product.image,
+      type: 'product',
+      jsonLd: buildProductJsonLd(product),
+    });
+  }, [product]);
 
   const related = useMemo(() => {
     if (!product) return [];
