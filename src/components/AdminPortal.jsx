@@ -42,6 +42,8 @@ import {
   BellRing,
   CheckCheck,
   Fingerprint,
+  HelpCircle,
+  Layers,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
@@ -98,6 +100,73 @@ function calcPaystackFee(grossGhs) {
   if (!Number.isFinite(n) || n <= 0) return 0;
   return Number((n * PAYSTACK_GH_FEE_RATE).toFixed(2));
 }
+
+const IMAGE_SIZE_GUIDES = {
+  banner: {
+    label: 'Hero Banners',
+    ratio: '16:9 Wide',
+    dimensions: '1920 × 1080 px',
+    mobileTip:
+      'Keep your perfume bottle, gift box, or main subject near the center-right. Leave breathing room on the left and bottom so the title and buttons never cover your product on phones or laptops.',
+    prompts: [
+      {
+        title: 'Dark Gold Perfume Campaign Banner',
+        desc: 'Best for Lattafa, Afnan, Armaf & new bottle drops',
+        text: 'Wide 16:9 luxury perfume advertising banner (1920x1080) for Porshmens Perfume boutique. Place [YOUR PERFUME BOTTLE NAME] on the right side atop dark obsidian black marble with soft warm metallic gold rim lighting and subtle golden bokeh glow. Leave clean dark empty space on the left half for website headline text. Ultra-sharp studio commercial photography, rich black and champagne gold palette, no text, no watermark, landscape 16:9.',
+      },
+      {
+        title: 'Birthday Surprise Box & Gift Banner',
+        desc: 'Best for holiday, birthday, Valentine & Mother’s Day promos',
+        text: 'Wide 16:9 luxury gift boutique banner (1920x1080) featuring an open matte black rigid perfume gift box tied with a satin champagne-gold ribbon, velvet interior holding a gold perfume flacon and dainty 18k gold jewelry, surrounded by soft blush-rose and warm gold lighting on the right side. Clean darker gradient space on the left for text overlay. High-end editorial photography, crisp details, no text, landscape 16:9.',
+      },
+      {
+        title: 'Clean Editorial Sale / New Arrivals Banner',
+        desc: 'Best for bright seasonal offers & multi-bottle displays',
+        text: 'Wide 16:9 modern luxury fragrance storefront banner (1920x1080) showing three Middle Eastern luxury perfume bottles arranged cleanly on warm travertine stone with soft golden hour sunlight shadows on the right side and smooth uncluttered space on the left for storefront headlines. Magazine-quality studio lighting, minimalist luxury aesthetic, no text, no logos, landscape 16:9.',
+      },
+    ],
+  },
+  product: {
+    label: 'Product Photos',
+    ratio: '1:1 Square',
+    dimensions: '1000 × 1000 px',
+    mobileTip:
+      'Use a centered square photo with a clean solid white or light grey backdrop and a little space around the cap and base. Then tap "Remove Background" in the editor for a crisp floating look.',
+    prompts: [
+      {
+        title: 'Clean Floating Studio Perfume Shot',
+        desc: 'Ideal for Scent Bar & All Products catalog grid',
+        text: 'Square 1:1 e-commerce product photography (1000x1000) of [YOUR PERFUME BOTTLE NAME] standing upright and centered on a pure solid white background, soft natural shadow directly beneath the bottle, crisp glass reflections, studio softbox lighting, full bottle visible with generous margin around all four sides, no props, no text, no watermark, 1:1 square.',
+      },
+      {
+        title: 'Gold Jewelry / Giftset Studio Shot',
+        desc: 'Ideal for necklaces, bracelets, anklets & mini gift sets',
+        text: 'Square 1:1 luxury jewelry e-commerce photo (1000x1000) of [YOUR ITEM, e.g. 18k champagne gold cuff bangle] neatly centered on a pure clean white studio backdrop with subtle soft contact shadow, bright realistic metallic shine, ultra-sharp macro focus, plenty of breathing room around edges, no hands, no text, 1:1 square.',
+      },
+    ],
+  },
+  reel: {
+    label: 'Video Reels',
+    ratio: '9:16 Vertical',
+    dimensions: '1080 × 1920 px',
+    mobileTip:
+      'Film upright on your phone (5 to 20 seconds, MP4) in bright daylight or ring-light. After uploading, tap "Auto-Grab Frame" to pull the sharpest thumbnail straight from your video.',
+    prompts: [
+      {
+        title: 'Vertical Reel Cover / Story Poster',
+        desc: 'If you want a custom vertical cover image for a video',
+        text: 'Vertical 9:16 luxury fragrance reel cover photo (1080x1920) of [YOUR PERFUME / GIFT BOX] resting on polished black marble with warm metallic gold glow and crisp glass highlights, centered composition with clean space at top and bottom, luxury editorial style, no text, portrait 9:16.',
+      },
+    ],
+  },
+};
+
+const HERO_CTA_TARGETS = [
+  { value: 'scent-bar', label: 'The Scent Bar (Perfumes)' },
+  { value: 'gift-atelier', label: 'Birthday Surprise Box Studio' },
+  { value: 'sprays-jewelry', label: 'Body Sprays, Jewelry & Wholesale' },
+  { value: 'reviews', label: 'Customer Reviews & Reels' },
+];
 
 const EMPTY_PRODUCT = {
   id: null,
@@ -348,6 +417,9 @@ export default function AdminPortal() {
   const [assetFilter, setAssetFilter] = useState('all');
   const [assetSearch, setAssetSearch] = useState('');
   const [newAssetFolder, setNewAssetFolder] = useState('flacons');
+  const [imageGuideOpen, setImageGuideOpen] = useState(false);
+  const [imageGuideTab, setImageGuideTab] = useState('banner');
+  const [bannerLibraryOpen, setBannerLibraryOpen] = useState(false);
 
   // Orders filter & manual order modal
   const [orderFilter, setOrderFilter] = useState('all');
@@ -672,6 +744,8 @@ export default function AdminPortal() {
             ? s.data.trust_pillars
             : DEFAULT_TRUST_PILLARS,
         faqs: Array.isArray(s.data.faqs) && s.data.faqs.length > 0 ? s.data.faqs : DEFAULT_FAQS,
+        hero_mode: s.data.hero_mode === 'banners' ? 'banners' : 'video',
+        hero_banners: Array.isArray(s.data.hero_banners) ? s.data.hero_banners : [],
       });
     }
     setLoading(false);
@@ -1401,6 +1475,106 @@ export default function AdminPortal() {
     setSettings({ ...settings, faqs: list });
   };
 
+  // --- HERO BANNER CAROUSEL HELPERS ---
+  const openImageGuide = (tabKey = 'banner') => {
+    setImageGuideTab(tabKey);
+    setImageGuideOpen(true);
+  };
+
+  const persistHeroDisplay = async (nextMode, nextBanners, msg) => {
+    setSettings((s) => ({
+      ...s,
+      hero_mode: nextMode,
+      hero_banners: nextBanners,
+    }));
+    if (!supabase) return;
+    const { error } = await supabase
+      .from('porshmens_settings')
+      .update({
+        hero_mode: nextMode,
+        hero_banners: nextBanners,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', 1);
+    if (error) flash(`Could not save banner update: ${error.message}`);
+    else if (msg) flash(msg);
+  };
+
+  const handleUploadHeroBanners = async (fileList) => {
+    const files = Array.from(fileList || []).filter((f) => f && f.type.startsWith('image/'));
+    if (files.length === 0) return;
+    const current = Array.isArray(settings.hero_banners) ? [...settings.hero_banners] : [];
+    const added = [];
+    for (let i = 0; i < files.length; i += 1) {
+      const f = files[i];
+      const label = `Hero Banner ${current.length + added.length + 1}`;
+      const url = await uploadMedia(f, 'brand', 'heroBanner', label);
+      if (url) {
+        added.push({
+          id: `banner-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+          image_url: url,
+          title: '',
+          subtitle: '',
+          cta_label: '',
+          cta_target: 'scent-bar',
+        });
+      }
+    }
+    if (added.length > 0) {
+      const nextBanners = [...current, ...added];
+      await persistHeroDisplay(
+        'banners',
+        nextBanners,
+        `${added.length} banner${added.length > 1 ? 's' : ''} added and live on your storefront!`
+      );
+    }
+  };
+
+  const addHeroBannerFromAsset = async (asset) => {
+    if (!asset?.public_url) return;
+    const current = Array.isArray(settings.hero_banners) ? [...settings.hero_banners] : [];
+    const nextBanners = [
+      ...current,
+      {
+        id: `banner-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        image_url: asset.public_url,
+        title: '',
+        subtitle: '',
+        cta_label: '',
+        cta_target: 'scent-bar',
+      },
+    ];
+    setBannerLibraryOpen(false);
+    await persistHeroDisplay('banners', nextBanners, `"${asset.name}" added to your Hero Banner Carousel!`);
+  };
+
+  const updateHeroBannerField = (idx, field, value) => {
+    const list = Array.isArray(settings.hero_banners) ? [...settings.hero_banners] : [];
+    if (!list[idx]) return;
+    list[idx] = { ...list[idx], [field]: value };
+    setSettings((s) => ({ ...s, hero_banners: list }));
+  };
+
+  const moveHeroBanner = async (idx, dir) => {
+    const list = Array.isArray(settings.hero_banners) ? [...settings.hero_banners] : [];
+    const swap = idx + dir;
+    if (swap < 0 || swap >= list.length) return;
+    [list[idx], list[swap]] = [list[swap], list[idx]];
+    await persistHeroDisplay(settings.hero_mode || 'banners', list, 'Banner order updated live!');
+  };
+
+  const removeHeroBanner = async (idx) => {
+    const list = Array.isArray(settings.hero_banners) ? [...settings.hero_banners] : [];
+    list.splice(idx, 1);
+    await persistHeroDisplay(
+      settings.hero_mode || 'banners',
+      list,
+      list.length === 0
+        ? 'Banner removed. Storefront will show your Hero Video until you add a banner.'
+        : 'Banner removed from carousel.'
+    );
+  };
+
   const handleSaveSettings = async (e) => {
     e?.preventDefault?.();
     if (!supabase) return;
@@ -1421,6 +1595,8 @@ export default function AdminPortal() {
       box_base_fee_ghs: Number(settings.box_base_fee_ghs ?? 0),
       store_hours: settings.store_hours || BRAND.hours,
       store_location: settings.store_location || BRAND.location,
+      hero_mode: settings.hero_mode === 'banners' ? 'banners' : 'video',
+      hero_banners: Array.isArray(settings.hero_banners) ? settings.hero_banners : [],
       hero_video_url: settings.hero_video_url || BRAND.assets.heroVideo,
       hero_title: settings.hero_title || 'PORSHMENS PERFUME',
       hero_subtitle: settings.hero_subtitle || '',
@@ -3821,53 +3997,312 @@ export default function AdminPortal() {
                 </div>
               )}
 
-              {/* SUB-TAB 2: HERO CINEMA & HOME TRUST PILLARS */}
+              {/* SUB-TAB 2: HERO CINEMA / BANNER CAROUSEL & HOME TRUST PILLARS */}
               {storeSubTab === 'hero' && (
                 <div className="space-y-5">
-                  <div className={`rounded-3xl p-5 sm:p-6 space-y-4 ${ui.card}`}>
-                    <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
-                      Hero Cinema Film &amp; Headlines
-                    </h2>
+                  {/* HERO DISPLAY MODE SWITCHER + BANNER CAROUSEL MANAGER */}
+                  <div className={`rounded-3xl p-5 sm:p-6 space-y-5 ${ui.card}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                          Homepage Top Hero Style
+                        </h2>
+                        <p className={`text-xs mt-0.5 ${ui.textMuted}`}>
+                          Choose between sliding photo banners or your luxury hero video. Both stay compact on phones.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => openImageGuide('banner')}
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold cursor-pointer transition-colors ${
+                          isLight
+                            ? 'bg-[#111114] text-[#F6E2A5] hover:bg-black'
+                            : 'bg-[#D4AF37]/20 text-[#F6E2A5] border border-[#D4AF37]/45 hover:bg-[#D4AF37]/30'
+                        }`}
+                        title="See exact banner sizes and copy-paste AI prompts"
+                      >
+                        <HelpCircle className="w-4 h-4 text-[#D4AF37]" />
+                        Image Size &amp; AI Prompts
+                      </button>
+                    </div>
+
+                    {/* Mode Toggle Cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className={`text-xs block mb-1 ${ui.textMuted}`}>Hero Title</label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          persistHeroDisplay(
+                            'banners',
+                            Array.isArray(settings.hero_banners) ? settings.hero_banners : [],
+                            'Switched Hero to Banner Carousel mode!'
+                          )
+                        }
+                        className={`text-left rounded-2xl p-4 border-2 transition-all cursor-pointer ${
+                          settings.hero_mode === 'banners'
+                            ? isLight
+                              ? 'border-[#B88B24] bg-[#FFFDF5] shadow-sm'
+                              : 'border-[#D4AF37] bg-[#D4AF37]/12'
+                            : `${ui.cardSub} border-transparent hover:border-[#D4AF37]/45`
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 text-sm font-bold">
+                            <Layers className="w-4 h-4 text-[#D4AF37]" />
+                            Banner Carousel
+                          </span>
+                          {settings.hero_mode === 'banners' && (
+                            <span className="rounded-full bg-[#047857] text-white px-2.5 py-0.5 text-[10px] font-bold">
+                              Active
+                            </span>
+                          )}
+                        </div>
+                        <p className={`text-[11.5px] mt-1.5 leading-relaxed ${ui.textMuted}`}>
+                          Show 1 or many campaign banners. Auto-slides smoothly on laptops and lets phone shoppers swipe left &amp; right in a compact frame.
+                        </p>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          persistHeroDisplay(
+                            'video',
+                            Array.isArray(settings.hero_banners) ? settings.hero_banners : [],
+                            'Switched Hero to Cinema Video mode!'
+                          )
+                        }
+                        className={`text-left rounded-2xl p-4 border-2 transition-all cursor-pointer ${
+                          settings.hero_mode !== 'banners'
+                            ? isLight
+                              ? 'border-[#B88B24] bg-[#FFFDF5] shadow-sm'
+                              : 'border-[#D4AF37] bg-[#D4AF37]/12'
+                            : `${ui.cardSub} border-transparent hover:border-[#D4AF37]/45`
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 text-sm font-bold">
+                            <Film className="w-4 h-4 text-[#D4AF37]" />
+                            Cinema Video
+                          </span>
+                          {settings.hero_mode !== 'banners' && (
+                            <span className="rounded-full bg-[#047857] text-white px-2.5 py-0.5 text-[10px] font-bold">
+                              Active
+                            </span>
+                          )}
+                        </div>
+                        <p className={`text-[11.5px] mt-1.5 leading-relaxed ${ui.textMuted}`}>
+                          Play your silent auto-looping luxury brand film with a 1-tap sound button on mobile and desktop.
+                        </p>
+                      </button>
+                    </div>
+
+                    {/* BANNER CAROUSEL MANAGER */}
+                    {settings.hero_mode === 'banners' ? (
+                      <div className={`rounded-2xl p-4 sm:p-5 space-y-4 border ${ui.border} ${ui.cardSub}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2.5">
+                          <div>
+                            <h3 className="text-sm font-bold flex items-center gap-2">
+                              Banner Slides ({(settings.hero_banners || []).length})
+                            </h3>
+                            <p className={`text-[11px] mt-0.5 ${ui.textMuted}`}>
+                              Recommended size: <strong>1920 × 1080 px (16:9 wide)</strong>. Upload 1 for a clean hero banner or 2+ for a sliding carousel.
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openImageGuide('banner')}
+                              className={`rounded-full px-3 py-2 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${ui.btnOutline}`}
+                              title="Get exact banner size & AI prompts"
+                            >
+                              <HelpCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
+                              Size &amp; AI Tip
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setBannerLibraryOpen(true)}
+                              className={`rounded-full px-3 py-2 text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${ui.btnOutline}`}
+                            >
+                              <ImageIcon className="w-3.5 h-3.5 text-[#D4AF37]" />
+                              Pick from Library
+                            </button>
+                            <label className="rounded-full bg-gold-gradient text-[#050505] px-4 py-2 text-[11.5px] font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm">
+                              <Upload className="w-3.5 h-3.5" />
+                              {uploading === 'heroBanner' ? 'Uploading...' : 'Upload Banner(s)'}
+                              <input
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                className="hidden"
+                                onChange={(e) => {
+                                  handleUploadHeroBanners(e.target.files);
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                          </div>
+                        </div>
+
+                        {(!settings.hero_banners || settings.hero_banners.length === 0) ? (
+                          <div className={`rounded-2xl border border-dashed border-[#D4AF37]/55 p-6 text-center space-y-2 ${ui.card}`}>
+                            <ImageIcon className="w-8 h-8 text-[#D4AF37] mx-auto" />
+                            <p className="text-sm font-bold">No hero banners uploaded yet</p>
+                            <p className={`text-xs max-w-md mx-auto ${ui.textMuted}`}>
+                              Tap <strong>Upload Banner(s)</strong> above to add 1 or more wide photos. Until you add your first banner, visitors safely see your Hero Video.
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => openImageGuide('banner')}
+                              className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11.5px] font-semibold cursor-pointer ${ui.btnOutline}`}
+                            >
+                              <HelpCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
+                              Need help making a banner? Copy our AI prompts
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="space-y-3">
+                            {(settings.hero_banners || []).map((banner, idx) => (
+                              <div
+                                key={banner.id || idx}
+                                className={`rounded-2xl p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-[210px_1fr] gap-4 items-start ${ui.card}`}
+                              >
+                                <div className="space-y-2">
+                                  <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-black border border-[#D4AF37]/30">
+                                    <img
+                                      src={banner.image_url}
+                                      alt={`Banner ${idx + 1}`}
+                                      className="w-full h-full object-cover"
+                                    />
+                                    <span className="absolute top-2 left-2 rounded-full bg-black/75 text-[#F6E2A5] px-2.5 py-0.5 text-[10px] font-bold">
+                                      Slide {idx + 1}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center justify-between gap-1.5">
+                                    <div className="flex items-center gap-1">
+                                      <button
+                                        type="button"
+                                        disabled={idx === 0}
+                                        onClick={() => moveHeroBanner(idx, -1)}
+                                        className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer disabled:opacity-35 ${ui.btnOutline}`}
+                                        title="Move earlier"
+                                      >
+                                        <ArrowUp className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={idx === (settings.hero_banners || []).length - 1}
+                                        onClick={() => moveHeroBanner(idx, 1)}
+                                        className={`w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer disabled:opacity-35 ${ui.btnOutline}`}
+                                        title="Move later"
+                                      >
+                                        <ArrowDown className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() => removeHeroBanner(idx)}
+                                      className="rounded-lg bg-[#9F1239] hover:bg-[#881337] text-white px-2.5 py-1.5 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                      Remove
+                                    </button>
+                                  </div>
+                                </div>
+
+                                <div className="space-y-2.5">
+                                  <p className={`text-[11px] font-semibold ${ui.textMuted}`}>
+                                    Optional slide caption &amp; button (leave blank to use your default Hero text below)
+                                  </p>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <input
+                                      value={banner.title || ''}
+                                      onChange={(e) => updateHeroBannerField(idx, 'title', e.target.value)}
+                                      placeholder="Slide Headline (e.g. New Lattafa Drops)"
+                                      className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                                    />
+                                    <input
+                                      value={banner.subtitle || ''}
+                                      onChange={(e) => updateHeroBannerField(idx, 'subtitle', e.target.value)}
+                                      placeholder="Short Subtitle (e.g. Same-Day Kumasi Delivery)"
+                                      className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                                    />
+                                  </div>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <input
+                                      value={banner.cta_label || ''}
+                                      onChange={(e) => updateHeroBannerField(idx, 'cta_label', e.target.value)}
+                                      placeholder="Button Text (e.g. Shop Perfumes)"
+                                      className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
+                                    />
+                                    <select
+                                      value={banner.cta_target || 'scent-bar'}
+                                      onChange={(e) => updateHeroBannerField(idx, 'cta_target', e.target.value)}
+                                      className={`w-full rounded-xl px-3 py-2 text-xs ${ui.select}`}
+                                    >
+                                      {HERO_CTA_TARGETS.map((opt) => (
+                                        <option key={opt.value} value={opt.value}>
+                                          Button opens: {opt.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                            <p className={`text-[11px] ${ui.textSoft}`}>
+                              Tip: After editing slide text or button labels, tap <strong>Save All Changes</strong> at the bottom to publish those captions live.
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <label className={`flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/60 p-4 text-xs font-semibold cursor-pointer ${ui.goldText}`}>
+                        <Upload className="w-4 h-4" />
+                        {uploading === 'heroVideo' ? 'Uploading new Hero film...' : 'Upload New Seasonal Hero Video (.mp4 / .webm)'}
                         <input
-                          value={settings.hero_title || ''}
-                          onChange={(e) => setSettings({ ...settings, hero_title: e.target.value })}
-                          className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
+                          type="file"
+                          accept="video/mp4,video/webm"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const url = await uploadMedia(e.target.files?.[0], 'video', 'heroVideo', 'Hero Cinema Video');
+                            if (url) setSettings((s) => ({ ...s, hero_video_url: url }));
+                          }}
                         />
+                      </label>
+                    )}
+
+                    {/* Default Hero Headlines (used by Video mode & any Banner without custom caption) */}
+                    <div className={`pt-3 border-t space-y-3 ${ui.border}`}>
+                      <p className={`text-xs font-bold ${ui.goldText}`}>
+                        Default Hero Headlines {settings.hero_mode === 'banners' ? '(shown when a banner has no custom text)' : ''}
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className={`text-xs block mb-1 ${ui.textMuted}`}>Hero Title</label>
+                          <input
+                            value={settings.hero_title || ''}
+                            onChange={(e) => setSettings({ ...settings, hero_title: e.target.value })}
+                            className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
+                          />
+                        </div>
+                        <div>
+                          <label className={`text-xs block mb-1 ${ui.textMuted}`}>Hero Subtitle</label>
+                          <input
+                            value={settings.hero_subtitle || ''}
+                            onChange={(e) => setSettings({ ...settings, hero_subtitle: e.target.value })}
+                            className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
+                          />
+                        </div>
                       </div>
                       <div>
-                        <label className={`text-xs block mb-1 ${ui.textMuted}`}>Hero Subtitle</label>
-                        <input
-                          value={settings.hero_subtitle || ''}
-                          onChange={(e) => setSettings({ ...settings, hero_subtitle: e.target.value })}
+                        <label className={`text-xs block mb-1 ${ui.textMuted}`}>Hero Description</label>
+                        <textarea
+                          rows={2}
+                          value={settings.hero_description || ''}
+                          onChange={(e) => setSettings({ ...settings, hero_description: e.target.value })}
                           className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
                         />
                       </div>
                     </div>
-                    <div>
-                      <label className={`text-xs block mb-1 ${ui.textMuted}`}>Hero Description</label>
-                      <textarea
-                        rows={2}
-                        value={settings.hero_description || ''}
-                        onChange={(e) => setSettings({ ...settings, hero_description: e.target.value })}
-                        className={`w-full rounded-xl px-3.5 py-2.5 text-sm ${ui.input}`}
-                      />
-                    </div>
-                    <label className={`flex items-center justify-center gap-2 rounded-2xl border border-dashed border-[#D4AF37]/60 p-4 text-xs font-semibold cursor-pointer ${ui.goldText}`}>
-                      <Upload className="w-4 h-4" />
-                      {uploading === 'heroVideo' ? 'Uploading new Hero film...' : 'Upload New Seasonal Hero Video (.mp4 / .webm)'}
-                      <input
-                        type="file"
-                        accept="video/mp4,video/webm"
-                        className="hidden"
-                        onChange={async (e) => {
-                          const url = await uploadMedia(e.target.files?.[0], 'video', 'heroVideo', 'Hero Cinema Video');
-                          if (url) setSettings((s) => ({ ...s, hero_video_url: url }));
-                        }}
-                      />
-                    </label>
                   </div>
 
                   <div className={`rounded-3xl p-5 sm:p-6 space-y-4 ${ui.card}`}>
@@ -4617,6 +5052,18 @@ export default function AdminPortal() {
                 )}
 
                 {/* Dual Image Uploads + Pick From Cloud Asset Library */}
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <span className={`text-xs font-bold ${ui.goldText}`}>Product Photos</span>
+                  <button
+                    type="button"
+                    onClick={() => openImageGuide('product')}
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold cursor-pointer ${ui.btnOutline}`}
+                    title="See best photo size & copy-paste AI prompts"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    Photo Size &amp; AI Tip
+                  </button>
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className={`rounded-2xl p-3 space-y-2.5 ${ui.cardSub}`}>
                     <label
@@ -5409,6 +5856,190 @@ export default function AdminPortal() {
                 >
                   Clear Read Notifications
                 </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ==================== IMAGE SIZE & AI PROMPT GUIDE MODAL ==================== */}
+      {imageGuideOpen && (() => {
+        const currentGuide = IMAGE_SIZE_GUIDES[imageGuideTab] || IMAGE_SIZE_GUIDES.banner;
+        return (
+          <div
+            onClick={() => setImageGuideOpen(false)}
+            className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-2xl rounded-3xl p-5 sm:p-6 space-y-4 my-auto shadow-2xl max-h-[90vh] overflow-y-auto ${ui.modalBg}`}
+            >
+              <div className={`flex items-start justify-between gap-3 pb-3.5 border-b ${ui.border}`}>
+                <div className="flex items-center gap-2.5">
+                  <div className="w-10 h-10 rounded-2xl bg-gold-gradient text-[#050505] flex items-center justify-center flex-shrink-0">
+                    <HelpCircle className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className={`font-royal text-lg sm:text-xl font-semibold ${ui.goldText}`}>
+                      Image Size &amp; AI Prompt Guide
+                    </h3>
+                    <p className={`text-[11.5px] ${ui.textMuted}`}>
+                      Exact sizes for crisp phone &amp; laptop display — plus ready-to-copy prompts for ChatGPT, Gemini, or Canva AI.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setImageGuideOpen(false)}
+                  className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer flex-shrink-0 ${ui.btnOutline}`}
+                  aria-label="Close guide"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Section Tabs */}
+              <div className="grid grid-cols-3 gap-2">
+                {Object.entries(IMAGE_SIZE_GUIDES).map(([key, item]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setImageGuideTab(key)}
+                    className={`rounded-2xl py-2.5 px-2 text-center border transition-all cursor-pointer ${
+                      imageGuideTab === key ? ui.pillActive : ui.pillIdle
+                    }`}
+                  >
+                    <p className="text-xs font-bold">{item.label}</p>
+                    <p className="text-[10px] opacity-75">{item.ratio}</p>
+                  </button>
+                ))}
+              </div>
+
+              {/* Size Spec Card */}
+              <div className={`rounded-2xl p-4 space-y-2 ${ui.cardGold}`}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#9C7218]">
+                    Recommended Size
+                  </span>
+                  <span className="rounded-full bg-[#111114] text-[#F6E2A5] px-3 py-1 text-xs font-bold">
+                    {currentGuide.dimensions} · {currentGuide.ratio}
+                  </span>
+                </div>
+                <p className={`text-xs leading-relaxed ${isLight ? 'text-black/75' : 'text-white/80'}`}>
+                  {currentGuide.mobileTip}
+                </p>
+              </div>
+
+              {/* Ready-to-Copy AI Prompts */}
+              <div className="space-y-2.5">
+                <p className={`text-xs font-bold uppercase tracking-wider ${ui.textMuted}`}>
+                  Ready-to-Copy AI Prompts (Paste into ChatGPT, Gemini, or Canva AI)
+                </p>
+                {currentGuide.prompts.map((promptItem, idx) => (
+                  <div key={idx} className={`rounded-2xl p-4 space-y-2.5 ${ui.cardSub}`}>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-sm font-bold">{promptItem.title}</p>
+                        <p className={`text-[11px] ${ui.textMuted}`}>{promptItem.desc}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(promptItem.text);
+                          flash('Prompt copied! Paste it into ChatGPT, Gemini, or Canva AI.');
+                        }}
+                        className="rounded-full bg-gold-gradient text-[#050505] px-3.5 py-1.5 text-[11px] font-bold inline-flex items-center gap-1.5 flex-shrink-0 cursor-pointer shadow-sm"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                        Copy Prompt
+                      </button>
+                    </div>
+                    <p
+                      className={`text-[11.5px] leading-relaxed rounded-xl p-3 border ${
+                        isLight
+                          ? 'bg-white border-black/10 text-[#111114]'
+                          : 'bg-black/40 border-white/10 text-white/85'
+                      }`}
+                    >
+                      {promptItem.text}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className={`pt-2 border-t flex items-center justify-between gap-3 ${ui.border}`}>
+                <p className={`text-[11px] ${ui.textSoft}`}>
+                  Tip: Replace the bracketed words like <strong>[YOUR PERFUME BOTTLE NAME]</strong> before generating.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setImageGuideOpen(false)}
+                  className={`rounded-full px-4 py-2 text-xs font-bold cursor-pointer ${ui.btnOutline}`}
+                >
+                  Got It
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ==================== PICK HERO BANNER FROM PHOTO LIBRARY MODAL ==================== */}
+      {bannerLibraryOpen && (
+        <div
+          onClick={() => setBannerLibraryOpen(false)}
+          className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-2xl rounded-3xl p-5 sm:p-6 space-y-4 my-auto shadow-2xl max-h-[85vh] overflow-y-auto ${ui.modalBg}`}
+          >
+            <div className={`flex items-center justify-between gap-3 pb-3 border-b ${ui.border}`}>
+              <div>
+                <h3 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
+                  Pick a Photo for Your Hero Carousel
+                </h3>
+                <p className={`text-[11.5px] ${ui.textMuted}`}>
+                  Tap any photo below to add it as a new slide in your Hero Banner Carousel.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBannerLibraryOpen(false)}
+                className={`w-8 h-8 rounded-full flex items-center justify-center cursor-pointer ${ui.btnOutline}`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {assets.filter((a) => !String(a.mime_type || '').startsWith('video/')).length === 0 ? (
+              <p className={`text-xs text-center py-8 ${ui.textMuted}`}>
+                No photos in your library yet. Use Upload Banner(s) to upload directly from your phone or computer.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {assets
+                  .filter((a) => !String(a.mime_type || '').startsWith('video/'))
+                  .map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => addHeroBannerFromAsset(a)}
+                      className={`group rounded-2xl overflow-hidden text-left border transition-all cursor-pointer hover:border-[#D4AF37] ${ui.cardSub}`}
+                    >
+                      <div className="aspect-[16/10] w-full bg-black overflow-hidden">
+                        <img
+                          src={a.public_url}
+                          alt={a.name}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
+                      </div>
+                      <div className="p-2.5">
+                        <p className="text-[11.5px] font-semibold truncate">{a.name}</p>
+                        <p className={`text-[10px] ${ui.textSoft}`}>Tap to add slide</p>
+                      </div>
+                    </button>
+                  ))}
               </div>
             )}
           </div>
