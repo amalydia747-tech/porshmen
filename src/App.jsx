@@ -196,7 +196,7 @@ export default function App() {
   const cleanPath = route.pathname.replace(/\/+$/, '') || '/';
   const isShopRoute = cleanPath === '/shop';
   const productMatch = cleanPath.match(/^\/product\/([^/]+)$/);
-  const legalMatch = cleanPath.match(/^\/(about|privacy|terms|returns)$/);
+  const legalMatch = cleanPath.match(/^\/(about|shipping|privacy|terms|returns)$/);
   const searchParams = new URLSearchParams(route.search);
   const initialShopCat = searchParams.get('category') || 'all';
   const initialShopQuery = searchParams.get('q') || '';
@@ -217,6 +217,11 @@ export default function App() {
           title: 'About Us & FAQ — Porshmens Perfume Kumasi, Ghana',
           description:
             'Discover Porshmens Perfume in Atonsu, Kumasi: 100% original sealed Middle Eastern & designer fragrances, birthday surprise boxes, wholesale supply & nationwide Ghana delivery.',
+        },
+        shipping: {
+          title: 'Shipping & Delivery Policy (Kumasi, Nationwide Ghana & Worldwide) — Porshmens Perfume',
+          description:
+            'Same-day Kumasi rider delivery, next-day bubble-wrapped parcel delivery across all 16 regions of Ghana, diaspora birthday gifting from UK/USA/Canada, and DHL Express international shipping.',
         },
         returns: {
           title: 'Returns, Refunds & 100% Authenticity Policy — Porshmens Perfume',
@@ -497,6 +502,9 @@ export default function App() {
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2">
             <button onClick={() => navigate('/about')} className="hover:text-[#F6E2A5] cursor-pointer">
               About Us &amp; FAQ
+            </button>
+            <button onClick={() => navigate('/shipping')} className="hover:text-[#F6E2A5] cursor-pointer">
+              Shipping Policy
             </button>
             <button onClick={() => navigate('/returns')} className="hover:text-[#F6E2A5] cursor-pointer">
               Returns &amp; Authenticity

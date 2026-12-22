@@ -12,6 +12,8 @@ import {
   RotateCcw,
   ChevronDown,
   ShoppingBag,
+  Globe,
+  PackageCheck,
 } from 'lucide-react';
 import { BRAND } from '../data/catalog';
 import { buildStoreWhatsAppUrl } from '../lib/storeSync';
@@ -41,6 +43,7 @@ const FAQS = [
 
 const PAGE_TABS = [
   { id: 'about', path: '/about', label: 'About Us', icon: Sparkles },
+  { id: 'shipping', path: '/shipping', label: 'Shipping Policy', icon: Truck },
   { id: 'returns', path: '/returns', label: 'Returns & Authenticity', icon: RotateCcw },
   { id: 'privacy', path: '/privacy', label: 'Privacy Policy', icon: Lock },
   { id: 'terms', path: '/terms', label: 'Terms & Conditions', icon: FileText },
@@ -141,6 +144,11 @@ export default function LegalAndAboutPages({
               {page === 'about' && (
                 <>
                   About <span className="text-gold-gradient">Porshmens Perfume</span>
+                </>
+              )}
+              {page === 'shipping' && (
+                <>
+                  Shipping &amp; <span className="text-gold-gradient">Delivery Policy</span>
                 </>
               )}
               {page === 'returns' && (
@@ -287,6 +295,79 @@ export default function LegalAndAboutPages({
               </div>
             </section>
           </>
+        )}
+
+        {/* ==================== SHIPPING & DELIVERY POLICY ==================== */}
+        {page === 'shipping' && (
+          <article className="rounded-3xl bg-white border border-black/8 p-6 sm:p-10 space-y-7 shadow-sm text-sm text-black/80 leading-relaxed">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="rounded-2xl bg-[#08080A] text-white border border-[#D4AF37]/40 p-5 space-y-2">
+                <Truck className="w-5 h-5 text-[#D4AF37]" />
+                <p className="font-royal text-base font-semibold text-[#F6E2A5]">Same-Day Kumasi</p>
+                <p className="text-xs text-white/75">
+                  1 – 4 hours dispatch across Atonsu, Adum, KNUST, Santasi, Ahodwo, Bantama &amp; environs (~GHS {kumasiFee}).
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#064E3B] text-white border border-[#059669]/50 p-5 space-y-2">
+                <PackageCheck className="w-5 h-5 text-[#6EE7B7]" />
+                <p className="font-royal text-base font-semibold">Nationwide Ghana</p>
+                <p className="text-xs text-white/85">
+                  Next-day bubble-wrapped parcel delivery across all 16 regions: Accra, Tema, Takoradi, Cape Coast, Sunyani, Tamale &amp; more (~GHS {nationwideFee}).
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#FAF4E4] text-[#050505] border border-[#D4AF37]/50 p-5 space-y-2">
+                <Globe className="w-5 h-5 text-[#9C7218]" />
+                <p className="font-royal text-base font-semibold text-[#9C7218]">Worldwide &amp; Diaspora</p>
+                <p className="text-xs text-black/75">
+                  Order from the UK, USA, Canada, or Europe with USD/GBP Visa or Mastercard — deliver gifts directly anywhere in Ghana, or request DHL Express worldwide.
+                </p>
+              </div>
+            </div>
+
+            <section className="space-y-2">
+              <h2 className="font-royal text-xl text-[#050505]">1. Order Processing &amp; Cutoff Times</h2>
+              <ul className="list-disc pl-5 space-y-1.5">
+                <li><strong>Kumasi Same-Day Delivery:</strong> Orders confirmed before <strong>4:30 PM GMT</strong> (Monday–Saturday) are dispatched the same day via dedicated rider.</li>
+                <li><strong>Nationwide Ghana Parcels:</strong> Orders confirmed before <strong>3:00 PM GMT</strong> ship out the same day or next morning via trusted express courier / VIP station parcel for next-day arrival.</li>
+                <li><strong>Free Boutique Pickup:</strong> Pick up directly at our showroom in <strong>{location}</strong> during opening hours ({hours}) at zero delivery cost.</li>
+              </ul>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="font-royal text-xl text-[#050505]">2. Regions We Deliver Across Ghana</h2>
+              <p>
+                We deliver reliably to all 16 regions of Ghana — including <strong>Ashanti (Kumasi, Obuasi, Ejisu)</strong>,{' '}
+                <strong>Greater Accra (East Legon, Airport, Osu, Spintex, Tema, Kasoa)</strong>,{' '}
+                <strong>Western (Takoradi, Tarkwa)</strong>, <strong>Central (Cape Coast, Winneba)</strong>,{' '}
+                <strong>Eastern (Koforidua)</strong>, <strong>Bono (Sunyani)</strong>,{' '}
+                <strong>Northern (Tamale)</strong>, <strong>Volta (Ho)</strong>, and Upper East/West hubs.
+              </p>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="font-royal text-xl text-[#050505]">3. Worldwide &amp; Diaspora Birthday Gifting</h2>
+              <p>
+                Living in the <strong>UK, USA, Canada, Germany, or anywhere abroad</strong> and want to
+                surprise family or a partner in Ghana? Switch the currency selector to <strong>USD ($)</strong> or{' '}
+                <strong>GBP (£)</strong>, build a custom velvet Birthday Surprise Box, pay securely online
+                with your international Visa/Mastercard via Paystack, and include the recipient’s Ghana phone
+                number &amp; note. We send you a photo of the wrapped box on WhatsApp before dispatch!
+              </p>
+              <p>
+                For <strong>direct international shipping outside Ghana</strong> (retail or wholesale cartons),
+                message us at <strong>{email}</strong> or WhatsApp <strong>+{phone}</strong> for a live DHL Express / courier quote.
+              </p>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="font-royal text-xl text-[#050505]">4. Protective Packaging &amp; Dispatch Tracking</h2>
+              <p>
+                Glass flacons are individually cushioned in multi-layer bubble wrap and rigid cartons to
+                prevent transit breakage. As soon as your parcel leaves our Kumasi desk, our concierge sends
+                your dispatch confirmation, rider contact, or parcel tracking receipt via WhatsApp or email.
+              </p>
+            </section>
+          </article>
         )}
 
         {/* ==================== RETURNS, REFUNDS & AUTHENTICITY ==================== */}
