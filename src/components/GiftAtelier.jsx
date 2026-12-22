@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Gift, Check, ShoppingBag, MessageCircle, Sparkles } from 'lucide-react';
+import { Gift, Check, ShoppingBag, MessageCircle } from 'lucide-react';
 import {
   BRAND,
   PERFUMES,
@@ -383,7 +383,7 @@ export default function GiftAtelier({
                         transition={{ duration: 0.38 }}
                         className="relative z-10 rounded-full bg-[#050505] border-2 border-[#F6E2A5] text-[#F6E2A5] px-5 py-2 text-xs font-semibold tracking-wider uppercase shadow-[0_12px_36px_rgba(0,0,0,0.6)] inline-flex items-center gap-1.5"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-[#D4AF37]" />
+                        <Gift className="w-3.5 h-3.5 text-[#D4AF37]" />
                         Wrapped &amp; Ribboned!
                       </motion.div>
                     </motion.div>
@@ -533,7 +533,7 @@ export default function GiftAtelier({
                       type="text"
                       value={cardNote}
                       onChange={(e) => setCardNote(e.target.value)}
-                      placeholder='e.g. "Happy Birthday my love! ✨"'
+                      placeholder='e.g. "Happy Birthday my love!"'
                       className="w-full rounded-2xl bg-white border border-black/15 focus:border-[#D4AF37] focus:outline-none px-3.5 py-3 text-[13px] text-[#050505]"
                     />
                   </div>
@@ -704,7 +704,7 @@ export default function GiftAtelier({
                   type="text"
                   value={cardNote}
                   onChange={(e) => setCardNote(e.target.value)}
-                  placeholder='e.g. "Happy Birthday my love! Smell unforgettable ✨"'
+                  placeholder='e.g. "Happy Birthday my love! Smell unforgettable"'
                   className="w-full rounded-2xl bg-white border border-black/15 focus:border-[#D4AF37] focus:outline-none px-4 py-3 text-[13.5px] text-[#050505]"
                 />
               </div>
@@ -723,7 +723,7 @@ export default function GiftAtelier({
                     )}
                     {bundleDiscount > 0 && (
                       <p className="text-xs font-semibold text-[#B88B24] flex items-center gap-1 mt-0.5">
-                        <Sparkles className="w-3.5 h-3.5" />
+                        <Check className="w-3.5 h-3.5" />
                         {discountPct}% Bundle Savings Applied (-{formatPrice(bundleDiscount, currency)})
                       </p>
                     )}

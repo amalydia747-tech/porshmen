@@ -4,6 +4,7 @@ import { MapPin, Clock, ShieldCheck, Truck, Gift, ArrowUpRight, Star, PenLine, X
 import { BRAND, CLIENT_REVIEWS } from '../data/catalog';
 import { DEFAULT_TRUST_PILLARS, buildStoreWhatsAppUrl, submitCustomerReview } from '../lib/storeSync';
 import { MaskedHeading, DrawGoldRule, EditorialRise, LUXURY_EASE } from './ShowroomReveal';
+import TurnstileWidget, { verifyTurnstileToken } from './TurnstileWidget';
 
 /**
  * Compact 3-Col Trust Strip + 2-Col Native App Reviews Grid on Mobile + Write a Review Modal + Kumasi Boutique Card
@@ -23,12 +24,24 @@ export default function SocialProofAndStore({
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [submitErr, setSubmitErr] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
 
   const handleSubmitReview = async (e) => {
     e.preventDefault();
     if (submitting) return;
     setSubmitting(true);
     setSubmitErr('');
+
+    const check = await verifyTurnstileToken(turnstileToken, 'review');
+    if (!check.ok) {
+      setSubmitting(false);
+      setSubmitErr(check.message);
+      setTurnstileToken('');
+      setTurnstileReset((n) => n + 1);
+      return;
+    }
+
     const res = await submitCustomerReview({
       customer: name,
       city,
@@ -37,6 +50,8 @@ export default function SocialProofAndStore({
       quote,
     });
     setSubmitting(false);
+    setTurnstileToken('');
+    setTurnstileReset((n) => n + 1);
     if (!res.ok) {
       setSubmitErr(res.message || 'Could not submit review right now.');
     } else {
@@ -311,6 +326,13 @@ export default function SocialProofAndStore({
                     onChange={(e) => setQuote(e.target.value)}
                     placeholder="How did the scent, packaging, or delivery feel?"
                     className="w-full rounded-xl bg-[#F8F8FA] border border-black/12 px-3.5 py-2.5 text-xs focus:border-[#D4AF37] focus:outline-none"
+                  />
+
+                  <TurnstileWidget
+                    action="review"
+                    theme="light"
+                    resetSignal={turnstileReset}
+                    onVerify={setTurnstileToken}
                   />
 
                   {submitErr && <p className="text-xs text-rose-600">{submitErr}</p>}

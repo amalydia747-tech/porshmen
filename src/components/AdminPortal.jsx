@@ -10,7 +10,6 @@ import {
   Film,
   Settings,
   AlertTriangle,
-  Sparkles,
   LayoutDashboard,
   ClipboardList,
   RefreshCw,
@@ -34,7 +33,7 @@ import {
   Wand2,
   Zap,
   Users,
-  Cloud,
+  SlidersHorizontal,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
@@ -56,10 +55,11 @@ import {
   getCloudinaryVideoPoster,
   isCloudinaryUrl,
   optimizeCloudinaryUrl,
-  CLOUDINARY_AI_PRESETS,
-  applyCloudinaryAiTransform,
+  PHOTO_STUDIO_PRESETS,
+  applyPhotoStudioPreset,
 } from '../utils/cloudinary';
 import InstallAppButton from './InstallAppButton';
+import TurnstileWidget, { verifyTurnstileToken } from './TurnstileWidget';
 
 const EMPTY_PRODUCT = {
   id: null,
@@ -292,8 +292,9 @@ export default function AdminPortal() {
   const [bgStatus, setBgStatus] = useState('');
   const [aiStatus, setAiStatus] = useState('');
   const [cloudinaryUsage, setCloudinaryUsage] = useState(null);
-  const [checkingUsage, setCheckingUsage] = useState(false);
   const [cloudinaryAlert, setCloudinaryAlert] = useState('');
+  const [loginTurnstileToken, setLoginTurnstileToken] = useState('');
+  const [loginTurnstileReset, setLoginTurnstileReset] = useState(0);
 
   // Assets filter & upload
   const [assetFilter, setAssetFilter] = useState('all');
@@ -355,29 +356,17 @@ export default function AdminPortal() {
     setTimeout(() => setStatusMsg(''), 3400);
   };
 
-  const fetchCloudinaryUsage = async (testAlert = false) => {
+  const fetchCloudinaryUsage = async () => {
     if (!supabase) return;
-    setCheckingUsage(true);
     try {
       const { data, error } = await supabase.functions.invoke('cloudinary-usage', {
-        body: { testAlert },
+        body: {},
       });
       if (!error && data?.ok) {
         setCloudinaryUsage(data);
-        if (testAlert) {
-          flash(
-            data.alertEmailSent
-              ? `Test limit alert email sent to ${data.notifyEmail}!`
-              : 'Checked Cloudinary usage (Resend key needed for email).'
-          );
-        } else if (data.alertEmailSent) {
-          flash(`Cloudinary limit reached ${data.usedPercent}% — alert emailed to ${data.notifyEmail}!`);
-        }
       }
     } catch {
       // keep existing state cleanly
-    } finally {
-      setCheckingUsage(false);
     }
   };
 
@@ -406,53 +395,53 @@ export default function AdminPortal() {
       .from('porshmens_settings')
       .update({ cloudinary_usage_meta: nextMeta })
       .eq('id', 1);
-    fetchCloudinaryUsage(false);
+    fetchCloudinaryUsage();
   };
 
-  const handleApplyCloudinaryAi = async (presetId, targetField = 'flacon_url') => {
+  const handleApplyPhotoStyle = async (presetId, targetField = 'flacon_url') => {
     const currentUrl = form[targetField];
     if (!currentUrl || aiStatus) return;
-    const presetMeta = CLOUDINARY_AI_PRESETS.find((p) => p.id === presetId);
-    setAiStatus(`Running Cloudinary ${presetMeta?.label || 'AI'}...`);
+    const presetMeta = PHOTO_STUDIO_PRESETS.find((p) => p.id === presetId);
+    setAiStatus(`Applying "${presetMeta?.label || 'Studio Polish'}"...`);
     try {
-      const { aiUrl, preset } = await applyCloudinaryAiTransform(currentUrl, presetId);
-      setForm((f) => ({ ...f, [targetField]: aiUrl }));
+      const { styledUrl, preset } = await applyPhotoStudioPreset(currentUrl, presetId);
+      setForm((f) => ({ ...f, [targetField]: styledUrl }));
       setCloudinaryAlert('');
-      flash(`Applied Cloudinary ${preset.label}! Click Save Product to publish.`);
+      flash(`Done! "${preset.label}" applied — tap Save Product to publish.`);
       recordCloudinaryUsage('ai');
     } catch (err) {
       if (err?.isLimitError) {
         setCloudinaryAlert(err.message);
       }
-      flash(err?.message || 'Cloudinary AI transform failed.');
+      flash(err?.message || 'Could not polish this photo right now.');
     } finally {
       setAiStatus('');
     }
   };
 
-  const handleResetCloudinaryAi = (targetField = 'flacon_url') => {
+  const handleResetPhotoStyle = (targetField = 'flacon_url') => {
     const currentUrl = form[targetField];
     if (!isCloudinaryUrl(currentUrl)) return;
     const clean = optimizeCloudinaryUrl(currentUrl, 'image');
     setForm((f) => ({ ...f, [targetField]: clean }));
-    flash('Reset photo to clean original Cloudinary version.');
+    flash('Photo restored to original.');
   };
 
   const handlePolishAsset = async (asset) => {
     if (!asset?.public_url || !isCloudinaryUrl(asset.public_url) || aiStatus) return;
-    setAiStatus(`AI Polishing "${asset.name}"...`);
+    setAiStatus(`Brightening "${asset.name}"...`);
     try {
-      const { aiUrl } = await applyCloudinaryAiTransform(asset.public_url, 'enhance');
+      const { styledUrl } = await applyPhotoStudioPreset(asset.public_url, 'enhance');
       await supabase
         .from('porshmens_assets')
-        .update({ public_url: aiUrl, notes: 'Cloudinary AI Studio Enhanced' })
+        .update({ public_url: styledUrl, notes: 'Studio brightened' })
         .eq('id', asset.id);
-      setAssets((prev) => prev.map((a) => (a.id === asset.id ? { ...a, public_url: aiUrl } : a)));
-      flash(`AI Enhanced "${asset.name}" on Cloudinary!`);
+      setAssets((prev) => prev.map((a) => (a.id === asset.id ? { ...a, public_url: styledUrl } : a)));
+      flash(`"${asset.name}" brightened and saved!`);
       recordCloudinaryUsage('ai');
     } catch (err) {
       if (err?.isLimitError) setCloudinaryAlert(err.message);
-      flash(err?.message || 'AI Enhance failed.');
+      flash(err?.message || 'Could not brighten photo right now.');
     } finally {
       setAiStatus('');
     }
@@ -505,7 +494,7 @@ export default function AdminPortal() {
       });
     }
     setLoading(false);
-    fetchCloudinaryUsage(false);
+    fetchCloudinaryUsage();
   };
 
   const handleCreateCategory = async (e) => {
@@ -550,8 +539,18 @@ export default function AdminPortal() {
     if (!supabase) return;
     setAuthError('');
     setLoading(true);
+    const check = await verifyTurnstileToken(loginTurnstileToken, 'admin_login');
+    if (!check.ok) {
+      setLoading(false);
+      setAuthError(check.message);
+      setLoginTurnstileToken('');
+      setLoginTurnstileReset((n) => n + 1);
+      return;
+    }
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
+    setLoginTurnstileToken('');
+    setLoginTurnstileReset((n) => n + 1);
     if (error) setAuthError(error.message);
   };
 
@@ -591,7 +590,7 @@ export default function AdminPortal() {
       } catch (err) {
         setUploading('');
         if (err?.isLimitError) setCloudinaryAlert(err.message);
-        flash(err?.message || 'Cloudinary upload failed.');
+        flash(err?.message || 'Could not upload that file. Please try again.');
         return '';
       }
     } else {
@@ -659,7 +658,7 @@ export default function AdminPortal() {
       }
     } catch (err) {
       setBgStatus('');
-      flash(`BG Remover error: ${err?.message || 'Try Fast White-BG Cut instead.'}`);
+      flash('Could not remove background on this photo. Try Quick White Cut instead.');
     }
   };
 
@@ -1459,6 +1458,12 @@ export default function AdminPortal() {
                   placeholder="Password"
                   className={`w-full rounded-2xl px-4 py-3 text-sm ${ui.input}`}
                 />
+                <TurnstileWidget
+                  action="admin_login"
+                  theme={isLight ? 'light' : 'dark'}
+                  resetSignal={loginTurnstileReset}
+                  onVerify={setLoginTurnstileToken}
+                />
               </div>
               <button
                 type="submit"
@@ -1605,7 +1610,7 @@ export default function AdminPortal() {
                 {activeTabMeta.label}
               </p>
               <p className={`text-[11px] hidden sm:block ${ui.textMuted}`}>
-                Live synced with Supabase · {products.length} products · {assets.length} cloud assets
+                Live store connected · {products.length} products · {assets.length} photos &amp; videos
               </p>
             </div>
           </div>
@@ -1644,7 +1649,7 @@ export default function AdminPortal() {
           {loadError && (
             <div className="rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 bg-[#9F1239] border border-[#881337] text-white shadow-md">
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-              Database sync warning: {loadError}
+              Connection issue — tap refresh at the top right to try again.
             </div>
           )}
           {(cloudinaryAlert || cloudinaryUsage?.alertLevel === 'critical' || cloudinaryUsage?.alertLevel === 'warning') && (
@@ -1660,39 +1665,32 @@ export default function AdminPortal() {
                 <span>
                   {cloudinaryAlert
                     ? cloudinaryAlert
-                    : `Cloudinary Free Limit Alert (${cloudinaryUsage?.cloudName}): ${cloudinaryUsage?.usedPercent}% used (${cloudinaryUsage?.creditsUsed} / ${cloudinaryUsage?.creditsLimit} monthly credits). Use Free Browser "AI Remove BG" (0 credits) to save quota.`}
+                    : cloudinaryUsage?.alertLevel === 'critical'
+                      ? `Photo & video space is almost full (${cloudinaryUsage?.usedPercent}% used). Please contact your website manager soon so uploads do not pause.`
+                      : `Heads up: Your photo & video space is ${cloudinaryUsage?.usedPercent}% full. Use smaller photos or let your website manager know before space runs out.`}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              {cloudinaryAlert && (
                 <button
                   type="button"
-                  onClick={() => fetchCloudinaryUsage(false)}
-                  className="rounded-full bg-white/20 hover:bg-white/30 px-3 py-1 text-[10.5px] font-bold cursor-pointer"
+                  onClick={() => setCloudinaryAlert('')}
+                  className="rounded-full bg-black/25 px-3 py-1 text-[10.5px] font-bold cursor-pointer"
                 >
-                  Recheck
+                  Okay
                 </button>
-                {cloudinaryAlert && (
-                  <button
-                    type="button"
-                    onClick={() => setCloudinaryAlert('')}
-                    className="rounded-full bg-black/25 px-2 py-1 text-[10.5px] font-bold cursor-pointer"
-                  >
-                    Dismiss
-                  </button>
-                )}
-              </div>
+              )}
             </div>
           )}
           {aiStatus && !editorOpen && (
             <div className="rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 bg-[#1E40AF] border border-[#1E3A8A] text-white shadow-md animate-pulse">
-              <Sparkles className="w-4 h-4 flex-shrink-0 text-[#FDE68A]" />
-              Cloudinary AI Studio: {aiStatus}
+              <Sun className="w-4 h-4 flex-shrink-0 text-[#FDE68A]" />
+              {aiStatus}
             </div>
           )}
           {bgStatus && !editorOpen && (
             <div className="rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2 bg-[#92400E] border border-[#78350F] text-white shadow-md animate-pulse">
               <Wand2 className="w-4 h-4 flex-shrink-0 text-[#F6E2A5]" />
-              Studio BG Remover: {bgStatus}
+              {bgStatus}
             </div>
           )}
           {statusMsg && (
@@ -1775,101 +1773,15 @@ export default function AdminPortal() {
                   className={`rounded-2xl p-4 text-left font-semibold text-xs flex items-center gap-3 cursor-pointer ${ui.card} hover:border-[#D4AF37]`}
                 >
                   <ImageIcon className="w-5 h-5 text-[#B88B24] flex-shrink-0" />
-                  <span>Browse {assets.length} Cloud Assets</span>
+                  <span>Browse {assets.length} Photos &amp; Videos</span>
                 </button>
                 <button
                   onClick={() => setTab('store')}
                   className={`rounded-2xl p-4 text-left font-semibold text-xs flex items-center gap-3 cursor-pointer ${ui.card} hover:border-[#D4AF37]`}
                 >
-                  <Sparkles className="w-5 h-5 text-[#B88B24] flex-shrink-0" />
+                  <SlidersHorizontal className="w-5 h-5 text-[#B88B24] flex-shrink-0" />
                   <span>Hero, Promos &amp; Bulk</span>
                 </button>
-              </div>
-
-              {/* Cloudinary Free Quota & AI Usage Monitor */}
-              <div className={`rounded-3xl p-4 sm:p-5 space-y-3 ${ui.card}`}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 font-royal text-sm sm:text-base font-semibold">
-                      <Cloud className="w-4 h-4 text-[#B45309]" />
-                      Cloudinary CDN &amp; Free AI Limit Monitor
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold text-white ${
-                        cloudinaryUsage?.alertLevel === 'critical'
-                          ? 'bg-[#9F1239]'
-                          : cloudinaryUsage?.alertLevel === 'warning'
-                            ? 'bg-[#B45309]'
-                            : 'bg-[#047857]'
-                      }`}
-                    >
-                      {cloudinaryUsage
-                        ? `${cloudinaryUsage.usedPercent}% of ${cloudinaryUsage.creditsLimit} Free Credits`
-                        : 'Checking...'}
-                    </span>
-                    <span className={`text-[10.5px] ${ui.textSoft}`}>
-                      {cloudinaryUsage?.mode === 'exact' ? 'Live Billing API' : 'Smart Store Telemetry'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={checkingUsage}
-                      onClick={() => fetchCloudinaryUsage(false)}
-                      className={`rounded-full px-3 py-1 text-[11px] font-semibold cursor-pointer ${ui.btnOutline}`}
-                    >
-                      {checkingUsage ? 'Checking...' : 'Check Limit Now'}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={checkingUsage}
-                      onClick={() => fetchCloudinaryUsage(true)}
-                      className="rounded-full bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/60 px-3 py-1 text-[11px] font-bold cursor-pointer"
-                      title="Send a sample Cloudinary quota alert to your admin email"
-                    >
-                      Test Alert Email
-                    </button>
-                  </div>
-                </div>
-
-                {/* Progress Bar */}
-                <div className={`h-2.5 w-full rounded-full overflow-hidden ${isLight ? 'bg-black/10' : 'bg-white/10'}`}>
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      cloudinaryUsage?.alertLevel === 'critical'
-                        ? 'bg-[#9F1239]'
-                        : cloudinaryUsage?.alertLevel === 'warning'
-                          ? 'bg-[#B45309]'
-                          : 'bg-[#047857]'
-                    }`}
-                    style={{ width: `${Math.max(2, Math.min(100, Number(cloudinaryUsage?.usedPercent || 0)))}%` }}
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
-                  <div className={`rounded-xl px-3 py-2 ${ui.cardSub}`}>
-                    <p className={ui.textSoft}>Cloud Storage</p>
-                    <p className="font-bold mt-0.5">
-                      {cloudinaryUsage ? `${cloudinaryUsage.storageMb} MB` : '—'} · {cloudinaryUsage?.assetCount ?? assets.length} files
-                    </p>
-                  </div>
-                  <div className={`rounded-xl px-3 py-2 ${ui.cardSub}`}>
-                    <p className={ui.textSoft}>AI Transforms (Month)</p>
-                    <p className="font-bold mt-0.5">{cloudinaryUsage?.monthlyAiTransforms ?? 0} Studio AI</p>
-                  </div>
-                  <div className={`rounded-xl px-3 py-2 ${ui.cardSub}`}>
-                    <p className={ui.textSoft}>Monthly Credits</p>
-                    <p className="font-bold mt-0.5">
-                      {cloudinaryUsage ? `${cloudinaryUsage.creditsUsed} / ${cloudinaryUsage.creditsLimit}` : '0 / 25'}
-                    </p>
-                  </div>
-                  <div className={`rounded-xl px-3 py-2 ${ui.cardSub}`}>
-                    <p className={ui.textSoft}>Auto-Alert Email</p>
-                    <p className="font-bold mt-0.5 truncate" title={cloudinaryUsage?.notifyEmail || ''}>
-                      80% &amp; 95% → {cloudinaryUsage?.notifyEmail || settings.admin_notify_email || 'Admin'}
-                    </p>
-                  </div>
-                </div>
               </div>
 
               {/* Desktop 2-Column Split: Recent Orders + Restock Queue */}
@@ -2838,7 +2750,7 @@ export default function AdminPortal() {
                             const cdnPoster = getCloudinaryVideoPoster(url);
                             if (cdnPoster) {
                               setReelForm((f) => ({ ...f, poster_url: cdnPoster }));
-                              flash('Video uploaded to Cloudinary & instant cover thumbnail generated!');
+                              flash('Video uploaded & cover photo created automatically!');
                             } else {
                               // Auto-capture crisp cover thumbnail from the uploaded video!
                               setUploading('reelPoster');
@@ -3136,32 +3048,28 @@ export default function AdminPortal() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
-                      Cloud Media Vault ({assets.length} Files)
+                      Photo &amp; Video Library ({assets.length} Files)
                     </h2>
-                    {cloudinaryCfg.enabled ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#047857] text-white px-2.5 py-0.5 text-[10px] font-bold">
-                        <Cloud className="w-3 h-3" />
-                        Cloudinary CDN · {cloudinaryCfg.cloudName}
-                        {cloudinaryUsage ? ` · ${cloudinaryUsage.storageMb} MB (${cloudinaryUsage.usedPercent}%)` : ''}
-                      </span>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setTab('settings');
-                          setSettingsSubTab('general');
-                        }}
-                        className="inline-flex items-center gap-1 rounded-full bg-[#B45309] text-white px-2.5 py-0.5 text-[10px] font-bold cursor-pointer hover:bg-[#92400E]"
-                      >
-                        <Cloud className="w-3 h-3" />
-                        Supabase Storage · Connect Cloudinary →
-                      </button>
-                    )}
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full text-white px-2.5 py-0.5 text-[10px] font-bold ${
+                        cloudinaryUsage?.alertLevel === 'critical'
+                          ? 'bg-[#9F1239]'
+                          : cloudinaryUsage?.alertLevel === 'warning'
+                            ? 'bg-[#B45309]'
+                            : 'bg-[#047857]'
+                      }`}
+                    >
+                      {cloudinaryUsage?.alertLevel === 'critical'
+                        ? `Space almost full (${cloudinaryUsage.usedPercent}%)`
+                        : cloudinaryUsage?.alertLevel === 'warning'
+                          ? `Space getting full (${cloudinaryUsage.usedPercent}%)`
+                          : cloudinaryUsage
+                            ? `Plenty of space · ${cloudinaryUsage.storageMb} MB used`
+                            : 'Ready for uploads'}
+                    </span>
                   </div>
                   <p className={`text-xs mt-1 ${ui.textMuted}`}>
-                    {cloudinaryCfg.enabled
-                      ? `New uploads go straight to your isolated Cloudinary account (${cloudinaryCfg.cloudName}) with auto f_auto,q_auto optimization.`
-                      : 'Every product flacon, real stock box, gold jewelry piece, luxury bag & hero video. Add Cloudinary in Store & Home → General to offload future uploads.'}
+                    All your product photos, box shots, jewelry pieces, brand logos, gift box images &amp; store videos in one place.
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -3187,7 +3095,7 @@ export default function AdminPortal() {
                         const file = e.target.files?.[0];
                         if (!file) return;
                         const url = await uploadMedia(file, newAssetFolder, 'assetLib');
-                        if (url) flash(`Uploaded "${file.name}" to ${cloudinaryCfg.enabled ? 'Cloudinary CDN' : 'Supabase Cloud'}!`);
+                        if (url) flash(`Saved "${file.name}" to your Photo & Video Library!`);
                       }}
                     />
                   </label>
@@ -3240,11 +3148,6 @@ export default function AdminPortal() {
                         <span className="absolute top-1.5 left-1.5 rounded-full bg-black/75 text-[#F6E2A5] px-2 py-0.5 text-[9px] font-semibold uppercase">
                           {asset.folder}
                         </span>
-                        {String(asset.storage_path || '').startsWith('cloudinary:') && (
-                          <span className="absolute top-1.5 right-1.5 rounded-full bg-[#047857] text-white px-1.5 py-0.5 text-[8px] font-bold uppercase">
-                            CDN
-                          </span>
-                        )}
                       </div>
 
                       <div className="min-w-0">
@@ -3273,7 +3176,7 @@ export default function AdminPortal() {
                             disabled={Boolean(bgStatus)}
                             onClick={() => handleRemoveBg(asset.public_url, 'ai', 'assetLib', asset.name)}
                             className="inline-flex items-center gap-1 rounded-full bg-gold-gradient text-[#050505] px-2 py-1 text-[10px] font-bold cursor-pointer disabled:opacity-50"
-                            title="Create Transparent AI Cutout (0 Cloudinary credits)"
+                            title="Remove background cleanly"
                           >
                             <Wand2 className="w-2.5 h-2.5" />
                             Cut BG
@@ -3284,10 +3187,10 @@ export default function AdminPortal() {
                             disabled={Boolean(aiStatus)}
                             onClick={() => handlePolishAsset(asset)}
                             className="inline-flex items-center gap-1 rounded-full bg-[#1E40AF] text-white px-2 py-1 text-[10px] font-bold cursor-pointer disabled:opacity-50"
-                            title="Cloudinary Free AI Studio Lighting & Sharpen"
+                            title="Brighten and sharpen this photo"
                           >
-                            <Sparkles className="w-2.5 h-2.5" />
-                            AI Polish
+                            <Sun className="w-2.5 h-2.5" />
+                            Brighten
                           </button>
                         )}
                         {isVid ? (
@@ -3467,66 +3370,6 @@ export default function AdminPortal() {
                         placeholder="pk_test_... or pk_live_..."
                         className={`w-full rounded-xl px-3.5 py-2 text-xs font-mono ${ui.input}`}
                       />
-                    </div>
-
-                    {/* Cloudinary Free Media CDN Box */}
-                    <div className={`rounded-2xl p-4 space-y-3 ${ui.cardSub}`}>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <p className="text-xs font-bold flex items-center gap-1.5">
-                            <Cloud className="w-3.5 h-3.5 text-[#B45309]" />
-                            Cloudinary Media CDN (Isolated Free Storage)
-                          </p>
-                          <p className={`text-[11px] mt-0.5 ${ui.textMuted}`}>
-                            Keeps photos &amp; TikTok videos off your shared Supabase DB with auto WebP/AVIF &amp; video optimization. AI BG Remover stays 100% free in-browser.
-                          </p>
-                        </div>
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                            cloudinaryCfg.enabled
-                              ? 'bg-[#047857] text-white'
-                              : 'bg-[#B45309] text-white'
-                          }`}
-                        >
-                          {cloudinaryCfg.enabled ? 'Cloudinary Active' : 'Using Supabase'}
-                        </span>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div>
-                          <label className={`text-[10px] font-semibold block mb-1 ${ui.textMuted}`}>
-                            Cloud Name
-                          </label>
-                          <input
-                            value={settings.cloudinary_cloud_name || ''}
-                            onChange={(e) =>
-                              setSettings({ ...settings, cloudinary_cloud_name: e.target.value.trim() })
-                            }
-                            placeholder="e.g. dxyz123abc"
-                            className={`w-full rounded-xl px-3 py-2 text-xs font-mono ${ui.input}`}
-                          />
-                        </div>
-                        <div>
-                          <label className={`text-[10px] font-semibold block mb-1 ${ui.textMuted}`}>
-                            Unsigned Upload Preset
-                          </label>
-                          <input
-                            value={settings.cloudinary_upload_preset || ''}
-                            onChange={(e) =>
-                              setSettings({ ...settings, cloudinary_upload_preset: e.target.value.trim() })
-                            }
-                            placeholder="e.g. porshmens_unsigned"
-                            className={`w-full rounded-xl px-3 py-2 text-xs font-mono ${ui.input}`}
-                          />
-                        </div>
-                      </div>
-                      <p className={`text-[10px] ${ui.textSoft}`}>
-                        In Cloudinary: Settings → Upload → Upload presets → Add preset → Signing Mode: <strong>Unsigned</strong> · Folder: <code>porshmens</code>. Alerts auto-email <strong>{settings.admin_notify_email || 'admin'}</strong> at 80% &amp; 95% usage.
-                        {cloudinaryUsage && !cloudinaryUsage.hasExactApiKeys && (
-                          <span>
-                            {' '}Optional: add <code>CLOUDINARY_API_KEY</code> &amp; <code>CLOUDINARY_API_SECRET</code> in Supabase Edge Function Secrets for exact live billing telemetry.
-                          </span>
-                        )}
-                      </p>
                     </div>
                   </div>
 
@@ -4389,7 +4232,7 @@ export default function AdminPortal() {
                       />
                     </label>
 
-                    {/* 1-CLICK STUDIO BACKGROUND REMOVER (0-CREDIT FREE BROWSER AI) + CLOUDINARY FREE AI STUDIO */}
+                    {/* 1-CLICK BACKGROUND REMOVER + PHOTO STUDIO POLISH */}
                     {form.flacon_url && (
                       <div className="space-y-2">
                         <div className="grid grid-cols-2 gap-1.5">
@@ -4398,20 +4241,20 @@ export default function AdminPortal() {
                             disabled={Boolean(bgStatus) || Boolean(aiStatus)}
                             onClick={() => handleRemoveBg(form.flacon_url, 'ai', 'flacon', form.name)}
                             className="rounded-xl bg-gold-gradient text-[#050505] py-2 px-2 text-[10.5px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
-                            title="100% Free Browser AI — cuts any phone background with 0 Cloudinary credits"
+                            title="Removes any phone photo background cleanly"
                           >
                             <Wand2 className="w-3 h-3" />
-                            AI Remove BG (0 cr)
+                            Remove Background
                           </button>
                           <button
                             type="button"
                             disabled={Boolean(bgStatus) || Boolean(aiStatus)}
                             onClick={() => handleRemoveBg(form.flacon_url, 'fast', 'flacon', form.name)}
                             className={`rounded-xl py-2 px-2 text-[10.5px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 ${ui.btnOutline}`}
-                            title="Instant <1s removal for white/solid studio & Pinterest backgrounds"
+                            title="Fast cut for plain white backgrounds"
                           >
                             <Zap className="w-3 h-3 text-[#B88B24]" />
-                            Fast White Cut
+                            Quick White Cut
                           </button>
                         </div>
 
@@ -4419,29 +4262,28 @@ export default function AdminPortal() {
                           <div className={`rounded-xl p-2.5 space-y-2 border ${ui.border}`}>
                             <div className="flex items-center justify-between gap-2">
                               <span className={`text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1 ${isLight ? 'text-[#1E40AF]' : 'text-[#93C5FD]'}`}>
-                                <Sparkles className="w-3 h-3" />
-                                Cloudinary Free AI Studio
+                                <Sun className="w-3 h-3" />
+                                Photo Studio Polish
                               </span>
                               <button
                                 type="button"
-                                onClick={() => handleResetCloudinaryAi('flacon_url')}
+                                onClick={() => handleResetPhotoStyle('flacon_url')}
                                 className={`text-[10px] font-semibold underline cursor-pointer ${ui.textMuted}`}
                               >
-                                Reset Original
+                                Undo
                               </button>
                             </div>
                             <div className="grid grid-cols-2 gap-1.5">
-                              {CLOUDINARY_AI_PRESETS.map((preset) => (
+                              {PHOTO_STUDIO_PRESETS.map((preset) => (
                                 <button
                                   key={preset.id}
                                   type="button"
                                   disabled={Boolean(aiStatus) || Boolean(bgStatus)}
-                                  onClick={() => handleApplyCloudinaryAi(preset.id, 'flacon_url')}
+                                  onClick={() => handleApplyPhotoStyle(preset.id, 'flacon_url')}
                                   title={preset.shortDesc}
-                                  className="rounded-lg bg-[#111114] text-[#F6E2A5] hover:bg-[#1E293B] border border-[#D4AF37]/40 py-1.5 px-2 text-[10px] font-bold text-left flex items-center justify-between gap-1 cursor-pointer disabled:opacity-50"
+                                  className="rounded-lg bg-[#111114] text-[#F6E2A5] hover:bg-[#1E293B] border border-[#D4AF37]/40 py-1.5 px-2 text-[10px] font-bold text-center cursor-pointer disabled:opacity-50"
                                 >
-                                  <span className="truncate">{preset.label}</span>
-                                  <span className="text-[8.5px] text-white/60 flex-shrink-0">{preset.creditNote}</span>
+                                  {preset.label}
                                 </button>
                               ))}
                             </div>
@@ -4495,25 +4337,25 @@ export default function AdminPortal() {
                         <button
                           type="button"
                           disabled={Boolean(aiStatus)}
-                          onClick={() => handleApplyCloudinaryAi('enhance', 'boxed_url')}
+                          onClick={() => handleApplyPhotoStyle('enhance', 'boxed_url')}
                           className="rounded-lg bg-[#111114] text-[#F6E2A5] py-1.5 px-1.5 text-[9.5px] font-bold cursor-pointer disabled:opacity-50"
                         >
-                          AI Enhance
+                          Brighten
                         </button>
                         <button
                           type="button"
                           disabled={Boolean(aiStatus)}
-                          onClick={() => handleApplyCloudinaryAi('upscale', 'boxed_url')}
+                          onClick={() => handleApplyPhotoStyle('upscale', 'boxed_url')}
                           className="rounded-lg bg-[#111114] text-[#F6E2A5] py-1.5 px-1.5 text-[9.5px] font-bold cursor-pointer disabled:opacity-50"
                         >
-                          AI Upscale
+                          Make HD
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleResetCloudinaryAi('boxed_url')}
+                          onClick={() => handleResetPhotoStyle('boxed_url')}
                           className={`rounded-lg py-1.5 px-1.5 text-[9.5px] font-semibold cursor-pointer ${ui.btnOutline}`}
                         >
-                          Reset
+                          Undo
                         </button>
                       </div>
                     )}

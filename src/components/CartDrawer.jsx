@@ -20,6 +20,7 @@ import {
   verifyPaystackOrder,
 } from '../lib/storeSync';
 import { LUXURY_EASE } from './ShowroomReveal';
+import TurnstileWidget, { verifyTurnstileToken } from './TurnstileWidget';
 
 function loadPaystackScript() {
   return new Promise((resolve, reject) => {
@@ -63,6 +64,8 @@ export default function CartDrawer({
   const [couponError, setCouponError] = useState('');
   const [paymentError, setPaymentError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileReset, setTurnstileReset] = useState(0);
   const [paidReceipt, setPaidReceipt] = useState(null);
 
   const paystackKey =
@@ -102,6 +105,17 @@ export default function CartDrawer({
 
     setSubmitting(true);
     try {
+      const check = await verifyTurnstileToken(turnstileToken, 'checkout');
+      if (!check.ok) {
+        setSubmitting(false);
+        setPaymentError(check.message);
+        setTurnstileToken('');
+        setTurnstileReset((n) => n + 1);
+        return;
+      }
+      setTurnstileToken('');
+      setTurnstileReset((n) => n + 1);
+
       const PaystackPop = await loadPaystackScript();
       if (!PaystackPop) throw new Error('Paystack checkout script failed to load. Check connection.');
 
@@ -190,7 +204,20 @@ export default function CartDrawer({
 
   const handleCheckoutWhatsApp = async () => {
     if (submitting || items.length === 0) return;
+    setPaymentError('');
     setSubmitting(true);
+
+    const check = await verifyTurnstileToken(turnstileToken, 'checkout');
+    if (!check.ok) {
+      setSubmitting(false);
+      setPaymentError(check.message);
+      setTurnstileToken('');
+      setTurnstileReset((n) => n + 1);
+      return;
+    }
+    setTurnstileToken('');
+    setTurnstileReset((n) => n + 1);
+
     const hasCustomBox = items.some((it) => String(it.id).startsWith('custom-box'));
     const orderCode = generateOrderCode(hasCustomBox ? 'BX' : 'PP');
 
@@ -542,6 +569,14 @@ export default function CartDrawer({
                         </span>
                       </div>
                     </div>
+
+                    <TurnstileWidget
+                      action="checkout"
+                      theme="dark"
+                      size="flexible"
+                      resetSignal={turnstileReset}
+                      onVerify={setTurnstileToken}
+                    />
 
                     {paymentError && (
                       <p className="rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 px-3 py-2 text-[11px]">

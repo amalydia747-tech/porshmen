@@ -6,7 +6,7 @@ import {
   Clock,
   MessageCircle,
   Truck,
-  Sparkles,
+  Crown,
   FileText,
   Lock,
   RotateCcw,
@@ -42,7 +42,7 @@ const FAQS = [
 ];
 
 const PAGE_TABS = [
-  { id: 'about', path: '/about', label: 'About Us', icon: Sparkles },
+  { id: 'about', path: '/about', label: 'About Us', icon: Crown },
   { id: 'shipping', path: '/shipping', label: 'Shipping Policy', icon: Truck },
   { id: 'returns', path: '/returns', label: 'Returns & Authenticity', icon: RotateCcw },
   { id: 'privacy', path: '/privacy', label: 'Privacy Policy', icon: Lock },
@@ -209,7 +209,7 @@ export default function LegalAndAboutPages({
                       desc: `Same-day Kumasi (~GHS ${kumasiFee}) & fast Ghana-wide parcels (~GHS ${nationwideFee}).`,
                     },
                     {
-                      icon: Sparkles,
+                      icon: PackageCheck,
                       title: 'Retail & Wholesale',
                       desc: 'Single luxury gifts or bulk reseller cartons from 6 to 24+ bottles.',
                     },

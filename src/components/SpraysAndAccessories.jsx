@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ShoppingBag, Package, ArrowUpRight, ArrowRight, Plus, Sparkles } from 'lucide-react';
+import { ShoppingBag, Package, ArrowUpRight, ArrowRight, Plus, Crown } from 'lucide-react';
 import {
   SPRAYS_AND_DUOS,
   ACCESSORIES,
@@ -378,7 +378,7 @@ export default function SpraysAndAccessories({
           <EditorialRise className="mt-9 md:mt-16 flex flex-col items-center text-center">
             <div className="w-full rounded-3xl border border-[#D4AF37]/35 bg-gradient-to-b from-white via-[#FFFDF8] to-[#FAF4E6] px-5 py-7 sm:px-10 sm:py-10 shadow-[0_16px_48px_rgba(184,139,36,0.1)] flex flex-col items-center gap-4 relative overflow-hidden">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#050505] text-[#F6E2A5] px-3.5 py-1 text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.18em]">
-                <Sparkles className="w-3 h-3 text-[#D4AF37]" />
+                <Crown className="w-3 h-3 text-[#D4AF37]" />
                 Complete Boutique Catalog · {totalProductsCount} Items
               </div>
 

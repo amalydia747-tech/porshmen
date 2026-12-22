@@ -4,7 +4,7 @@ import {
   ArrowLeft,
   ShoppingBag,
   MessageCircle,
-  Sparkles,
+  Droplets,
   Share2,
   Check,
   ShieldCheck,
@@ -307,7 +307,7 @@ export default function ProductDetailPage({
                   }}
                   className="relative z-10 mt-5 rounded-full inline-flex items-center gap-1.5 text-xs font-semibold text-[#F6E2A5] border border-[#D4AF37]/45 bg-[#D4AF37]/15 px-4 py-2 hover:bg-[#D4AF37]/25 cursor-pointer"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Droplets className="w-3.5 h-3.5" />
                   Spray Mist Preview
                 </button>
               )}

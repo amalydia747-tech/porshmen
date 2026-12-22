@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronLeft,
   ChevronRight,
-  Sparkles,
+  Droplets,
   X,
   ShoppingBag,
   MessageCircle,
@@ -605,7 +605,7 @@ export default function TheScentBar({
                     }}
                     className="relative z-10 mt-3 rounded-full flex items-center gap-1.5 text-[11px] font-semibold text-[#F6E2A5] border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-3.5 py-1.5 hover:bg-[#D4AF37]/20 transition-colors cursor-pointer"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
+                    <Droplets className="w-3.5 h-3.5" />
                     Spray Mist Preview
                   </button>
                 )}
