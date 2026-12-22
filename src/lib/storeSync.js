@@ -460,6 +460,57 @@ export async function verifyPaystackOrder({ reference, orderCode, orderPayload }
 }
 
 /**
+ * Initiates a direct in-page Ghana Mobile Money charge (`POST /charge` -> `pay_offline`)
+ * via Supabase Edge Function `paystack-momo-charge`. Never leaves the page or opens popups!
+ */
+export async function initiateDirectMomoCharge({ phone, provider, orderCode, reference, orderPayload }) {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, fallbackToPopup: true, error: 'Store checkout backend is offline.' };
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke('paystack-momo-charge', {
+      body: { action: 'initiate', phone, provider, orderCode, reference, orderPayload },
+    });
+    if (error) {
+      return { ok: false, error: error.message || 'Could not reach Mobile Money checkout.' };
+    }
+    return data || { ok: false, error: 'Empty response from Mobile Money checkout.' };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+export async function submitMomoChargeOtp({ reference, otp }) {
+  if (!isSupabaseConfigured || !supabase) {
+    return { ok: false, error: 'Store checkout backend is offline.' };
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke('paystack-momo-charge', {
+      body: { action: 'submit_otp', reference, otp },
+    });
+    if (error) return { ok: false, error: error.message };
+    return data || { ok: false, error: 'Could not verify code.' };
+  } catch (err) {
+    return { ok: false, error: String(err?.message || err) };
+  }
+}
+
+export async function checkMomoChargeStatus(reference) {
+  if (!isSupabaseConfigured || !supabase || !reference) {
+    return { ok: false, paid: false, status: 'pending' };
+  }
+  try {
+    const { data, error } = await supabase.functions.invoke('paystack-momo-charge', {
+      body: { action: 'status', reference },
+    });
+    if (error) return { ok: false, paid: false, status: 'pending' };
+    return data || { ok: false, paid: false, status: 'pending' };
+  } catch {
+    return { ok: false, paid: false, status: 'pending' };
+  }
+}
+
+/**
  * Submits a storefront customer review directly to the Admin Approval Queue (status='pending', is_active=false)
  */
 export async function submitCustomerReview({ customer, city, product, rating = 5, quote }) {

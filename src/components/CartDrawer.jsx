@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -10,6 +10,8 @@ import {
   CreditCard,
   CheckCircle2,
   ShieldCheck,
+  Smartphone,
+  RefreshCw,
 } from 'lucide-react';
 import { BRAND, formatPrice } from '../data/catalog';
 import {
@@ -18,9 +20,28 @@ import {
   logOrderToSupabase,
   validateCouponCode,
   verifyPaystackOrder,
+  initiateDirectMomoCharge,
+  submitMomoChargeOtp,
+  checkMomoChargeStatus,
 } from '../lib/storeSync';
 import { LUXURY_EASE } from './ShowroomReveal';
 import TurnstileWidget, { verifyTurnstileToken } from './TurnstileWidget';
+
+const MOMO_PROVIDERS = [
+  { id: 'mtn', label: 'MTN MoMo', activeClass: 'bg-[#FFCC00] text-[#050505] border-[#FFCC00]' },
+  { id: 'vod', label: 'Telecel Cash', activeClass: 'bg-[#E11D48] text-white border-[#E11D48]' },
+  { id: 'atl', label: 'AT Money', activeClass: 'bg-[#1D4ED8] text-white border-[#1D4ED8]' },
+];
+
+function detectGhanaMomoProvider(phone) {
+  const digits = String(phone || '').replace(/[^\d]/g, '');
+  const local = digits.startsWith('233') ? '0' + digits.slice(3) : digits;
+  const prefix = local.slice(0, 3);
+  if (['024', '054', '055', '059', '053', '025'].includes(prefix)) return 'mtn';
+  if (['020', '050'].includes(prefix)) return 'vod';
+  if (['027', '057', '026', '056'].includes(prefix)) return 'atl';
+  return null;
+}
 
 function loadPaystackScript() {
   return new Promise((resolve, reject) => {
@@ -67,6 +88,54 @@ export default function CartDrawer({
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [paidReceipt, setPaidReceipt] = useState(null);
+  const [payMode, setPayMode] = useState('momo'); // 'momo' (direct in-page offline prompt) | 'card' (Paystack modal)
+  const [momoProvider, setMomoProvider] = useState('mtn');
+  const [momoPending, setMomoPending] = useState(null);
+  const [momoOtp, setMomoOtp] = useState('');
+  const [momoChecking, setMomoChecking] = useState(false);
+  const [momoSecondsLeft, setMomoSecondsLeft] = useState(180);
+
+  // Auto-poll payment status every 3.5s while buyer approves MoMo PIN on their phone
+  useEffect(() => {
+    if (!momoPending || momoPending.chargeStatus === 'send_otp') return;
+    let active = true;
+
+    const pollInterval = setInterval(async () => {
+      const res = await checkMomoChargeStatus(momoPending.reference);
+      if (!active) return;
+      if (res?.paid) {
+        clearInterval(pollInterval);
+        setPaidReceipt({
+          orderCode: momoPending.orderCode,
+          reference: momoPending.reference,
+          totalGhs: momoPending.totalGhs,
+          deliveryZone: momoPending.deliveryZone,
+          items: momoPending.items,
+          verified: true,
+          channel: `${momoPending.providerLabel} (Direct Prompt)`,
+        });
+        setMomoPending(null);
+        setMomoOtp('');
+        setAppliedCoupon(null);
+        setCouponInput('');
+        onClear();
+      } else if (res?.status === 'failed') {
+        clearInterval(pollInterval);
+        setMomoPending(null);
+        setPaymentError(res.message || 'Mobile Money payment was declined or cancelled. Please try again.');
+      }
+    }, 3500);
+
+    const timerInterval = setInterval(() => {
+      setMomoSecondsLeft((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+
+    return () => {
+      active = false;
+      clearInterval(pollInterval);
+      clearInterval(timerInterval);
+    };
+  }, [momoPending, onClear]);
 
   const paystackKey =
     settings?.paystack_public_key || import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || '';
@@ -94,6 +163,236 @@ export default function CartDrawer({
     }
   };
 
+  const launchPaystackCardModal = async (orderCode, paystackRef, paystackEmail, orderItems, orderPayload, channels = ['card', 'bank', 'mobile_money']) => {
+    const PaystackPop = await loadPaystackScript();
+    if (!PaystackPop) throw new Error('Paystack checkout script failed to load. Check connection.');
+
+    const handler = PaystackPop.setup({
+      key: paystackKey,
+      email: paystackEmail,
+      amount: Math.max(100, Math.round(totalPayableGhs * 100)),
+      currency: 'GHS',
+      ref: paystackRef,
+      channels,
+      metadata: {
+        order_code: orderCode,
+        custom_fields: [
+          { display_name: 'Customer Name', variable_name: 'customer_name', value: orderPayload.customer_name },
+          { display_name: 'Phone', variable_name: 'customer_phone', value: orderPayload.customer_phone },
+          { display_name: 'Delivery Zone', variable_name: 'delivery_zone', value: deliveryZone },
+        ],
+      },
+      callback: (response) => {
+        const confirmedRef = response?.reference || paystackRef;
+        verifyPaystackOrder({
+          reference: confirmedRef,
+          orderCode,
+          orderPayload,
+        }).then((res) => {
+          setSubmitting(false);
+          setPaidReceipt({
+            orderCode,
+            reference: confirmedRef,
+            totalGhs: totalPayableGhs,
+            deliveryZone,
+            items: orderItems,
+            verified: Boolean(res?.verified),
+            channel: res?.channel || 'Card / Mobile Money',
+          });
+          setAppliedCoupon(null);
+          setCouponInput('');
+          onClear();
+        });
+      },
+      onClose: () => {
+        setSubmitting(false);
+      },
+    });
+
+    handler.openIframe();
+  };
+
+  const handleDirectMomoCheckout = async () => {
+    if (submitting || items.length === 0) return;
+    setPaymentError('');
+
+    const cleanPhone = customerPhone.replace(/[^\d]/g, '');
+    if (!cleanPhone || cleanPhone.length < 9) {
+      setPaymentError('Please enter your 10-digit Ghana Mobile Money number (e.g. 055...).');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const check = await verifyTurnstileToken(turnstileToken, 'checkout');
+      if (!check.ok) {
+        setSubmitting(false);
+        setPaymentError(check.message);
+        setTurnstileToken('');
+        setTurnstileReset((n) => n + 1);
+        return;
+      }
+      setTurnstileToken('');
+      setTurnstileReset((n) => n + 1);
+
+      const hasCustomBox = items.some((it) => String(it.id).startsWith('custom-box'));
+      const orderCode = generateOrderCode(hasCustomBox ? 'BX' : 'PP');
+      const paystackRef = `${orderCode}-${Date.now().toString(36).toUpperCase()}`;
+      const realCustomerEmail =
+        customerEmail.trim() && customerEmail.includes('@') ? customerEmail.trim() : '';
+      const paystackEmail = realCustomerEmail || `order.${cleanPhone}@porshmensperfume.com`;
+
+      const orderItems = items.map((it) => ({
+        id: it.id,
+        name: it.name,
+        qty: it.qty,
+        priceGhs: it.priceGhs,
+        subtitle: it.subtitle || '',
+      }));
+
+      const orderPayload = {
+        order_code: orderCode,
+        order_type: hasCustomBox ? 'surprise_box' : 'retail',
+        customer_name: customerName.trim() || 'MoMo Shopper',
+        customer_phone: customerPhone.trim(),
+        customer_email: realCustomerEmail,
+        delivery_zone: deliveryZone,
+        delivery_note: customerNote.trim(),
+        delivery_fee_ghs: deliveryFeeGhs,
+        coupon_code: appliedCoupon?.code || '',
+        discount_ghs: couponDiscountGhs,
+        items: orderItems,
+        total_ghs: totalPayableGhs,
+        currency: 'GHS',
+      };
+
+      const res = await initiateDirectMomoCharge({
+        phone: customerPhone.trim(),
+        provider: momoProvider,
+        orderCode,
+        reference: paystackRef,
+        orderPayload,
+      });
+
+      if (res?.fallbackToPopup) {
+        await launchPaystackCardModal(orderCode, paystackRef, paystackEmail, orderItems, orderPayload, ['mobile_money', 'card', 'bank']);
+        return;
+      }
+
+      if (!res?.ok) {
+        setSubmitting(false);
+        setPaymentError(res?.error || 'Could not send MoMo prompt. Check your phone number & network.');
+        return;
+      }
+
+      const providerLabel = MOMO_PROVIDERS.find((p) => p.id === momoProvider)?.label || 'Mobile Money';
+
+      if (res.paid) {
+        setSubmitting(false);
+        setPaidReceipt({
+          orderCode,
+          reference: res.reference || paystackRef,
+          totalGhs: totalPayableGhs,
+          deliveryZone,
+          items: orderItems,
+          verified: true,
+          channel: providerLabel,
+        });
+        setAppliedCoupon(null);
+        setCouponInput('');
+        onClear();
+        return;
+      }
+
+      setSubmitting(false);
+      setMomoSecondsLeft(180);
+      setMomoOtp('');
+      setMomoPending({
+        orderCode,
+        reference: res.reference || paystackRef,
+        phone: customerPhone.trim(),
+        provider: momoProvider,
+        providerLabel,
+        totalGhs: totalPayableGhs,
+        deliveryZone,
+        items: orderItems,
+        chargeStatus: res.chargeStatus || 'pay_offline',
+        displayText:
+          res.displayText || 'Check your phone now and enter your Mobile Money PIN to approve.',
+      });
+    } catch (err) {
+      setSubmitting(false);
+      setPaymentError(err?.message || 'Unable to start Mobile Money payment. Try Card or WhatsApp below.');
+    }
+  };
+
+  const handleSubmitMomoOtp = async (e) => {
+    e.preventDefault();
+    if (!momoPending || !momoOtp.trim() || momoChecking) return;
+    setMomoChecking(true);
+    setPaymentError('');
+    const res = await submitMomoChargeOtp({ reference: momoPending.reference, otp: momoOtp.trim() });
+    setMomoChecking(false);
+    if (!res?.ok) {
+      setPaymentError(res?.error || 'Code did not match. Please try again.');
+      return;
+    }
+    if (res.paid) {
+      setPaidReceipt({
+        orderCode: momoPending.orderCode,
+        reference: momoPending.reference,
+        totalGhs: momoPending.totalGhs,
+        deliveryZone: momoPending.deliveryZone,
+        items: momoPending.items,
+        verified: true,
+        channel: momoPending.providerLabel,
+      });
+      setMomoPending(null);
+      setMomoOtp('');
+      setAppliedCoupon(null);
+      setCouponInput('');
+      onClear();
+      return;
+    }
+    setMomoPending((prev) =>
+      prev
+        ? {
+            ...prev,
+            chargeStatus: res.chargeStatus || 'pay_offline',
+            displayText: res.displayText || 'Code accepted! Check your phone and enter your MoMo PIN.',
+          }
+        : null
+    );
+  };
+
+  const handleManualMomoCheck = async () => {
+    if (!momoPending || momoChecking) return;
+    setMomoChecking(true);
+    setPaymentError('');
+    const res = await checkMomoChargeStatus(momoPending.reference);
+    setMomoChecking(false);
+    if (res?.paid) {
+      setPaidReceipt({
+        orderCode: momoPending.orderCode,
+        reference: momoPending.reference,
+        totalGhs: momoPending.totalGhs,
+        deliveryZone: momoPending.deliveryZone,
+        items: momoPending.items,
+        verified: true,
+        channel: momoPending.providerLabel,
+      });
+      setMomoPending(null);
+      setAppliedCoupon(null);
+      setCouponInput('');
+      onClear();
+    } else if (res?.status === 'failed') {
+      setMomoPending(null);
+      setPaymentError(res.message || 'Payment was declined or cancelled.');
+    } else {
+      setPaymentError('Still waiting for approval on your phone. Please complete the MoMo PIN prompt.');
+    }
+  };
+
   const handlePaystackCheckout = async () => {
     if (submitting || items.length === 0) return;
     setPaymentError('');
@@ -116,9 +415,6 @@ export default function CartDrawer({
       setTurnstileToken('');
       setTurnstileReset((n) => n + 1);
 
-      const PaystackPop = await loadPaystackScript();
-      if (!PaystackPop) throw new Error('Paystack checkout script failed to load. Check connection.');
-
       const hasCustomBox = items.some((it) => String(it.id).startsWith('custom-box'));
       const orderCode = generateOrderCode(hasCustomBox ? 'BX' : 'PP');
       const paystackRef = `${orderCode}-${Date.now().toString(36).toUpperCase()}`;
@@ -126,7 +422,6 @@ export default function CartDrawer({
       const cleanDigits = customerPhone.replace(/[^\d]/g, '') || 'guest';
       const realCustomerEmail =
         customerEmail.trim() && customerEmail.includes('@') ? customerEmail.trim() : '';
-      // Paystack requires an email field to open MoMo/Card checkout even for buyers without email
       const paystackEmail = realCustomerEmail || `order.${cleanDigits}@porshmensperfume.com`;
 
       const orderItems = items.map((it) => ({
@@ -140,7 +435,7 @@ export default function CartDrawer({
       const orderPayload = {
         order_code: orderCode,
         order_type: hasCustomBox ? 'surprise_box' : 'retail',
-        customer_name: customerName.trim() || 'Paystack Shopper',
+        customer_name: customerName.trim() || 'Card Shopper',
         customer_phone: customerPhone.trim(),
         customer_email: realCustomerEmail,
         delivery_zone: deliveryZone,
@@ -153,52 +448,10 @@ export default function CartDrawer({
         currency: 'GHS',
       };
 
-      const handler = PaystackPop.setup({
-        key: paystackKey,
-        email: paystackEmail,
-        amount: Math.max(100, Math.round(totalPayableGhs * 100)), // GHS pesewas
-        currency: 'GHS',
-        ref: paystackRef,
-        channels: ['mobile_money', 'card', 'bank'],
-        metadata: {
-          order_code: orderCode,
-          custom_fields: [
-            { display_name: 'Customer Name', variable_name: 'customer_name', value: orderPayload.customer_name },
-            { display_name: 'Phone', variable_name: 'customer_phone', value: orderPayload.customer_phone },
-            { display_name: 'Delivery Zone', variable_name: 'delivery_zone', value: deliveryZone },
-          ],
-        },
-        callback: (response) => {
-          const confirmedRef = response?.reference || paystackRef;
-          verifyPaystackOrder({
-            reference: confirmedRef,
-            orderCode,
-            orderPayload,
-          }).then((res) => {
-            setSubmitting(false);
-            setPaidReceipt({
-              orderCode,
-              reference: confirmedRef,
-              totalGhs: totalPayableGhs,
-              deliveryZone,
-              items: orderItems,
-              verified: Boolean(res?.verified),
-              channel: res?.channel || 'Mobile Money / Card',
-            });
-            setAppliedCoupon(null);
-            setCouponInput('');
-            onClear();
-          });
-        },
-        onClose: () => {
-          setSubmitting(false);
-        },
-      });
-
-      handler.openIframe();
+      await launchPaystackCardModal(orderCode, paystackRef, paystackEmail, orderItems, orderPayload, ['card', 'bank', 'mobile_money']);
     } catch (err) {
       setSubmitting(false);
-      setPaymentError(err?.message || 'Unable to launch Paystack. You can use WhatsApp checkout below.');
+      setPaymentError(err?.message || 'Unable to launch card checkout. You can use Mobile Money or WhatsApp below.');
     }
   };
 
@@ -295,12 +548,17 @@ export default function CartDrawer({
                   Porshmens Luxury Bag
                 </p>
                 <h2 className="font-royal text-2xl text-white mt-0.5">
-                  {paidReceipt ? 'Order Confirmed' : `Your Selection (${items.reduce((s, x) => s + x.qty, 0)})`}
+                  {paidReceipt
+                    ? 'Order Confirmed'
+                    : momoPending
+                      ? 'Approve on Phone'
+                      : `Your Selection (${items.reduce((s, x) => s + x.qty, 0)})`}
                 </h2>
               </div>
               <button
                 onClick={() => {
                   setPaidReceipt(null);
+                  setMomoPending(null);
                   onClose();
                 }}
                 aria-label="Close bag"
@@ -382,6 +640,103 @@ export default function CartDrawer({
                   className="text-xs text-white/55 hover:text-white cursor-pointer"
                 >
                   Continue Shopping
+                </button>
+              </div>
+            ) : momoPending ? (
+              /* IN-PAGE DIRECT MOMO OFFLINE APPROVAL SCREEN (ZERO REDIRECT / ZERO POPUP) */
+              <div className="flex-1 overflow-y-auto px-6 py-8 flex flex-col items-center justify-center text-center space-y-5">
+                <div className="relative">
+                  <div className="w-16 h-16 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/60 text-[#F6E2A5] flex items-center justify-center animate-pulse">
+                    <Smartphone className="w-8 h-8" />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">
+                    {momoPending.providerLabel} · {momoPending.phone}
+                  </p>
+                  <h3 className="font-royal text-2xl sm:text-3xl text-white">
+                    {momoPending.chargeStatus === 'send_otp'
+                      ? 'Enter Confirmation Code'
+                      : 'Check Your Phone'}
+                  </h3>
+                  <p className="text-xs text-white/75 max-w-xs mx-auto leading-relaxed">
+                    {momoPending.displayText}
+                  </p>
+                </div>
+
+                <div className="w-full rounded-2xl bg-white/[0.04] border border-[#D4AF37]/30 p-4 text-left space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-white/55">Order Ref</span>
+                    <span className="font-royal font-bold text-[#F6E2A5]">{momoPending.orderCode}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-white/55">Amount</span>
+                    <span className="font-bold text-white">
+                      GHS {Number(momoPending.totalGhs).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-white/55">Time Left</span>
+                    <span className="font-mono text-[#F6E2A5]">
+                      {Math.floor(momoSecondsLeft / 60)}:{String(momoSecondsLeft % 60).padStart(2, '0')}
+                    </span>
+                  </div>
+                </div>
+
+                {momoPending.chargeStatus === 'send_otp' ? (
+                  <form onSubmit={handleSubmitMomoOtp} className="w-full space-y-2.5">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={momoOtp}
+                      onChange={(e) => setMomoOtp(e.target.value)}
+                      placeholder="Enter SMS / OTP code..."
+                      className="w-full rounded-xl bg-white/[0.06] border border-[#D4AF37]/50 px-4 py-3 text-center text-sm font-mono tracking-widest text-white focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={momoChecking || !momoOtp.trim()}
+                      className="w-full rounded-full bg-gold-gradient text-[#050505] py-3 text-xs font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      {momoChecking ? 'Verifying Code...' : 'Confirm Code →'}
+                    </button>
+                  </form>
+                ) : (
+                  <>
+                    {momoPending.provider === 'mtn' && (
+                      <p className="text-[11px] text-white/60 bg-white/[0.03] border border-white/10 rounded-xl px-3.5 py-2.5 leading-relaxed">
+                        Didn&apos;t see the pop-up? Dial <strong className="text-[#F6E2A5]">*170#</strong> →{' '}
+                        <strong>6 (My Wallet)</strong> → <strong>3 (My Approvals)</strong> to approve.
+                      </p>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleManualMomoCheck}
+                      disabled={momoChecking}
+                      className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${momoChecking ? 'animate-spin' : ''}`} />
+                      {momoChecking ? 'Checking Payment...' : "I've Approved on Phone — Check Now"}
+                    </button>
+                  </>
+                )}
+
+                {paymentError && (
+                  <p className="w-full rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 px-3 py-2 text-[11px]">
+                    {paymentError}
+                  </p>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMomoPending(null);
+                    setPaymentError('');
+                  }}
+                  className="text-xs text-white/55 hover:text-white cursor-pointer"
+                >
+                  Cancel &amp; Use Another Payment Method
                 </button>
               </div>
             ) : (
@@ -481,7 +836,12 @@ export default function CartDrawer({
                       <input
                         type="tel"
                         value={customerPhone}
-                        onChange={(e) => setCustomerPhone(e.target.value)}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setCustomerPhone(val);
+                          const detected = detectGhanaMomoProvider(val);
+                          if (detected) setMomoProvider(detected);
+                        }}
                         placeholder="Phone / MoMo *"
                         className="w-full rounded-xl bg-white/[0.05] border border-white/15 focus:border-[#D4AF37] focus:outline-none px-3 py-2 text-[12px] text-white"
                       />
@@ -598,23 +958,96 @@ export default function CartDrawer({
                       </p>
                     )}
 
-                    {/* PRIMARY: PAYSTACK INSTANT MOMO & CARD CHECKOUT */}
+                    {/* PRIMARY: IN-PAGE DIRECT MOMO PROMPT OR IN-PAGE CARD OVERLAY */}
                     {paystackActive && (
-                      <div className="space-y-1">
-                        <button
-                          onClick={handlePaystackCheckout}
-                          disabled={submitting}
-                          className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-[12.5px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_32px_rgba(212,175,55,0.28)] cursor-pointer disabled:opacity-50"
-                        >
-                          <CreditCard className="w-4 h-4" />
-                          {submitting
-                            ? 'Opening Paystack...'
-                            : `Pay Now · MoMo / Card (GHS ${totalPayableGhs.toLocaleString()})`}
-                        </button>
-                        <p className="text-[10px] text-center text-white/50 flex items-center justify-center gap-1">
-                          <ShieldCheck className="w-3 h-3 text-[#D4AF37]" />
-                          Secured by Paystack · MTN MoMo, Telecel, AT Money &amp; Visa/Mastercard
-                        </p>
+                      <div className="space-y-2.5">
+                        {/* Payment Mode Switcher */}
+                        <div className="grid grid-cols-2 gap-1.5 rounded-full bg-white/[0.06] p-1 border border-white/10">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPayMode('momo');
+                              setPaymentError('');
+                            }}
+                            className={`rounded-full py-1.5 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                              payMode === 'momo'
+                                ? 'bg-gold-gradient text-[#050505]'
+                                : 'text-white/70 hover:text-white'
+                            }`}
+                          >
+                            <Smartphone className="w-3.5 h-3.5" />
+                            Mobile Money
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPayMode('card');
+                              setPaymentError('');
+                            }}
+                            className={`rounded-full py-1.5 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                              payMode === 'card'
+                                ? 'bg-gold-gradient text-[#050505]'
+                                : 'text-white/70 hover:text-white'
+                            }`}
+                          >
+                            <CreditCard className="w-3.5 h-3.5" />
+                            Visa / Card
+                          </button>
+                        </div>
+
+                        {payMode === 'momo' ? (
+                          <div className="space-y-2">
+                            <div className="grid grid-cols-3 gap-1.5">
+                              {MOMO_PROVIDERS.map((prov) => (
+                                <button
+                                  key={prov.id}
+                                  type="button"
+                                  onClick={() => setMomoProvider(prov.id)}
+                                  className={`rounded-xl py-1.5 px-2 text-[10.5px] font-bold border transition-all cursor-pointer ${
+                                    momoProvider === prov.id
+                                      ? prov.activeClass
+                                      : 'border-white/15 bg-white/[0.03] text-white/70 hover:border-white/35'
+                                  }`}
+                                >
+                                  {prov.label}
+                                </button>
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleDirectMomoCheckout}
+                              disabled={submitting}
+                              className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-[12.5px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_32px_rgba(212,175,55,0.28)] cursor-pointer disabled:opacity-50"
+                            >
+                              <Smartphone className="w-4 h-4" />
+                              {submitting
+                                ? 'Sending Prompt to Your Phone...'
+                                : `Send MoMo Prompt · GHS ${totalPayableGhs.toLocaleString()}`}
+                            </button>
+                            <p className="text-[10px] text-center text-white/50 flex items-center justify-center gap-1">
+                              <ShieldCheck className="w-3 h-3 text-[#D4AF37]" />
+                              Pay right on your phone — no redirect, no email needed
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-1">
+                            <button
+                              type="button"
+                              onClick={handlePaystackCheckout}
+                              disabled={submitting}
+                              className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-[12.5px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_32px_rgba(212,175,55,0.28)] cursor-pointer disabled:opacity-50"
+                            >
+                              <CreditCard className="w-4 h-4" />
+                              {submitting
+                                ? 'Opening Secure Card Form...'
+                                : `Pay by Card · GHS ${totalPayableGhs.toLocaleString()}`}
+                            </button>
+                            <p className="text-[10px] text-center text-white/50 flex items-center justify-center gap-1">
+                              <ShieldCheck className="w-3 h-3 text-[#D4AF37]" />
+                              Visa &amp; Mastercard (Ghana &amp; International) · Secured by Paystack
+                            </p>
+                          </div>
+                        )}
                       </div>
                     )}
 
