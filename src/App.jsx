@@ -27,6 +27,12 @@ import { BRAND } from './data/catalog';
 import { DEFAULT_STORE, buildStoreWhatsAppUrl, fetchLiveStoreData } from './lib/storeSync';
 import { applyPageSeo } from './utils/seo';
 import { fragranceSound } from './utils/soundEngine';
+import {
+  applyDocumentThemeMeta,
+  getStoreThemeConfig,
+  getThemeCrestSrc,
+  resolveStoreTheme,
+} from './utils/storeThemes';
 
 const ROOM_IDS = ['hero', 'scent-bar', 'mood-vault', 'gift-atelier', 'sprays-jewelry', 'reviews'];
 const LIGHT_ROOMS = new Set(['gift-atelier', 'sprays-jewelry', 'reviews']);
@@ -48,7 +54,21 @@ export default function App() {
   const [activeRoom, setActiveRoom] = useState('hero');
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [lockCount, setLockCount] = useState(0);
-  const [liveStore, setLiveStore] = useState(DEFAULT_STORE);
+  const [liveStore, setLiveStore] = useState(() => {
+    try {
+      const cachedTheme =
+        typeof window !== 'undefined' ? window.localStorage.getItem('porshmens_store_theme') : null;
+      if (cachedTheme) {
+        return {
+          ...DEFAULT_STORE,
+          settings: { ...DEFAULT_STORE.settings, store_theme: resolveStoreTheme(cachedTheme) },
+        };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_STORE;
+  });
 
   const lenisRef = useRef(null);
 
@@ -191,7 +211,6 @@ export default function App() {
 
   const totalBagCount = cartItems.reduce((sum, it) => sum + it.qty, 0);
   const subtotalGhs = cartItems.reduce((sum, it) => sum + it.priceGhs * it.qty, 0);
-  const lightSectionActive = LIGHT_ROOMS.has(activeRoom);
 
   const cleanPath = route.pathname.replace(/\/+$/, '') || '/';
   const isShopRoute = cleanPath === '/shop';
@@ -200,6 +219,23 @@ export default function App() {
   const searchParams = new URLSearchParams(route.search);
   const initialShopCat = searchParams.get('category') || 'all';
   const initialShopQuery = searchParams.get('q') || '';
+  const previewThemeParam = searchParams.get('preview_theme');
+  const activeStoreTheme = resolveStoreTheme(
+    previewThemeParam || liveStore.settings?.store_theme || 'obsidian-gold'
+  );
+  const activeThemeConfig = getStoreThemeConfig(activeStoreTheme);
+  const lightSectionActive = activeThemeConfig.lightNavAlways || LIGHT_ROOMS.has(activeRoom);
+
+  useEffect(() => {
+    applyDocumentThemeMeta(activeStoreTheme);
+    if (!previewThemeParam) {
+      try {
+        window.localStorage.setItem('porshmens_store_theme', activeStoreTheme);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  }, [activeStoreTheme, previewThemeParam]);
 
   useEffect(() => {
     if (productMatch) return; // ProductDetailPage sets its own rich Product JSON-LD SEO
@@ -252,7 +288,7 @@ export default function App() {
 
   if (isShopRoute || productMatch || legalMatch) {
     return (
-      <>
+      <div className="porshmens-storefront min-h-screen" data-store-theme={activeStoreTheme}>
         {isShopRoute ? (
           <ShopPage
             liveStore={liveStore}
@@ -310,13 +346,16 @@ export default function App() {
           onCloseForce={() => setCookieSettingsOpen(false)}
           onNavigate={navigate}
         />
-      </>
+      </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#050505] text-white">
-      <Preloader />
+    <div
+      className="porshmens-storefront min-h-screen bg-[#050505] text-white"
+      data-store-theme={activeStoreTheme}
+    >
+      <Preloader storeTheme={activeStoreTheme} />
       <CustomCursor />
 
       <Navbar
@@ -330,6 +369,7 @@ export default function App() {
         onNavigate={navigate}
         activeRoom={activeRoom}
         lightSectionActive={lightSectionActive}
+        storeTheme={activeStoreTheme}
         soundEnabled={soundEnabled}
         onToggleSound={toggleSound}
       />
@@ -338,7 +378,7 @@ export default function App() {
 
       <main>
         {liveStore.settings?.announcement_text && (
-          <div className="bg-gradient-to-r from-[#B88B24] via-[#F2D98D] to-[#D4AF37] text-[#050505] text-center py-1.5 px-4 text-[10.5px] sm:text-[11.5px] font-semibold tracking-wide mt-[62px] md:mt-[68px]">
+          <div className="store-announcement-bar bg-gradient-to-r from-[#B88B24] via-[#F2D98D] to-[#D4AF37] text-[#050505] text-center py-1.5 px-4 text-[10.5px] sm:text-[11.5px] font-semibold tracking-wide mt-[62px] md:mt-[68px]">
             {liveStore.settings.announcement_text}
           </div>
         )}
@@ -410,7 +450,7 @@ export default function App() {
           <div className="md:col-span-5">
             <div className="flex items-center gap-3 mb-4">
               <img
-                src={liveStore.settings?.logo_url || BRAND.assets.crestGoldSvg}
+                src={getThemeCrestSrc(activeStoreTheme, false, liveStore.settings?.logo_url)}
                 alt="Porshmens Perfume"
                 className="w-12 h-12 object-contain"
               />

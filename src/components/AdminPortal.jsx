@@ -44,6 +44,7 @@ import {
   Fingerprint,
   HelpCircle,
   Layers,
+  Palette,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
@@ -86,6 +87,7 @@ import {
   registerAdminBiometric,
   loginWithAdminBiometric,
 } from '../utils/adminPasskey';
+import { STORE_THEMES, resolveStoreTheme } from '../utils/storeThemes';
 
 const PAYSTACK_GH_FEE_RATE = 0.0195;
 
@@ -744,6 +746,7 @@ export default function AdminPortal() {
             ? s.data.trust_pillars
             : DEFAULT_TRUST_PILLARS,
         faqs: Array.isArray(s.data.faqs) && s.data.faqs.length > 0 ? s.data.faqs : DEFAULT_FAQS,
+        store_theme: resolveStoreTheme(s.data.store_theme),
         hero_mode: s.data.hero_mode === 'banners' ? 'banners' : 'video',
         hero_banners: Array.isArray(s.data.hero_banners) ? s.data.hero_banners : [],
       });
@@ -1575,6 +1578,24 @@ export default function AdminPortal() {
     );
   };
 
+  const handleSelectStoreTheme = async (themeId) => {
+    const nextId = resolveStoreTheme(themeId);
+    const meta = STORE_THEMES.find((t) => t.id === nextId);
+    setSettings((s) => ({ ...s, store_theme: nextId }));
+    try {
+      window.localStorage.setItem('porshmens_store_theme', nextId);
+    } catch {
+      // ignore storage errors
+    }
+    if (!supabase) return;
+    const { error } = await supabase
+      .from('porshmens_settings')
+      .update({ store_theme: nextId, updated_at: new Date().toISOString() })
+      .eq('id', 1);
+    if (error) flash(`Could not switch theme: ${error.message}`);
+    else flash(`Storefront theme switched to "${meta?.name || nextId}"! Visitors see it right away.`);
+  };
+
   const handleSaveSettings = async (e) => {
     e?.preventDefault?.();
     if (!supabase) return;
@@ -1595,6 +1616,7 @@ export default function AdminPortal() {
       box_base_fee_ghs: Number(settings.box_base_fee_ghs ?? 0),
       store_hours: settings.store_hours || BRAND.hours,
       store_location: settings.store_location || BRAND.location,
+      store_theme: resolveStoreTheme(settings.store_theme),
       hero_mode: settings.hero_mode === 'banners' ? 'banners' : 'video',
       hero_banners: Array.isArray(settings.hero_banners) ? settings.hero_banners : [],
       hero_video_url: settings.hero_video_url || BRAND.assets.heroVideo,
@@ -3779,6 +3801,7 @@ export default function AdminPortal() {
                 <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                   {[
                     { id: 'general', label: 'General & Paystack' },
+                    { id: 'theme', label: 'Storefront Theme' },
                     { id: 'hero', label: 'Hero & Trust' },
                     { id: 'promos', label: 'Promos & Gift Box' },
                     { id: 'wholesale', label: 'Wholesale' },
@@ -3993,6 +4016,193 @@ export default function AdminPortal() {
                         />
                       </div>
                     </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SUB-TAB 1B: STOREFRONT THEME SWITCHER (4 CURATED PRESETS) */}
+              {storeSubTab === 'theme' && (
+                <div className={`rounded-3xl p-5 sm:p-6 space-y-5 ${ui.card}`}>
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className={`font-royal text-lg sm:text-xl font-semibold flex items-center gap-2 ${ui.goldText}`}>
+                        <Palette className="w-5 h-5 text-[#D4AF37]" />
+                        Public Storefront Color Theme
+                      </h2>
+                      <p className={`text-xs mt-1 max-w-2xl ${ui.textMuted}`}>
+                        Switch your live shop look anytime with 1 tap — keep your classic Black &amp; Gold look or switch to any of the 3 clean Pink, White &amp; Blue-Black Material themes (100% solid surfaces, zero glass blur).
+                      </p>
+                    </div>
+                    <a
+                      href="/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer ${ui.btnOutline}`}
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      Open Live Shop
+                    </a>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {STORE_THEMES.map((theme) => {
+                      const active = resolveStoreTheme(settings.store_theme) === theme.id;
+                      const pv = theme.preview;
+                      return (
+                        <div
+                          key={theme.id}
+                          className={`rounded-2xl p-4 sm:p-5 border-2 transition-all flex flex-col justify-between gap-4 ${
+                            active
+                              ? isLight
+                                ? 'border-[#047857] bg-[#F8FFFC] shadow-sm'
+                                : 'border-[#10B981] bg-[#06241B]'
+                              : `${ui.cardSub} border-transparent hover:border-[#D4AF37]/50`
+                          }`}
+                        >
+                          <div className="space-y-3">
+                            {/* Mini Accurate Layout Preview Strip */}
+                            <div
+                              className="rounded-xl overflow-hidden border border-black/10 shadow-sm"
+                              style={{ background: pv.surfaceBg }}
+                            >
+                              <div
+                                className="px-3 py-1.5 flex items-center justify-between text-[10px] font-bold"
+                                style={{ background: pv.navBg, color: pv.navText }}
+                              >
+                                <span className="tracking-widest">PORSHMENS</span>
+                                <span
+                                  className="px-2 py-0.5 rounded-full text-[9px] font-bold"
+                                  style={{ background: pv.ctaBg, color: pv.ctaText }}
+                                >
+                                  Bag (2)
+                                </span>
+                              </div>
+                              <div
+                                className="px-3 py-2.5 flex items-center justify-between gap-2"
+                                style={{ background: pv.heroBg }}
+                              >
+                                <div className="space-y-1">
+                                  <div
+                                    className="h-2 w-24 rounded-full"
+                                    style={{
+                                      background:
+                                        pv.heroBg === '#F8DCE7' ? '#0B162C' : '#FFFFFF',
+                                    }}
+                                  />
+                                  <div
+                                    className="h-1.5 w-16 rounded-full opacity-70"
+                                    style={{
+                                      background:
+                                        pv.heroBg === '#F8DCE7' ? '#C23B71' : pv.accent,
+                                    }}
+                                  />
+                                </div>
+                                <span
+                                  className="px-2.5 py-1 rounded-full text-[9px] font-bold"
+                                  style={{ background: pv.ctaBg, color: pv.ctaText }}
+                                >
+                                  Shop Now
+                                </span>
+                              </div>
+                              <div className="p-2.5 grid grid-cols-2 gap-2">
+                                <div
+                                  className="rounded-lg p-2 border border-black/8"
+                                  style={{ background: pv.cardBg }}
+                                >
+                                  <div className="h-1.5 w-12 rounded-full bg-slate-800/80 mb-1.5" />
+                                  <div
+                                    className="h-2 w-9 rounded-full"
+                                    style={{ background: pv.accent }}
+                                  />
+                                </div>
+                                <div
+                                  className="rounded-lg p-2 border border-black/8"
+                                  style={{ background: pv.cardBg }}
+                                >
+                                  <div className="h-1.5 w-14 rounded-full bg-slate-800/80 mb-1.5" />
+                                  <div
+                                    className="h-2 w-10 rounded-full"
+                                    style={{ background: pv.ctaBg }}
+                                  />
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Title, Tag & Description */}
+                            <div className="space-y-1">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h3 className="text-sm sm:text-base font-bold">{theme.name}</h3>
+                                {active ? (
+                                  <span className="rounded-full bg-[#047857] text-white px-2.5 py-0.5 text-[10px] font-bold inline-flex items-center gap-1">
+                                    <Check className="w-3 h-3" />
+                                    Live Now
+                                  </span>
+                                ) : (
+                                  <span
+                                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                                      isLight ? 'bg-black/6 text-black/70' : 'bg-white/10 text-white/75'
+                                    }`}
+                                  >
+                                    {theme.shortTag}
+                                  </span>
+                                )}
+                              </div>
+                              <p className={`text-[11.5px] leading-relaxed ${ui.textMuted}`}>
+                                {theme.description}
+                              </p>
+                            </div>
+
+                            {/* Color Swatch Pills */}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {theme.swatches.map((sw) => (
+                                <span
+                                  key={sw.label}
+                                  className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold border ${ui.border}`}
+                                >
+                                  <span
+                                    className="w-3 h-3 rounded-full border border-black/15 flex-shrink-0"
+                                    style={{ backgroundColor: sw.hex }}
+                                  />
+                                  {sw.label}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Preview + Activate Buttons */}
+                          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-current/10">
+                            <a
+                              href={`/?preview_theme=${theme.id}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className={`rounded-full py-2 px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${ui.btnOutline}`}
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              Preview Live
+                            </a>
+                            <button
+                              type="button"
+                              disabled={active}
+                              onClick={() => handleSelectStoreTheme(theme.id)}
+                              className={`rounded-full py-2 px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
+                                active
+                                  ? 'bg-[#047857] text-white opacity-95 cursor-default'
+                                  : 'bg-gold-gradient text-[#050505] shadow-sm'
+                              }`}
+                            >
+                              {active ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5" />
+                                  Active
+                                </>
+                              ) : (
+                                'Use This Theme'
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}

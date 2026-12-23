@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Volume2, VolumeX, ShoppingBag, Menu, X } from 'lucide-react';
 import { BRAND } from '../data/catalog';
 import InstallAppButton from './InstallAppButton';
+import { getThemeCrestSrc } from '../utils/storeThemes';
 
 const NAV_LINKS = [
   { id: 'hero', label: 'Home' },
@@ -24,6 +25,7 @@ export default function Navbar({
   onNavigate,
   activeRoom,
   lightSectionActive,
+  storeTheme = 'obsidian-gold',
   soundEnabled,
   onToggleSound,
 }) {
@@ -37,7 +39,8 @@ export default function Navbar({
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 h-[62px] md:h-[68px] backdrop-blur-xl border-b transition-colors duration-500 ${
+        data-light={lightSectionActive ? 'true' : 'false'}
+        className={`store-navbar fixed top-0 left-0 right-0 z-50 h-[62px] md:h-[68px] backdrop-blur-xl border-b transition-colors duration-500 ${
           lightSectionActive
             ? 'bg-white/90 border-black/8 text-[#050505] shadow-[0_6px_28px_rgba(0,0,0,0.04)]'
             : 'bg-[#050505]/72 border-[#D4AF37]/20 text-white'
@@ -50,7 +53,7 @@ export default function Navbar({
             className="flex items-center gap-2 sm:gap-3 group cursor-pointer min-w-0"
           >
             <img
-              src={lightSectionActive ? BRAND.assets.crestDarkSvg : BRAND.assets.crestGoldSvg}
+              src={getThemeCrestSrc(storeTheme, lightSectionActive)}
               alt="Porshmens Perfume"
               className="w-8 h-8 md:w-10 md:h-10 flex-shrink-0 transition-transform duration-300 group-hover:scale-105"
             />
@@ -175,7 +178,7 @@ export default function Navbar({
               animate={{ scale: 1 }}
               transition={{ type: 'spring', stiffness: 440, damping: 18 }}
               onClick={onOpenBag}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full text-[12px] font-semibold transition-all cursor-pointer shadow-lg ${
+              className={`store-bag-btn flex items-center gap-2 px-4 py-2 rounded-full text-[12px] font-semibold transition-all cursor-pointer shadow-lg ${
                 lightSectionActive
                   ? 'bg-[#050505] text-white hover:bg-[#1A1A1D]'
                   : 'bg-gold-gradient text-[#050505] shadow-[#D4AF37]/20'
@@ -212,7 +215,7 @@ export default function Navbar({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.24 }}
-            className="fixed top-[62px] left-0 right-0 z-40 bg-[#050505]/96 border-b border-[#D4AF37]/25 text-white px-6 py-6 lg:hidden backdrop-blur-2xl"
+            className="store-mobile-drawer fixed top-[62px] left-0 right-0 z-40 bg-[#050505]/96 border-b border-[#D4AF37]/25 text-white px-6 py-6 lg:hidden backdrop-blur-2xl"
           >
             <div className="space-y-1">
               {onNavigate && (
