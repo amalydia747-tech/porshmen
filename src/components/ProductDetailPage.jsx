@@ -141,7 +141,7 @@ export default function ProductDetailPage({
   };
 
   const handleShare = async () => {
-    const shareUrl = window.location.href;
+    const shareUrl = `https://porshmensperfume.com/product/${encodeURIComponent(product.id)}`;
     if (navigator.share) {
       try {
         await navigator.share({

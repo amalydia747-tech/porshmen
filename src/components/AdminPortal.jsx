@@ -90,6 +90,10 @@ import {
 import { STORE_THEMES, resolveStoreTheme } from '../utils/storeThemes';
 
 const PAYSTACK_GH_FEE_RATE = 0.0195;
+const LIVE_STORE_ORIGIN =
+  typeof window !== 'undefined' && window.location.hostname === 'localhost'
+    ? ''
+    : 'https://porshmensperfume.com';
 
 function calcPriceWithPaystackFee(baseGhs) {
   const n = Number(baseGhs);
@@ -1800,7 +1804,7 @@ export default function AdminPortal() {
     return (
       <div className={`min-h-screen ${ui.page} flex flex-col justify-between p-4 sm:p-8 transition-colors`}>
         <div className="max-w-5xl w-full mx-auto flex items-center justify-between">
-          <a href="/" className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold ${ui.btnOutline}`}>
+          <a href={`${LIVE_STORE_ORIGIN}/`} className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold ${ui.btnOutline}`}>
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Storefront
           </a>
@@ -2015,7 +2019,7 @@ export default function AdminPortal() {
           </button>
 
           <a
-            href="/"
+            href={`${LIVE_STORE_ORIGIN}/`}
             target="_blank"
             rel="noreferrer"
             className={`w-full rounded-xl px-3.5 py-2.5 text-xs font-semibold flex items-center justify-between ${ui.btnOutline}`}
@@ -2046,7 +2050,7 @@ export default function AdminPortal() {
         <header className={`sticky top-0 z-30 backdrop-blur-xl h-16 px-4 sm:px-6 lg:px-10 flex items-center justify-between gap-3 ${ui.header}`}>
           <div className="flex items-center gap-3 min-w-0">
             <a
-              href="/"
+              href={`${LIVE_STORE_ORIGIN}/`}
               className={`lg:hidden w-9 h-9 rounded-full flex items-center justify-center ${ui.btnOutline}`}
               title="Back to Storefront"
             >
@@ -4034,7 +4038,11 @@ export default function AdminPortal() {
                       </p>
                     </div>
                     <a
-                      href="/"
+                      href={
+                        typeof window !== 'undefined' && window.location.hostname === 'localhost'
+                          ? '/'
+                          : 'https://porshmensperfume.com/'
+                      }
                       target="_blank"
                       rel="noreferrer"
                       className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer ${ui.btnOutline}`}
@@ -4172,7 +4180,11 @@ export default function AdminPortal() {
                           {/* Preview + Activate Buttons */}
                           <div className="grid grid-cols-2 gap-2 pt-2 border-t border-current/10">
                             <a
-                              href={`/?preview_theme=${theme.id}`}
+                              href={
+                                typeof window !== 'undefined' && window.location.hostname === 'localhost'
+                                  ? `/?preview_theme=${theme.id}`
+                                  : `https://porshmensperfume.com/?preview_theme=${theme.id}`
+                              }
                               target="_blank"
                               rel="noreferrer"
                               className={`rounded-full py-2 px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${ui.btnOutline}`}
