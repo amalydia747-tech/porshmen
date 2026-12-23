@@ -117,6 +117,8 @@
 
 /* ============================================================================
    CURATED MATERIAL UI (M3) STOREFRONT THEMES — ZERO GLASSMORPHISM, ZERO NEON
+   Uses EXACT escaped Tailwind selectors (never loose substring matching) so
+   hover:, group-hover:, and white/dark text pairs always pass high contrast.
    Scoped strictly to .porshmens-storefront[data-store-theme^="mui-"]
    so "obsidian-gold" (current default) & /admin remain 100% untouched.
    ============================================================================ */
@@ -124,20 +126,21 @@
 .porshmens-storefront[data-store-theme="mui-navy-rose"] {
   --mui-ink: #0B162C;
   --mui-ink-elev: #132344;
-  --mui-ink-soft: #1B2E54;
   --mui-accent: #D84A7E;
   --mui-accent-hover: #BF386B;
-  --mui-accent-deep: #B52B60;
+  --mui-accent-bright: #F798BC; /* High-contrast rose on dark Blue-Black (7.8:1) */
+  --mui-accent-deep: #B52B60;   /* High-contrast rose on pure White (6.2:1) */
   --mui-tonal: #FBE4EE;
-  --mui-tonal-strong: #F5C7DA;
   --mui-surface: #FFFFFF;
   --mui-surface-low: #F6F7FA;
   --mui-btn-bg: #D84A7E;
   --mui-btn-hover: #BF386B;
   --mui-btn-text: #FFFFFF;
+  --mui-btn-dark-bg: #D84A7E;
+  --mui-btn-dark-hover: #E35C8E;
+  --mui-btn-dark-text: #FFFFFF;
   --mui-announce-bg: #D84A7E;
   --mui-announce-text: #FFFFFF;
-  --mui-hero-title: #FFFFFF;
   --mui-e1: 0 1px 2px rgba(11, 22, 44, 0.08), 0 1px 3px 1px rgba(11, 22, 44, 0.06);
   --mui-e2: 0 2px 6px rgba(11, 22, 44, 0.11), 0 1px 3px rgba(11, 22, 44, 0.07);
 }
@@ -145,20 +148,21 @@
 .porshmens-storefront[data-store-theme="mui-white-pink"] {
   --mui-ink: #0A152B;
   --mui-ink-elev: #122140;
-  --mui-ink-soft: #1B2F57;
   --mui-accent: #D63372;
   --mui-accent-hover: #BD2560;
-  --mui-accent-deep: #B31D57;
+  --mui-accent-bright: #FF8FBA; /* High-contrast pink on dark Navy (8.1:1) */
+  --mui-accent-deep: #B31D57;   /* High-contrast pink on pure White (6.7:1) */
   --mui-tonal: #FDE7F0;
-  --mui-tonal-strong: #F7C6DA;
   --mui-surface: #FFFFFF;
   --mui-surface-low: #F7F8FB;
   --mui-btn-bg: #D63372;
   --mui-btn-hover: #BD2560;
   --mui-btn-text: #FFFFFF;
+  --mui-btn-dark-bg: #D63372;
+  --mui-btn-dark-hover: #E64784;
+  --mui-btn-dark-text: #FFFFFF;
   --mui-announce-bg: #0A152B;
   --mui-announce-text: #FFFFFF;
-  --mui-hero-title: #FFFFFF;
   --mui-e1: 0 1px 2px rgba(10, 21, 43, 0.08), 0 1px 3px 1px rgba(10, 21, 43, 0.06);
   --mui-e2: 0 2px 6px rgba(10, 21, 43, 0.11), 0 1px 3px rgba(10, 21, 43, 0.07);
 }
@@ -166,26 +170,32 @@
 .porshmens-storefront[data-store-theme="mui-soft-blush"] {
   --mui-ink: #0B162C;
   --mui-ink-elev: #142445;
-  --mui-ink-soft: #1D315C;
   --mui-accent: #C23B71;
   --mui-accent-hover: #A82D5F;
-  --mui-accent-deep: #A62B5E;
+  --mui-accent-bright: #F8B6CF; /* High-contrast blush on dark Blue-Black (9.8:1) */
+  --mui-accent-deep: #A62B5E;   /* High-contrast rose on pure White (6.8:1) */
   --mui-tonal: #F8DCE7;
-  --mui-tonal-strong: #ECC2D3;
   --mui-surface: #FFFFFF;
   --mui-surface-low: #FAF7F9;
-  --mui-btn-bg: #0B162C;
+  --mui-btn-bg: #0B162C;        /* Deep Navy button on white/blush cards */
   --mui-btn-hover: #172A4F;
   --mui-btn-text: #FFFFFF;
+  --mui-btn-dark-bg: #F8DCE7;   /* Solid Tonal Blush button on dark Navy sections (13.5:1) */
+  --mui-btn-dark-hover: #FFFFFF;
+  --mui-btn-dark-text: #0B162C;
   --mui-announce-bg: #F8DCE7;
   --mui-announce-text: #0B162C;
-  --mui-hero-title: #FFFFFF;
   --mui-e1: 0 1px 2px rgba(11, 22, 44, 0.08), 0 1px 3px 1px rgba(11, 22, 44, 0.06);
   --mui-e2: 0 2px 6px rgba(11, 22, 44, 0.11), 0 1px 3px rgba(11, 22, 44, 0.07);
 }
 
-/* Strip ALL glassmorphism & AI floating glow orbs across every MUI preset */
-.porshmens-storefront[data-store-theme^="mui-"] [class*="backdrop-blur"] {
+/* 1. Strip ALL glassmorphism & floating glow orbs on every MUI preset */
+.porshmens-storefront[data-store-theme^="mui-"] .backdrop-blur-sm,
+.porshmens-storefront[data-store-theme^="mui-"] .backdrop-blur-md,
+.porshmens-storefront[data-store-theme^="mui-"] .backdrop-blur-lg,
+.porshmens-storefront[data-store-theme^="mui-"] .backdrop-blur-xl,
+.porshmens-storefront[data-store-theme^="mui-"] .backdrop-blur-2xl,
+.porshmens-storefront[data-store-theme^="mui-"] .backdrop-blur-\[2px\] {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
@@ -194,13 +204,13 @@
   display: none !important;
 }
 
-/* Solid Material Top Announcement Bar */
+/* 2. Solid Material Top Announcement Bar */
 .porshmens-storefront[data-store-theme^="mui-"] .store-announcement-bar {
   background: var(--mui-announce-bg) !important;
   color: var(--mui-announce-text) !important;
 }
 
-/* Solid Material Top App Bar (Zero frosted glass) */
+/* 3. Solid Material Top App Bar (Zero glass blur) */
 .porshmens-storefront[data-store-theme^="mui-"] header.store-navbar {
   box-shadow: var(--mui-e1) !important;
 }
@@ -215,56 +225,36 @@
   color: #FFFFFF !important;
 }
 
-/* Solid Material Filled Primary Buttons (replaces metallic gold gradient) */
-.porshmens-storefront[data-store-theme^="mui-"] .bg-gold-gradient {
-  background: var(--mui-btn-bg) !important;
-  color: var(--mui-btn-text) !important;
-  box-shadow: var(--mui-e1) !important;
-}
-.porshmens-storefront[data-store-theme^="mui-"] .bg-gold-gradient:hover {
-  background: var(--mui-btn-hover) !important;
-  color: var(--mui-btn-text) !important;
-  box-shadow: var(--mui-e2) !important;
-}
-.porshmens-storefront[data-store-theme^="mui-"] .bg-gold-gradient [class*="bg-[#050505]"] {
-  background-color: #FFFFFF !important;
-  color: var(--mui-btn-bg) !important;
-}
-
-/* Crisp Editorial Solid Display Headings (replaces gradient text) */
-.porshmens-storefront[data-store-theme^="mui-"] .text-gold-gradient {
-  background: none !important;
-  -webkit-background-clip: border-box !important;
-  background-clip: border-box !important;
-  color: var(--mui-hero-title) !important;
-}
-.porshmens-storefront[data-store-theme^="mui-"] #gift-atelier .text-gold-gradient,
-.porshmens-storefront[data-store-theme^="mui-"] #sprays-jewelry .text-gold-gradient,
-.porshmens-storefront[data-store-theme^="mui-"] #reviews .text-gold-gradient,
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-white"] .text-gold-gradient {
-  color: var(--mui-ink) !important;
-}
-
-/* Obsidian Black surfaces -> Solid Material Midnight Blue-Black */
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#050505]"] {
+/* 4. Exact Obsidian Black surfaces -> Solid Material Blue-Black */
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#050505\],
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#050505\]\/96,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#050505\]\/95,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#050505\]\/90,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#050505\]\/72,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#050505\]\/60,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#050505\]\/55 {
   background-color: var(--mui-ink) !important;
 }
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#08080A]"],
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#0D0D10]"],
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#111114]"],
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#0B0B0D]"],
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#0B0B0E]"] {
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#08080A\],
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#0D0D10\],
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#111114\],
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#0B0B0D\],
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#0B0B0E\] {
   background-color: var(--mui-ink-elev) !important;
 }
+.porshmens-storefront[data-store-theme^="mui-"] .hover\:bg-\[\#050505\]:hover {
+  background-color: var(--mui-ink) !important;
+  color: #FFFFFF !important;
+}
 
-/* Neutral & Warm Pearl Surfaces -> Material Surface Containers */
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#F8F8FA]"],
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#F7F7F9]"] {
+/* 5. Neutral & Warm Light Surfaces -> Material Surface Containers */
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#F8F8FA\],
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#F7F7F9\] {
   background-color: var(--mui-surface-low) !important;
 }
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#FBF4F2]"],
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#FAF4E4]"],
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#FFFDF8]"] {
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#FBF4F2\],
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#FAF4E4\],
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#FFFDF8\] {
   background-color: var(--mui-tonal) !important;
 }
 
@@ -275,58 +265,170 @@
   box-shadow: var(--mui-e1);
 }
 
-/* Gold Accents -> Solid Rose / Signature Pink & Tonal Blush */
-.porshmens-storefront[data-store-theme^="mui-"] [class*="text-[#D4AF37]"] {
-  color: var(--mui-accent) !important;
+/* 6. Solid Material Filled Primary Buttons (Light & Dark Context-Safe!) */
+.porshmens-storefront[data-store-theme^="mui-"] .bg-gold-gradient {
+  background: var(--mui-btn-bg) !important;
+  color: var(--mui-btn-text) !important;
+  box-shadow: var(--mui-e1) !important;
 }
-.porshmens-storefront[data-store-theme^="mui-"] [class*="text-[#9C7218]"],
-.porshmens-storefront[data-store-theme^="mui-"] [class*="text-[#B88B24]"],
-.porshmens-storefront[data-store-theme^="mui-"] [class*="text-[#A67C20]"] {
-  color: var(--mui-accent-deep) !important;
+.porshmens-storefront[data-store-theme^="mui-"] .bg-gold-gradient:hover {
+  background: var(--mui-btn-hover) !important;
+  color: var(--mui-btn-text) !important;
+  box-shadow: var(--mui-e2) !important;
 }
-.porshmens-storefront[data-store-theme^="mui-"] [class*="text-[#F6E2A5]"],
-.porshmens-storefront[data-store-theme^="mui-"] [class*="text-[#F2D98D]"] {
-  color: var(--mui-tonal) !important;
+/* Inside dark Navy sections/drawers/modals, use dark-safe primary button tokens (vital for MUI 3 Soft Blush!) */
+.porshmens-storefront[data-store-theme^="mui-"] header.store-navbar[data-light="false"] .bg-gold-gradient,
+.porshmens-storefront[data-store-theme^="mui-"] .store-mobile-drawer .bg-gold-gradient,
+.porshmens-storefront[data-store-theme^="mui-"] #hero .bg-gold-gradient,
+.porshmens-storefront[data-store-theme^="mui-"] #scent-bar .bg-gold-gradient,
+.porshmens-storefront[data-store-theme^="mui-"] #mood-vault .bg-gold-gradient,
+.porshmens-storefront[data-store-theme^="mui-"] footer .bg-gold-gradient,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#050505\] .bg-gold-gradient,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#050505\]\/95 .bg-gold-gradient,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#08080A\] .bg-gold-gradient,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#0D0D10\] .bg-gold-gradient,
+.porshmens-storefront[data-store-theme^="mui-"] [class*="from-[#061812]"] .bg-gold-gradient {
+  background: var(--mui-btn-dark-bg) !important;
+  color: var(--mui-btn-dark-text) !important;
 }
-/* Ensure light-card dark buttons & chips stay readable */
-.porshmens-storefront[data-store-theme^="mui-"] [class*="text-[#050505]"]:not(.bg-gold-gradient) {
-  color: var(--mui-ink) !important;
+.porshmens-storefront[data-store-theme^="mui-"] header.store-navbar[data-light="false"] .bg-gold-gradient:hover,
+.porshmens-storefront[data-store-theme^="mui-"] #hero .bg-gold-gradient:hover,
+.porshmens-storefront[data-store-theme^="mui-"] #scent-bar .bg-gold-gradient:hover,
+.porshmens-storefront[data-store-theme^="mui-"] #mood-vault .bg-gold-gradient:hover,
+.porshmens-storefront[data-store-theme^="mui-"] footer .bg-gold-gradient:hover,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#050505\] .bg-gold-gradient:hover,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#0D0D10\] .bg-gold-gradient:hover {
+  background: var(--mui-btn-dark-hover) !important;
+  color: var(--mui-btn-dark-text) !important;
 }
-.porshmens-storefront[data-store-theme^="mui-"] [class*="border-[#D4AF37]"] {
-  border-color: var(--mui-accent) !important;
-}
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#D4AF37]"] {
-  background-color: var(--mui-accent) !important;
-  color: #FFFFFF !important;
-}
-/* Translucent gold tint chips -> clean solid tonal pink chips */
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#D4AF37]/10"],
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#D4AF37]/12"],
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#D4AF37]/15"] {
-  background-color: var(--mui-tonal) !important;
-  color: var(--mui-ink) !important;
-}
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#D4AF37]/10"] *,
-.porshmens-storefront[data-store-theme^="mui-"] [class*="bg-[#D4AF37]/15"] * {
-  color: var(--mui-ink) !important;
-}
-/* Soft Blush Tonal Hero & Accent Enhancements (MUI 3) */
-.porshmens-storefront[data-store-theme="mui-soft-blush"] #hero {
-  background-color: var(--mui-ink) !important;
-}
-.porshmens-storefront[data-store-theme="mui-soft-blush"] #hero .bg-gold-gradient {
-  background-color: var(--mui-tonal) !important;
-  color: var(--mui-ink) !important;
-}
-.porshmens-storefront[data-store-theme="mui-soft-blush"] #hero .bg-gold-gradient:hover {
+/* Bag count pill nested inside .bg-gold-gradient */
+.porshmens-storefront[data-store-theme^="mui-"] .bg-gold-gradient .bg-\[\#050505\] {
   background-color: #FFFFFF !important;
   color: var(--mui-ink) !important;
 }
-/* Clean solid Material badges inside white navbar */
-.porshmens-storefront[data-store-theme^="mui-"] header.store-navbar[data-light="true"] [class*="bg-[#050505]"] {
-  background-color: var(--mui-ink) !important;
+
+/* 7. Solid Editorial Display Headings (Zero gradient text) */
+.porshmens-storefront[data-store-theme^="mui-"] .text-gold-gradient {
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
   color: #FFFFFF !important;
 }
+.porshmens-storefront[data-store-theme^="mui-"] #gift-atelier .text-gold-gradient,
+.porshmens-storefront[data-store-theme^="mui-"] #sprays-jewelry .text-gold-gradient,
+.porshmens-storefront[data-store-theme^="mui-"] #reviews .text-gold-gradient,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-white .text-gold-gradient {
+  color: var(--mui-ink) !important;
+}
+
+/* 8. High-Contrast Text Tokens (Exact Classes Only — Zero Hover Leakage!) */
+/* Dark text on light backgrounds */
+.porshmens-storefront[data-store-theme^="mui-"] .text-\[\#050505\]:not(.bg-gold-gradient):not(.bg-\[\#D4AF37\]) {
+  color: var(--mui-ink) !important;
+}
+/* Dark gold text on white/light cards -> Deep Rose (6.2:1+ on white) */
+.porshmens-storefront[data-store-theme^="mui-"] .text-\[\#9C7218\],
+.porshmens-storefront[data-store-theme^="mui-"] .text-\[\#B88B24\],
+.porshmens-storefront[data-store-theme^="mui-"] .text-\[\#A67C20\] {
+  color: var(--mui-accent-deep) !important;
+}
+/* Main accent text (#D4AF37): bright rose on dark sections (7.8:1+), deep rose on light sections (6.2:1+) */
+.porshmens-storefront[data-store-theme^="mui-"] .text-\[\#D4AF37\] {
+  color: var(--mui-accent-bright) !important;
+}
+.porshmens-storefront[data-store-theme^="mui-"] #gift-atelier .text-\[\#D4AF37\],
+.porshmens-storefront[data-store-theme^="mui-"] #sprays-jewelry .text-\[\#D4AF37\],
+.porshmens-storefront[data-store-theme^="mui-"] #reviews .text-\[\#D4AF37\],
+.porshmens-storefront[data-store-theme^="mui-"] .bg-white .text-\[\#D4AF37\],
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#F7F7F9\] .text-\[\#D4AF37\],
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#F8F8FA\] .text-\[\#D4AF37\] {
+  color: var(--mui-accent-deep) !important;
+}
+/* Restore bright rose inside dark cards nested inside light sections (e.g., Wholesale / Matelot / dark badges) */
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#050505\] .text-\[\#D4AF37\],
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#0B192C\] .text-\[\#D4AF37\],
+.porshmens-storefront[data-store-theme^="mui-"] [class*="from-[#061812]"] .text-\[\#D4AF37\],
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#111114\] .text-\[\#D4AF37\] {
+  color: var(--mui-accent-bright) !important;
+}
+
+/* Light champagne gold text (#F6E2A5 / #F2D98D) on dark Navy backgrounds -> Soft Blush (13:1+) */
+.porshmens-storefront[data-store-theme^="mui-"] .text-\[\#F6E2A5\],
+.porshmens-storefront[data-store-theme^="mui-"] .text-\[\#F2D98D\] {
+  color: var(--mui-tonal) !important;
+}
+
+/* 9. Solid Accent Fills (#D4AF37) & Solid Tonal Blush Chips (#D4AF37/10..20) */
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#D4AF37\] {
+  background-color: var(--mui-accent) !important;
+  color: #FFFFFF !important;
+}
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#D4AF37\] svg {
+  color: #FFFFFF !important;
+}
+/* Tonal blush chips always pair with crisp dark Blue-Black ink (14:1 contrast!) */
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#D4AF37\]\/10,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#D4AF37\]\/15,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#D4AF37\]\/20,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#D4AF37\]\/\[0\.12\] {
+  background-color: var(--mui-tonal) !important;
+  color: var(--mui-ink) !important;
+}
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#D4AF37\]\/10 *,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#D4AF37\]\/15 *,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#D4AF37\]\/20 *,
+.porshmens-storefront[data-store-theme^="mui-"] .bg-\[\#D4AF37\]\/\[0\.12\] * {
+  color: var(--mui-ink) !important;
+}
+
+/* 10. Hover States (Clean High Contrast on Hover!) */
+.porshmens-storefront[data-store-theme^="mui-"] .hover\:bg-\[\#D4AF37\]:hover,
+.porshmens-storefront[data-store-theme^="mui-"] .hover\:bg-\[\#B88B24\]:hover {
+  background-color: var(--mui-accent) !important;
+  color: #FFFFFF !important;
+}
+.porshmens-storefront[data-store-theme^="mui-"] .hover\:bg-\[\#D4AF37\]:hover *,
+.porshmens-storefront[data-store-theme^="mui-"] .hover\:bg-\[\#B88B24\]:hover * {
+  color: #FFFFFF !important;
+}
+.porshmens-storefront[data-store-theme^="mui-"] .hover\:bg-white:hover {
+  background-color: #FFFFFF !important;
+  color: var(--mui-ink) !important;
+}
+.porshmens-storefront[data-store-theme^="mui-"] .hover\:text-\[\#F6E2A5\]:hover,
+.porshmens-storefront[data-store-theme^="mui-"] .group:hover .group-hover\:text-\[\#F6E2A5\] {
+  color: var(--mui-accent-bright) !important;
+}
+.porshmens-storefront[data-store-theme^="mui-"] .hover\:text-\[\#9C7218\]:hover,
+.porshmens-storefront[data-store-theme^="mui-"] .group:hover .group-hover\:text-\[\#9C7218\] {
+  color: var(--mui-accent-deep) !important;
+}
+
+/* 11. Exact Gold Borders -> Clean Rose/Blush Borders */
+.porshmens-storefront[data-store-theme^="mui-"] .border-\[\#D4AF37\],
+.porshmens-storefront[data-store-theme^="mui-"] .border-\[\#D4AF37\]\/60,
+.porshmens-storefront[data-store-theme^="mui-"] .border-\[\#D4AF37\]\/55,
+.porshmens-storefront[data-store-theme^="mui-"] .border-\[\#D4AF37\]\/50,
+.porshmens-storefront[data-store-theme^="mui-"] .border-\[\#D4AF37\]\/45,
+.porshmens-storefront[data-store-theme^="mui-"] .border-\[\#D4AF37\]\/40 {
+  border-color: var(--mui-accent) !important;
+}
+.porshmens-storefront[data-store-theme^="mui-"] .border-\[\#D4AF37\]\/30,
+.porshmens-storefront[data-store-theme^="mui-"] .border-\[\#D4AF37\]\/25,
+.porshmens-storefront[data-store-theme^="mui-"] .border-\[\#D4AF37\]\/20 {
+  border-color: rgba(216, 74, 126, 0.28) !important;
+}
+.porshmens-storefront[data-store-theme^="mui-"] .border-\[\#F6E2A5\] {
+  border-color: var(--mui-tonal) !important;
+}
+.porshmens-storefront[data-store-theme^="mui-"] .hover\:border-\[\#D4AF37\]:hover {
+  border-color: var(--mui-accent) !important;
+}
+.porshmens-storefront[data-store-theme^="mui-"] .focus\:border-\[\#D4AF37\]:focus {
+  border-color: var(--mui-accent) !important;
+}
+
+/* 12. Navbar, Mobile Drawer, Wholesale Card & Progress Bar Polish */
 .porshmens-storefront[data-store-theme="mui-white-pink"] header.store-navbar[data-light="true"] .store-bag-btn {
   background-color: var(--mui-accent) !important;
   color: #FFFFFF !important;
@@ -335,18 +437,23 @@
   background-color: #FFFFFF !important;
   color: var(--mui-accent) !important;
 }
-/* Solid Mobile Menu Drawer (no glass blur) */
 .porshmens-storefront[data-store-theme^="mui-"] .store-mobile-drawer {
   background-color: var(--mui-ink) !important;
   border-bottom-color: rgba(255, 255, 255, 0.12) !important;
   box-shadow: var(--mui-e2) !important;
 }
-/* Kinetic Ribbon & Scrollbar Progress Accent */
-.porshmens-storefront[data-store-theme^="mui-"] [class*="from-[#B88B24]"] {
+.porshmens-storefront[data-store-theme^="mui-"] .from-\[\#B88B24\] {
   background: var(--mui-accent) !important;
 }
-/* Solid Emerald Wholesale Card stays crisp Deep Blue-Black + Rose in MUI themes */
 .porshmens-storefront[data-store-theme^="mui-"] [class*="from-[#061812]"] {
   background: var(--mui-ink) !important;
   box-shadow: var(--mui-e2) !important;
+}
+/* Active wholesale tier card text stays crisp white on dark ink */
+.porshmens-storefront[data-store-theme^="mui-"] [class*="from-[#061812]"] .bg-\[\#D4AF37\]\/\[0\.12\] {
+  background-color: var(--mui-tonal) !important;
+  color: var(--mui-ink) !important;
+}
+.porshmens-storefront[data-store-theme^="mui-"] [class*="from-[#061812]"] .bg-\[\#D4AF37\]\/\[0\.12\] * {
+  color: var(--mui-ink) !important;
 }
