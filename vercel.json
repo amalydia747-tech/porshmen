@@ -9,6 +9,18 @@
   ],
   "headers": [
     {
+      "source": "/assets/(.*)\\.mjs",
+      "headers": [
+        { "key": "Content-Type", "value": "application/javascript; charset=utf-8" }
+      ]
+    },
+    {
+      "source": "/assets/(.*)\\.wasm",
+      "headers": [
+        { "key": "Content-Type", "value": "application/wasm" }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         { "key": "X-Frame-Options", "value": "SAMEORIGIN" },
@@ -19,17 +31,11 @@
     }
   ],
   "rewrites": [
-    { "source": "/assets/(.*)", "destination": "/assets/$1" },
-    { "source": "/icons/(.*)", "destination": "/icons/$1" },
-    { "source": "/og-porshmens.jpg", "destination": "/og-porshmens.jpg" },
-    { "source": "/robots.txt", "destination": "/robots.txt" },
-    { "source": "/sitemap.xml", "destination": "/sitemap.xml" },
-    { "source": "/llms.txt", "destination": "/llms.txt" },
-    { "source": "/sw.js", "destination": "/sw.js" },
-    { "source": "/manifest.webmanifest", "destination": "/manifest.webmanifest" },
-    { "source": "/admin-manifest.webmanifest", "destination": "/admin-manifest.webmanifest" },
     { "source": "/admin", "destination": "/admin.html" },
     { "source": "/admin/(.*)", "destination": "/admin.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/((?!assets/|icons/|.*\\.(?:js|mjs|wasm|css|svg|png|jpg|jpeg|webp|ico|mp4|webm|json|webmanifest|xml|txt)$).*)",
+      "destination": "/index.html"
+    }
   ]
 }

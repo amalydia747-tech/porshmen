@@ -688,13 +688,26 @@ export default function AdminPortal() {
     if (!asset?.public_url || !isCloudinaryUrl(asset.public_url) || aiStatus) return;
     setAiStatus(`Brightening "${asset.name}"...`);
     try {
-      const { styledUrl } = await applyPhotoStudioPreset(asset.public_url, 'enhance');
+      const oldUrl = asset.public_url;
+      const { styledUrl } = await applyPhotoStudioPreset(oldUrl, 'enhance');
       await supabase
         .from('porshmens_assets')
         .update({ public_url: styledUrl, notes: 'Studio brightened' })
         .eq('id', asset.id);
+      // Sync brightened URL to any live product using this exact asset photo
+      await Promise.all([
+        supabase.from('porshmens_products').update({ flacon_url: styledUrl }).eq('flacon_url', oldUrl),
+        supabase.from('porshmens_products').update({ boxed_url: styledUrl }).eq('boxed_url', oldUrl),
+      ]);
       setAssets((prev) => prev.map((a) => (a.id === asset.id ? { ...a, public_url: styledUrl } : a)));
-      flash(`"${asset.name}" brightened and saved!`);
+      setProducts((prev) =>
+        prev.map((p) => ({
+          ...p,
+          flacon_url: p.flacon_url === oldUrl ? styledUrl : p.flacon_url,
+          boxed_url: p.boxed_url === oldUrl ? styledUrl : p.boxed_url,
+        }))
+      );
+      flash(`"${asset.name}" brightened & synced to your live store!`);
       recordCloudinaryUsage('ai');
     } catch (err) {
       if (err?.isLimitError) setCloudinaryAlert(err.message);
@@ -920,6 +933,11 @@ export default function AdminPortal() {
       }
     } catch (err) {
       setBgStatus('');
+      if (err?.isStaleChunk) {
+        flash(err.message);
+        setTimeout(() => window.location.reload(), 900);
+        return;
+      }
       flash('Could not remove background on this photo. Try Quick White Cut instead.');
     }
   };

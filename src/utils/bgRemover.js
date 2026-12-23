@@ -77,16 +77,30 @@ export async function removeBackgroundAI(source, onProgress) {
   onProgress?.('Preparing image...');
   const { blob } = await loadImageBitmapFromSource(source);
 
-  onProgress?.('Loading AI Cutout Engine...');
-  const { removeBackground } = await import('@imgly/background-removal');
+  onProgress?.('Loading Cutout Engine...');
+  let removeBackground;
+  try {
+    ({ removeBackground } = await import('@imgly/background-removal'));
+  } catch (err) {
+    const msg = String(err?.message || err || '');
+    if (/dynamically imported module|mime|module script|importing a module/i.test(msg)) {
+      const stale = new Error('A newer version of Porshmens Studio is live — refreshing to load it...');
+      stale.isStaleChunk = true;
+      throw stale;
+    }
+    throw err;
+  }
 
   const resultBlob = await removeBackground(blob, {
+    device: 'cpu',
+    proxyToWorker: false,
+    model: 'isnet_fp16',
     output: { format: 'image/png', quality: 0.92 },
     progress: (key, current, total) => {
       if (!total) return;
       const pct = Math.min(99, Math.round((current / total) * 100));
       if (String(key).includes('fetch')) {
-        onProgress?.(`Downloading AI model (${pct}%)...`);
+        onProgress?.(`Loading cutout model (${pct}%)...`);
       } else {
         onProgress?.(`Cutting out studio subject (${pct}%)...`);
       }
