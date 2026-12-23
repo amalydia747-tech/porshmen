@@ -123,10 +123,10 @@ export const DEFAULT_SETTINGS = {
   tiktok_handle: BRAND.tiktok,
   instagram_handle: BRAND.instagram,
   linktree_url: BRAND.linktree,
-  delivery_kumasi_ghs: 30,
-  delivery_nationwide_ghs: 50,
+  delivery_kumasi_ghs: 0,
+  delivery_nationwide_ghs: 0,
   delivery_note:
-    'Same-day rider dispatch across Kumasi. Next-day bubble-wrapped parcel delivery nationwide across Ghana.',
+    'Atonsu shop pickup is FREE. Kumasi rider & nationwide parcel fees are paid directly to the rider upon delivery.',
   wholesale_tiers: WHOLESALE_TIERS,
   wholesale_brands: DEFAULT_WHOLESALE_BRANDS,
   trust_pillars: DEFAULT_TRUST_PILLARS,

@@ -3884,27 +3884,20 @@ export default function AdminPortal() {
 
                     <div className={`pt-4 border-t space-y-3 ${ui.border}`}>
                       <h2 className={`font-royal text-lg font-semibold ${ui.goldText}`}>
-                        Delivery Fees &amp; Exchange Rates
+                        Delivery &amp; Exchange Rates
                       </h2>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        <div>
-                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Kumasi (GHS)</label>
-                          <input
-                            type="number"
-                            value={settings.delivery_kumasi_ghs ?? 30}
-                            onChange={(e) => setSettings({ ...settings, delivery_kumasi_ghs: e.target.value })}
-                            className={`w-full rounded-xl px-3 py-2 text-xs font-semibold ${ui.input}`}
-                          />
+                      <div className={`rounded-2xl p-3.5 border ${ui.border} ${ui.cardSub}`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold">Pay Rider Directly on Delivery</span>
+                          <span className="rounded-full bg-[#047857] text-white px-2.5 py-0.5 text-[10px] font-bold">
+                            Active · GHS 0 at Checkout
+                          </span>
                         </div>
-                        <div>
-                          <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Nationwide (GHS)</label>
-                          <input
-                            type="number"
-                            value={settings.delivery_nationwide_ghs ?? 50}
-                            onChange={(e) => setSettings({ ...settings, delivery_nationwide_ghs: e.target.value })}
-                            className={`w-full rounded-xl px-3 py-2 text-xs font-semibold ${ui.input}`}
-                          />
-                        </div>
+                        <p className={`text-[11px] mt-1 leading-relaxed ${ui.textMuted}`}>
+                          Shoppers pay only for their perfumes online (no Paystack fee lost on rider fares!). Atonsu shop pickup is FREE, and Kumasi / nationwide delivery fares are paid directly to the rider on arrival.
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2.5">
                         <div>
                           <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>1 USD in GHS</label>
                           <input
@@ -3931,7 +3924,7 @@ export default function AdminPortal() {
                         <input
                           value={settings.delivery_note || ''}
                           onChange={(e) => setSettings({ ...settings, delivery_note: e.target.value })}
-                          placeholder="Same-day rider dispatch across Kumasi..."
+                          placeholder="Atonsu shop pickup is FREE. Delivery fare paid to rider on arrival."
                           className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
                         />
                       </div>

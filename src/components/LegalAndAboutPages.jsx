@@ -302,14 +302,14 @@ export default function LegalAndAboutPages({
                 <Truck className="w-5 h-5 text-[#D4AF37]" />
                 <p className="font-royal text-base font-semibold text-[#F6E2A5]">Same-Day Kumasi</p>
                 <p className="text-xs text-white/75">
-                  1 – 4 hours dispatch across Atonsu, Adum, KNUST, Santasi, Ahodwo, Bantama &amp; environs (~GHS {kumasiFee}).
+                  1 – 4 hours dispatch across Atonsu, Adum, KNUST, Santasi, Ahodwo, Bantama &amp; environs. Delivery fare is paid directly to the rider on arrival (Atonsu shop pickup is FREE).
                 </p>
               </div>
               <div className="rounded-2xl bg-[#064E3B] text-white border border-[#059669]/50 p-5 space-y-2">
                 <PackageCheck className="w-5 h-5 text-[#6EE7B7]" />
                 <p className="font-royal text-base font-semibold">Nationwide Ghana</p>
                 <p className="text-xs text-white/85">
-                  Next-day bubble-wrapped parcel delivery across all 16 regions: Accra, Tema, Takoradi, Cape Coast, Sunyani, Tamale &amp; more (~GHS {nationwideFee}).
+                  Next-day bubble-wrapped parcel delivery across all 16 regions: Accra, Tema, Takoradi, Cape Coast, Sunyani, Tamale &amp; more. Parcel fee is paid on delivery or station pickup.
                 </p>
               </div>
               <div className="rounded-2xl bg-[#FAF4E4] text-[#050505] border border-[#D4AF37]/50 p-5 space-y-2">

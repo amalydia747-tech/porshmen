@@ -143,14 +143,11 @@ export default function CartDrawer({
 
   const subtotalGhs = items.reduce((sum, it) => sum + it.priceGhs * it.qty, 0);
   const couponDiscountGhs = appliedCoupon ? Math.min(subtotalGhs, appliedCoupon.discountGhs) : 0;
-  const deliveryFeeGhs =
-    deliveryZone.startsWith('Atonsu')
-      ? 0
-      : deliveryZone.startsWith('Kumasi')
-        ? Number(settings?.delivery_kumasi_ghs ?? 30)
-        : Number(settings?.delivery_nationwide_ghs ?? 50);
+  // Option B: Customers pay only for products online; rider/parcel fee is paid directly on delivery (Atonsu pickup is FREE)
+  const isShopPickup = deliveryZone.startsWith('Atonsu');
+  const deliveryFeeGhs = 0;
   const itemsNetGhs = Math.max(0, subtotalGhs - couponDiscountGhs);
-  const totalPayableGhs = itemsNetGhs + deliveryFeeGhs;
+  const totalPayableGhs = itemsNetGhs;
 
   const handleApplyCoupon = async () => {
     setCouponError('');
@@ -513,7 +510,7 @@ export default function CartDrawer({
       `Items Subtotal: GHS ${subtotalGhs.toLocaleString()}`,
       appliedCoupon ? `Promo Code (${appliedCoupon.code}): -GHS ${couponDiscountGhs.toLocaleString()}` : null,
       `Order Total: GHS ${itemsNetGhs.toLocaleString()}`,
-      `Delivery Option: ${deliveryZone}${deliveryFeeGhs > 0 ? ` (+GHS ${deliveryFeeGhs})` : ' (Free Pickup)'}`,
+      `Delivery Option: ${deliveryZone} (${isShopPickup ? 'FREE Atonsu Shop Pickup' : 'Delivery fee paid directly to rider on arrival'})`,
       customerNote.trim() ? `Location / Note: ${customerNote.trim()}` : null,
       '',
       'Please confirm total & MoMo/payment details!',
@@ -827,6 +824,13 @@ export default function CartDrawer({
                           </button>
                         ))}
                       </div>
+                      <p className="text-[10.5px] text-white/60 mt-1.5 leading-snug">
+                        {isShopPickup
+                          ? 'Shop pickup in Atonsu, Kumasi is completely FREE.'
+                          : deliveryZone.startsWith('Kumasi')
+                            ? 'Pay only for your items now — delivery fare is paid directly to the rider on arrival.'
+                            : 'Pay only for your items now — parcel/courier fee is paid on delivery or station pickup.'}
+                      </p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
@@ -923,7 +927,9 @@ export default function CartDrawer({
                       )}
                       <div className="flex justify-between text-white/65">
                         <span>Delivery ({deliveryZone.split(' ')[0]})</span>
-                        <span>{deliveryFeeGhs > 0 ? formatPrice(deliveryFeeGhs, currency) : 'Free'}</span>
+                        <span className={isShopPickup ? 'text-emerald-300 font-semibold' : 'text-white/80'}>
+                          {isShopPickup ? 'FREE (Pickup)' : 'Paid to rider on arrival'}
+                        </span>
                       </div>
                       <div className="flex items-center justify-between pt-1.5 border-t border-white/10">
                         <div className="flex items-center gap-2">
