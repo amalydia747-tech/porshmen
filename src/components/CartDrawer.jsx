@@ -144,7 +144,7 @@ export default function CartDrawer({
   const subtotalGhs = items.reduce((sum, it) => sum + it.priceGhs * it.qty, 0);
   const couponDiscountGhs = appliedCoupon ? Math.min(subtotalGhs, appliedCoupon.discountGhs) : 0;
   // Option B: Customers pay only for products online; rider/parcel fee is paid directly on delivery (Atonsu pickup is FREE)
-  const isShopPickup = deliveryZone.startsWith('Atonsu');
+  const isShopPickup = deliveryZone.includes('Pickup') || deliveryZone.startsWith('Esereso');
   const deliveryFeeGhs = 0;
   const itemsNetGhs = Math.max(0, subtotalGhs - couponDiscountGhs);
   const totalPayableGhs = itemsNetGhs;
@@ -510,7 +510,7 @@ export default function CartDrawer({
       `Items Subtotal: GHS ${subtotalGhs.toLocaleString()}`,
       appliedCoupon ? `Promo Code (${appliedCoupon.code}): -GHS ${couponDiscountGhs.toLocaleString()}` : null,
       `Order Total: GHS ${itemsNetGhs.toLocaleString()}`,
-      `Delivery Option: ${deliveryZone} (${isShopPickup ? 'FREE Atonsu Shop Pickup' : 'Delivery fee paid directly to rider on arrival'})`,
+      `Delivery Option: ${deliveryZone} (${isShopPickup ? 'FREE Esereso-Atonsu Shop Pickup' : 'Delivery fee paid directly to rider on arrival'})`,
       customerNote.trim() ? `Location / Note: ${customerNote.trim()}` : null,
       '',
       'Please confirm total & MoMo/payment details!',
@@ -529,7 +529,7 @@ export default function CartDrawer({
           exit={{ opacity: 0 }}
           onClick={onClose}
           data-lenis-prevent
-          className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-md flex justify-end"
+          className="fixed inset-0 z-[100] bg-[#1F1218]/55  flex justify-end"
         >
           <motion.aside
             initial={{ x: '100%' }}
@@ -537,19 +537,19 @@ export default function CartDrawer({
             exit={{ x: '100%' }}
             transition={{ duration: 0.42, ease: LUXURY_EASE }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-[445px] h-full bg-[#08080A] text-white border-l border-[#D4AF37]/25 flex flex-col"
+            className="w-full max-w-[445px] h-full bg-white text-[#1F1218] border-l-2 border-neutral-200 flex flex-col shadow-2xl"
           >
-            <div className="px-6 py-5 border-b border-white/10 flex items-center justify-between">
+            <div className="px-6 py-5 border-b border-neutral-200 bg-neutral-50 flex items-center justify-between">
               <div>
-                <p className="text-[10.5px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">
-                  Porshmens Luxury Bag
+                <p className="text-[10.5px] font-bold uppercase tracking-[0.2em] text-[#E83E8C]">
+                  Porshmens Shopping Bag
                 </p>
-                <h2 className="font-royal text-2xl text-white mt-0.5">
+                <h2 className="font-royal text-2xl font-semibold text-[#1F1218] mt-0.5">
                   {paidReceipt
                     ? 'Order Confirmed'
                     : momoPending
                       ? 'Approve on Phone'
-                      : `Your Selection (${items.reduce((s, x) => s + x.qty, 0)})`}
+                      : `Your Bag (${items.reduce((s, x) => s + x.qty, 0)})`}
                 </h2>
               </div>
               <button
@@ -559,7 +559,7 @@ export default function CartDrawer({
                   onClose();
                 }}
                 aria-label="Close bag"
-                className="w-9 h-9 rounded-full border border-white/15 hover:border-[#D4AF37] text-white flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full border border-neutral-200 bg-white text-[#B81D65] hover:bg-[#E83E8C] hover:text-white flex items-center justify-center cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -568,51 +568,51 @@ export default function CartDrawer({
             {/* PAID CONFIRMATION RECEIPT SCREEN */}
             {paidReceipt ? (
               <div className="flex-1 overflow-y-auto px-6 py-8 flex flex-col items-center justify-center text-center space-y-5">
-                <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 flex items-center justify-center">
+                <div className="w-16 h-16 rounded-full bg-emerald-50 border-2 border-emerald-400 text-emerald-600 flex items-center justify-center">
                   <CheckCircle2 className="w-9 h-9" />
                 </div>
                 <div className="space-y-1.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-700">
                     Payment Successful · Paystack
                   </p>
-                  <h3 className="font-royal text-3xl text-gold-gradient">Thank You!</h3>
-                  <p className="text-xs text-white/65 max-w-xs mx-auto">
-                    Your order is paid and logged directly in Porshmens Studio Kumasi for packing &amp; dispatch.
+                  <h3 className="font-royal text-3xl font-bold text-[#E83E8C]">Thank You!</h3>
+                  <p className="text-xs text-[#64505A] max-w-xs mx-auto">
+                    Your payment went through! Our Kumasi team is now packing your order for delivery.
                   </p>
                 </div>
 
-                <div className="w-full rounded-2xl bg-white/[0.04] border border-[#D4AF37]/30 p-4 text-left space-y-2 text-xs">
+                <div className="w-full rounded-2xl bg-neutral-50 border border-neutral-200 p-4 text-left space-y-2 text-xs">
                   <div className="flex justify-between">
-                    <span className="text-white/55">Order Ref</span>
-                    <span className="font-royal font-bold text-[#F6E2A5]">{paidReceipt.orderCode}</span>
+                    <span className="text-[#64505A]">Order Number</span>
+                    <span className="font-royal font-bold text-[#B81D65]">{paidReceipt.orderCode}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-white/55">Paystack Ref</span>
-                    <span className="font-mono text-[11px] text-white/85">{paidReceipt.reference}</span>
+                    <span className="text-[#64505A]">Payment ID</span>
+                    <span className="font-mono text-[11px] text-[#1F1218]">{paidReceipt.reference}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-white/55">Amount Paid</span>
-                    <span className="font-bold text-emerald-300">
+                    <span className="text-[#64505A]">Amount Paid</span>
+                    <span className="font-bold text-emerald-700">
                       GHS {Number(paidReceipt.totalGhs).toLocaleString()}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-white/55">Delivery</span>
-                    <span className="text-white/90">{paidReceipt.deliveryZone}</span>
+                    <span className="text-[#64505A]">Delivery</span>
+                    <span className="text-[#1F1218] font-medium">{paidReceipt.deliveryZone}</span>
                   </div>
                   {Array.isArray(paidReceipt.items) && paidReceipt.items.length > 0 && (
-                    <div className="pt-2 mt-1 border-t border-white/10 space-y-1">
+                    <div className="pt-2 mt-1 border-t border-neutral-200 space-y-1">
                       {paidReceipt.items.map((it, idx) => (
-                        <div key={idx} className="flex justify-between text-[11px] text-white/75">
+                        <div key={idx} className="flex justify-between text-[11px] text-[#64505A]">
                           <span className="truncate pr-2">{it.qty}× {it.name}</span>
-                          <span className="flex-shrink-0">GHS {(it.priceGhs * it.qty).toLocaleString()}</span>
+                          <span className="flex-shrink-0 font-semibold text-[#1F1218]">GHS {(it.priceGhs * it.qty).toLocaleString()}</span>
                         </div>
                       ))}
                     </div>
                   )}
                 </div>
 
-                <p className="text-[11px] text-white/55">
+                <p className="text-[11px] text-[#64505A]">
                   No email? Screenshot this receipt or tap below to save it straight on WhatsApp.
                 </p>
 
@@ -623,7 +623,7 @@ export default function CartDrawer({
                   )}
                   target="_blank"
                   rel="noreferrer"
-                  className="w-full rounded-full bg-gold-gradient text-[#050505] py-3 text-xs font-bold inline-flex items-center justify-center gap-2 shadow-lg"
+                  className="w-full rounded-full bg-[#EF232A] hover:bg-[#D61920] text-white py-3 text-xs font-bold inline-flex items-center justify-center gap-2 shadow-lg"
                 >
                   <img
                     src="/icons/payments/whatsapp.jpg"
@@ -638,48 +638,48 @@ export default function CartDrawer({
                     setPaidReceipt(null);
                     onClose();
                   }}
-                  className="text-xs text-white/55 hover:text-white cursor-pointer"
+                  className="text-xs font-semibold text-[#B81D65] hover:underline cursor-pointer"
                 >
                   Continue Shopping
                 </button>
               </div>
             ) : momoPending ? (
-              /* IN-PAGE DIRECT MOMO OFFLINE APPROVAL SCREEN (ZERO REDIRECT / ZERO POPUP) */
+              /* IN-PAGE DIRECT MOMO OFFLINE APPROVAL SCREEN */
               <div className="flex-1 overflow-y-auto px-6 py-8 flex flex-col items-center justify-center text-center space-y-5">
                 <div className="relative">
-                  <div className="w-16 h-16 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/60 text-[#F6E2A5] flex items-center justify-center animate-pulse">
+                  <div className="w-16 h-16 rounded-full bg-neutral-50 border-2 border-[#E83E8C] text-[#E83E8C] flex items-center justify-center animate-pulse">
                     <Smartphone className="w-8 h-8" />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E83E8C]">
                     {momoPending.providerLabel} · {momoPending.phone}
                   </p>
-                  <h3 className="font-royal text-2xl sm:text-3xl text-white">
+                  <h3 className="font-royal text-2xl sm:text-3xl font-semibold text-[#1F1218]">
                     {momoPending.chargeStatus === 'send_otp'
                       ? 'Enter Confirmation Code'
                       : 'Check Your Phone'}
                   </h3>
-                  <p className="text-xs text-white/75 max-w-xs mx-auto leading-relaxed">
+                  <p className="text-xs text-[#64505A] max-w-xs mx-auto leading-relaxed">
                     {momoPending.displayText}
                   </p>
                 </div>
 
-                <div className="w-full rounded-2xl bg-white/[0.04] border border-[#D4AF37]/30 p-4 text-left space-y-2 text-xs">
+                <div className="w-full rounded-2xl bg-neutral-50 border border-neutral-200 p-4 text-left space-y-2 text-xs">
                   <div className="flex justify-between">
-                    <span className="text-white/55">Order Ref</span>
-                    <span className="font-royal font-bold text-[#F6E2A5]">{momoPending.orderCode}</span>
+                    <span className="text-[#64505A]">Order Number</span>
+                    <span className="font-royal font-bold text-[#B81D65]">{momoPending.orderCode}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-white/55">Amount</span>
-                    <span className="font-bold text-white">
+                    <span className="text-[#64505A]">Amount</span>
+                    <span className="font-bold text-[#1F1218]">
                       GHS {Number(momoPending.totalGhs).toLocaleString()}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-white/55">Time Left</span>
-                    <span className="font-mono text-[#F6E2A5]">
+                    <span className="text-[#64505A]">Time Left</span>
+                    <span className="font-mono font-bold text-[#EF232A]">
                       {Math.floor(momoSecondsLeft / 60)}:{String(momoSecondsLeft % 60).padStart(2, '0')}
                     </span>
                   </div>
@@ -693,12 +693,12 @@ export default function CartDrawer({
                       value={momoOtp}
                       onChange={(e) => setMomoOtp(e.target.value)}
                       placeholder="Enter SMS / OTP code..."
-                      className="w-full rounded-xl bg-white/[0.06] border border-[#D4AF37]/50 px-4 py-3 text-center text-sm font-mono tracking-widest text-white focus:outline-none"
+                      className="w-full rounded-xl bg-neutral-50 border-2 border-[#E83E8C] px-4 py-3 text-center text-sm font-mono tracking-widest text-[#1F1218] focus:outline-none"
                     />
                     <button
                       type="submit"
                       disabled={momoChecking || !momoOtp.trim()}
-                      className="w-full rounded-full bg-gold-gradient text-[#050505] py-3 text-xs font-bold cursor-pointer disabled:opacity-50"
+                      className="w-full rounded-full bg-[#EF232A] hover:bg-[#D61920] text-white py-3 text-xs font-bold cursor-pointer disabled:opacity-50"
                     >
                       {momoChecking ? 'Verifying Code...' : 'Confirm Code →'}
                     </button>
@@ -706,8 +706,8 @@ export default function CartDrawer({
                 ) : (
                   <>
                     {momoPending.provider === 'mtn' && (
-                      <p className="text-[11px] text-white/60 bg-white/[0.03] border border-white/10 rounded-xl px-3.5 py-2.5 leading-relaxed">
-                        Didn&apos;t see the pop-up? Dial <strong className="text-[#F6E2A5]">*170#</strong> →{' '}
+                      <p className="text-[11px] text-[#64505A] bg-neutral-50 border border-neutral-200 rounded-xl px-3.5 py-2.5 leading-relaxed">
+                        Didn&apos;t see the pop-up? Dial <strong className="text-[#B81D65]">*170#</strong> →{' '}
                         <strong>6 (My Wallet)</strong> → <strong>3 (My Approvals)</strong> to approve.
                       </p>
                     )}
@@ -715,7 +715,7 @@ export default function CartDrawer({
                       type="button"
                       onClick={handleManualMomoCheck}
                       disabled={momoChecking}
-                      className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                      className="w-full rounded-full bg-[#EF232A] hover:bg-[#D61920] text-white py-3.5 text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${momoChecking ? 'animate-spin' : ''}`} />
                       {momoChecking ? 'Checking Payment...' : "I've Approved on Phone — Check Now"}
@@ -724,7 +724,7 @@ export default function CartDrawer({
                 )}
 
                 {paymentError && (
-                  <p className="w-full rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 px-3 py-2 text-[11px]">
+                  <p className="w-full rounded-xl bg-rose-50 border border-rose-300 text-[#EF232A] px-3 py-2 text-[11px] font-semibold">
                     {paymentError}
                   </p>
                 )}
@@ -735,7 +735,7 @@ export default function CartDrawer({
                     setMomoPending(null);
                     setPaymentError('');
                   }}
-                  className="text-xs text-white/55 hover:text-white cursor-pointer"
+                  className="text-xs font-semibold text-[#64505A] hover:text-[#1F1218] cursor-pointer"
                 >
                   Cancel &amp; Use Another Payment Method
                 </button>
@@ -746,52 +746,56 @@ export default function CartDrawer({
                   {items.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center py-10">
                       <img
-                        src={settings?.bag_image_url || BRAND.assets.bagFull}
-                        alt="Porshmens Luxury Bag"
-                        className="w-36 h-auto object-contain opacity-95 drop-shadow-[0_18px_32px_rgba(0,0,0,0.7)]"
+                        src={
+                          !settings?.bag_image_url || settings.bag_image_url.includes('bag-full.webp')
+                            ? BRAND.assets.bagFull
+                            : settings.bag_image_url
+                        }
+                        alt="Porshmens Shopping Bag"
+                        className="w-40 h-auto object-contain"
                       />
-                      <p className="font-editorial text-2xl text-white mt-5">Your bag is empty</p>
-                      <p className="text-[13px] text-white/60 mt-1 max-w-xs">
-                        Explore the Scent Bar or build a custom birthday surprise box to fill your bag.
+                      <p className="font-editorial text-2xl text-[#1F1218] mt-5">Your bag is empty</p>
+                      <p className="text-[13px] text-[#64505A] mt-1 max-w-xs">
+                        Browse our perfumes or build a custom birthday surprise box to fill your bag.
                       </p>
                     </div>
                   ) : (
                     items.map((item) => (
-                      <div key={item.id} className="flex gap-4 pb-4 border-b border-white/10 items-center">
-                        <div className="w-18 h-20 rounded-2xl bg-white/[0.04] border border-white/10 p-2 flex items-center justify-center flex-shrink-0">
+                      <div key={item.id} className="flex gap-4 pb-4 border-b border-neutral-100 items-center">
+                        <div className="w-18 h-20 rounded-2xl bg-neutral-50 border border-neutral-200 p-2 flex items-center justify-center flex-shrink-0">
                           <img src={item.image} alt={item.name} className="max-h-full max-w-full object-contain" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-editorial text-xl text-white leading-tight truncate">{item.name}</p>
+                          <p className="font-editorial text-xl text-[#1F1218] leading-tight truncate">{item.name}</p>
                           {item.subtitle && (
-                            <p className="text-[11.5px] text-white/55 line-clamp-2 mt-0.5">{item.subtitle}</p>
+                            <p className="text-[11.5px] text-[#64505A] line-clamp-2 mt-0.5">{item.subtitle}</p>
                           )}
                           <div className="mt-2.5 flex items-center justify-between gap-2">
-                            <div className="flex items-center rounded-full border border-white/18 overflow-hidden">
+                            <div className="flex items-center rounded-full border border-neutral-200 bg-neutral-50 overflow-hidden">
                               <button
                                 onClick={() => onUpdateQty(item.id, -1)}
                                 aria-label="Decrease quantity"
-                                className="p-1.5 hover:bg-white/10 cursor-pointer"
+                                className="p-1.5 hover:bg-neutral-100 cursor-pointer"
                               >
                                 <Minus className="w-3 h-3" />
                               </button>
-                              <span className="px-2.5 text-xs font-semibold">{item.qty}</span>
+                              <span className="px-2.5 text-xs font-bold">{item.qty}</span>
                               <button
                                 onClick={() => onUpdateQty(item.id, 1)}
                                 aria-label="Increase quantity"
-                                className="p-1.5 hover:bg-white/10 cursor-pointer"
+                                className="p-1.5 hover:bg-neutral-100 cursor-pointer"
                               >
                                 <Plus className="w-3 h-3" />
                               </button>
                             </div>
                             <div className="flex items-center gap-3">
-                              <span className="text-sm font-semibold text-[#F6E2A5]">
+                              <span className="text-sm font-extrabold text-[#1F1218]">
                                 {formatPrice(item.priceGhs * item.qty, currency)}
                               </span>
                               <button
                                 onClick={() => onRemove(item.id)}
                                 aria-label="Remove item"
-                                className="text-white/40 hover:text-red-400 cursor-pointer"
+                                className="text-[#8E6F7D] hover:text-[#EF232A] cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -804,29 +808,29 @@ export default function CartDrawer({
                 </div>
 
                 {items.length > 0 && (
-                  <div className="p-5 border-t border-white/12 bg-[#050505] space-y-3 overflow-y-auto max-h-[58svh]">
+                  <div className="p-5 border-t-2 border-neutral-200 bg-white space-y-3 overflow-y-auto max-h-[58svh]">
                     <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/50 mb-1.5">
+                      <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#B81D65] mb-1.5">
                         Delivery / Pickup
                       </p>
                       <div className="grid grid-cols-3 gap-2">
-                        {['Kumasi (Same-Day)', 'Accra / Nationwide', 'Atonsu Pickup'].map((zone) => (
+                        {['Kumasi (Same-Day)', 'Accra / Nationwide', 'Esereso-Atonsu Pickup'].map((zone) => (
                           <button
                             key={zone}
                             onClick={() => setDeliveryZone(zone)}
-                            className={`py-1.5 px-2 rounded-full text-[11px] font-semibold border transition-colors cursor-pointer ${
+                            className={`py-1.5 px-2 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
                               deliveryZone === zone
-                                ? 'bg-gold-gradient text-[#050505] border-transparent'
-                                : 'border-white/15 text-white/70 hover:border-white/40'
+                                ? 'bg-[#E83E8C] text-white border-[#E83E8C]'
+                                : 'bg-white border-neutral-200 text-[#64505A] hover:border-[#E83E8C]'
                             }`}
                           >
-                            {zone.split(' ')[0]}
+                            {zone.includes('Pickup') ? 'Shop Pickup' : zone.split(' ')[0]}
                           </button>
                         ))}
                       </div>
-                      <p className="text-[10.5px] text-white/60 mt-1.5 leading-snug">
+                      <p className="text-[10.5px] text-[#64505A] mt-1.5 leading-snug">
                         {isShopPickup
-                          ? 'Shop pickup in Atonsu, Kumasi is completely FREE.'
+                          ? 'Shop pickup at Esereso-Atonsu, Kumasi is completely FREE.'
                           : deliveryZone.startsWith('Kumasi')
                             ? 'Pay only for your items now — delivery fare is paid directly to the rider on arrival.'
                             : 'Pay only for your items now — parcel/courier fee is paid on delivery or station pickup.'}
@@ -839,7 +843,7 @@ export default function CartDrawer({
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
                         placeholder="Your name *"
-                        className="w-full rounded-xl bg-white/[0.05] border border-white/15 focus:border-[#D4AF37] focus:outline-none px-3 py-2 text-[12px] text-white"
+                        className="w-full rounded-xl bg-white border border-neutral-200 focus:border-[#E83E8C] focus:outline-none px-3 py-2 text-[12px] text-[#1F1218]"
                       />
                       <input
                         type="tel"
@@ -851,7 +855,7 @@ export default function CartDrawer({
                           if (detected) setMomoProvider(detected);
                         }}
                         placeholder="Phone / MoMo *"
-                        className="w-full rounded-xl bg-white/[0.05] border border-white/15 focus:border-[#D4AF37] focus:outline-none px-3 py-2 text-[12px] text-white"
+                        className="w-full rounded-xl bg-white border border-neutral-200 focus:border-[#E83E8C] focus:outline-none px-3 py-2 text-[12px] text-[#1F1218]"
                       />
                     </div>
 
@@ -861,14 +865,14 @@ export default function CartDrawer({
                         value={customerEmail}
                         onChange={(e) => setCustomerEmail(e.target.value)}
                         placeholder="Email (optional)"
-                        className="w-full rounded-xl bg-white/[0.05] border border-white/15 focus:border-[#D4AF37] focus:outline-none px-3 py-2 text-[12px] text-white"
+                        className="w-full rounded-xl bg-white border border-neutral-200 focus:border-[#E83E8C] focus:outline-none px-3 py-2 text-[12px] text-[#1F1218]"
                       />
                       <input
                         type="text"
                         value={customerNote}
                         onChange={(e) => setCustomerNote(e.target.value)}
                         placeholder="Area / gift note..."
-                        className="w-full rounded-xl bg-white/[0.05] border border-white/15 focus:border-[#D4AF37] focus:outline-none px-3 py-2 text-[12px] text-white"
+                        className="w-full rounded-xl bg-white border border-neutral-200 focus:border-[#E83E8C] focus:outline-none px-3 py-2 text-[12px] text-[#1F1218]"
                       />
                     </div>
 
@@ -876,26 +880,26 @@ export default function CartDrawer({
                     <div className="space-y-1">
                       <div className="flex gap-1.5">
                         <div className="relative flex-1">
-                          <Tag className="w-3.5 h-3.5 text-[#D4AF37] absolute left-3 top-1/2 -translate-y-1/2" />
+                          <Tag className="w-3.5 h-3.5 text-[#E83E8C] absolute left-3 top-1/2 -translate-y-1/2" />
                           <input
                             type="text"
                             value={couponInput}
                             onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
                             placeholder="Promo code (PORSHMENS5)"
-                            className="w-full rounded-xl bg-white/[0.05] border border-white/15 focus:border-[#D4AF37] focus:outline-none pl-8 pr-3 py-1.5 text-[11.5px] text-white uppercase"
+                            className="w-full rounded-xl bg-white border border-neutral-200 focus:border-[#E83E8C] focus:outline-none pl-8 pr-3 py-1.5 text-[11.5px] text-[#1F1218] uppercase"
                           />
                         </div>
                         <button
                           type="button"
                           onClick={handleApplyCoupon}
-                          className="rounded-xl border border-[#D4AF37]/50 text-[#F6E2A5] hover:bg-[#D4AF37] hover:text-[#050505] px-3 py-1.5 text-[11px] font-semibold transition-colors cursor-pointer"
+                          className="rounded-xl border border-[#E83E8C] bg-white text-[#B81D65] hover:bg-[#E83E8C] hover:text-white px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer"
                         >
                           Apply
                         </button>
                       </div>
-                      {couponError && <p className="text-[10.5px] text-red-300">{couponError}</p>}
+                      {couponError && <p className="text-[10.5px] text-[#EF232A] font-semibold">{couponError}</p>}
                       {appliedCoupon && (
-                        <div className="flex items-center justify-between text-[10.5px] text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-1">
+                        <div className="flex items-center justify-between text-[10.5px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-1">
                           <span>
                             ✓ <strong>{appliedCoupon.code}</strong> (-{formatPrice(couponDiscountGhs, currency)})
                           </span>
@@ -905,7 +909,7 @@ export default function CartDrawer({
                               setAppliedCoupon(null);
                               setCouponInput('');
                             }}
-                            className="text-white/60 hover:text-white cursor-pointer"
+                            className="text-[#64505A] hover:text-[#1F1218] cursor-pointer"
                           >
                             Remove
                           </button>
@@ -914,33 +918,33 @@ export default function CartDrawer({
                     </div>
 
                     {/* Totals Breakdown */}
-                    <div className="rounded-2xl bg-white/[0.03] border border-white/10 p-3 space-y-1 text-xs">
-                      <div className="flex justify-between text-white/65">
+                    <div className="rounded-2xl bg-white border border-neutral-200 p-3 space-y-1 text-xs">
+                      <div className="flex justify-between text-[#64505A]">
                         <span>Items Subtotal</span>
                         <span>{formatPrice(subtotalGhs, currency)}</span>
                       </div>
                       {couponDiscountGhs > 0 && (
-                        <div className="flex justify-between text-emerald-300">
+                        <div className="flex justify-between text-emerald-700 font-semibold">
                           <span>Promo Discount</span>
                           <span>-{formatPrice(couponDiscountGhs, currency)}</span>
                         </div>
                       )}
-                      <div className="flex justify-between text-white/65">
+                      <div className="flex justify-between text-[#64505A]">
                         <span>Delivery ({deliveryZone.split(' ')[0]})</span>
-                        <span className={isShopPickup ? 'text-emerald-300 font-semibold' : 'text-white/80'}>
+                        <span className={isShopPickup ? 'text-emerald-700 font-bold' : 'text-[#1F1218]'}>
                           {isShopPickup ? 'FREE (Pickup)' : 'Paid to rider on arrival'}
                         </span>
                       </div>
-                      <div className="flex items-center justify-between pt-1.5 border-t border-white/10">
+                      <div className="flex items-center justify-between pt-1.5 border-t border-neutral-100">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-white">Total</span>
+                          <span className="font-bold text-[#1F1218]">Total</span>
                           <div className="flex items-center gap-1.5">
                             {['GHS', 'USD', 'GBP'].map((cur) => (
                               <button
                                 key={cur}
                                 onClick={() => onCurrencyChange(cur)}
-                                className={`text-[10px] font-semibold cursor-pointer ${
-                                  currency === cur ? 'text-[#F6E2A5] underline' : 'text-white/40'
+                                className={`text-[10px] font-bold cursor-pointer ${
+                                  currency === cur ? 'text-[#E83E8C] underline' : 'text-[#8E6F7D]'
                                 }`}
                               >
                                 {cur}
@@ -948,7 +952,7 @@ export default function CartDrawer({
                             ))}
                           </div>
                         </div>
-                        <span className="font-royal text-2xl font-semibold text-gold-gradient">
+                        <span className="font-royal text-2xl font-bold text-[#1F1218]">
                           {formatPrice(totalPayableGhs, currency)}
                         </span>
                       </div>
@@ -956,14 +960,14 @@ export default function CartDrawer({
 
                     <TurnstileWidget
                       action="checkout"
-                      theme="dark"
+                      theme="light"
                       size="flexible"
                       resetSignal={turnstileReset}
                       onVerify={setTurnstileToken}
                     />
 
                     {paymentError && (
-                      <p className="rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 px-3 py-2 text-[11px]">
+                      <p className="rounded-xl bg-rose-50 border border-rose-300 text-[#EF232A] px-3 py-2 text-[11px] font-semibold">
                         {paymentError}
                       </p>
                     )}
@@ -971,8 +975,7 @@ export default function CartDrawer({
                     {/* PRIMARY: IN-PAGE DIRECT MOMO PROMPT OR IN-PAGE CARD OVERLAY */}
                     {paystackActive && (
                       <div className="space-y-2.5">
-                        {/* Payment Mode Switcher */}
-                        <div className="grid grid-cols-2 gap-1.5 rounded-full bg-white/[0.06] p-1 border border-white/10">
+                        <div className="grid grid-cols-2 gap-1.5 rounded-full bg-white p-1 border border-neutral-200">
                           <button
                             type="button"
                             onClick={() => {
@@ -981,8 +984,8 @@ export default function CartDrawer({
                             }}
                             className={`rounded-full py-1.5 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                               payMode === 'momo'
-                                ? 'bg-gold-gradient text-[#050505]'
-                                : 'text-white/70 hover:text-white'
+                                ? 'bg-[#E83E8C] text-white'
+                                : 'text-[#64505A] hover:text-[#1F1218]'
                             }`}
                           >
                             <Smartphone className="w-3.5 h-3.5" />
@@ -996,8 +999,8 @@ export default function CartDrawer({
                             }}
                             className={`rounded-full py-1.5 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                               payMode === 'card'
-                                ? 'bg-gold-gradient text-[#050505]'
-                                : 'text-white/70 hover:text-white'
+                                ? 'bg-[#E83E8C] text-white'
+                                : 'text-[#64505A] hover:text-[#1F1218]'
                             }`}
                           >
                             <CreditCard className="w-3.5 h-3.5" />
@@ -1015,8 +1018,8 @@ export default function CartDrawer({
                                   onClick={() => setMomoProvider(prov.id)}
                                   className={`rounded-xl py-1.5 px-1.5 text-[10px] font-bold border transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                                     momoProvider === prov.id
-                                      ? `${prov.activeClass} ring-2 ring-[#D4AF37]/70`
-                                      : 'border-white/15 bg-white/[0.04] text-white/80 hover:border-white/35'
+                                      ? `${prov.activeClass} ring-2 ring-[#E83E8C]`
+                                      : 'border-neutral-200 bg-white text-[#64505A] hover:border-[#E83E8C]'
                                   }`}
                                 >
                                   <img
@@ -1032,18 +1035,18 @@ export default function CartDrawer({
                               type="button"
                               onClick={handleDirectMomoCheckout}
                               disabled={submitting || !turnstileToken}
-                              className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-[12.5px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_32px_rgba(212,175,55,0.28)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="w-full rounded-full bg-[#EF232A] hover:bg-[#D61920] text-white py-3.5 text-[12.5px] font-bold flex items-center justify-center gap-2 shadow-[0_10px_26px_rgba(239,35,42,0.28)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <Smartphone className="w-4 h-4" />
                               {submitting
                                 ? 'Sending Prompt to Your Phone...'
                                 : !turnstileToken
-                                  ? 'Completing Security Check...'
-                                  : `Send MoMo Prompt · GHS ${totalPayableGhs.toLocaleString()}`}
+                                  ? 'Checking...'
+                                  : `Pay With MoMo · GHS ${totalPayableGhs.toLocaleString()}`}
                             </button>
-                            <p className="text-[10px] text-center text-white/50 flex items-center justify-center gap-1">
-                              <ShieldCheck className="w-3 h-3 text-[#D4AF37]" />
-                              Pay right on your phone — no redirect, no email needed
+                            <p className="text-[10px] text-center text-[#64505A] flex items-center justify-center gap-1">
+                              <ShieldCheck className="w-3 h-3 text-[#E83E8C]" />
+                              Approve right on your phone — fast &amp; easy, no email needed
                             </p>
                           </div>
                         ) : (
@@ -1052,7 +1055,7 @@ export default function CartDrawer({
                               type="button"
                               onClick={handlePaystackCheckout}
                               disabled={submitting || !turnstileToken}
-                              className="w-full rounded-full bg-gold-gradient text-[#050505] py-3 text-[12.5px] font-bold flex items-center justify-center gap-2 shadow-[0_12px_32px_rgba(212,175,55,0.28)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="w-full rounded-full bg-[#EF232A] hover:bg-[#D61920] text-white py-3 text-[12.5px] font-bold flex items-center justify-center gap-2 shadow-[0_10px_26px_rgba(239,35,42,0.28)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <img
                                 src="/icons/payments/card.png"
@@ -1060,13 +1063,13 @@ export default function CartDrawer({
                                 className="h-5 w-auto rounded bg-white px-1 py-0.5 object-contain"
                               />
                               {submitting
-                                ? 'Opening Secure Card Form...'
+                                ? 'Opening Card Payment...'
                                 : !turnstileToken
-                                  ? 'Completing Security Check...'
+                                  ? 'Checking...'
                                   : `Pay by Card · GHS ${totalPayableGhs.toLocaleString()}`}
                             </button>
-                            <p className="text-[10px] text-center text-white/50 flex items-center justify-center gap-1">
-                              <ShieldCheck className="w-3 h-3 text-[#D4AF37]" />
+                            <p className="text-[10px] text-center text-[#64505A] flex items-center justify-center gap-1">
+                              <ShieldCheck className="w-3 h-3 text-[#E83E8C]" />
                               Visa &amp; Mastercard (Ghana &amp; International) · Secured by Paystack
                             </p>
                           </div>
@@ -1078,7 +1081,7 @@ export default function CartDrawer({
                     <button
                       onClick={handleCheckoutWhatsApp}
                       disabled={submitting || !turnstileToken}
-                      className="w-full rounded-full border border-white/20 hover:border-[#D4AF37] text-white py-2.5 text-[12px] font-semibold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                      className="w-full rounded-full bg-white border-2 border-[#E83E8C] hover:bg-neutral-50 text-[#B81D65] py-2.5 text-[12px] font-bold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                     >
                       <img
                         src="/icons/payments/whatsapp.jpg"
@@ -1086,13 +1089,13 @@ export default function CartDrawer({
                         className="w-4 h-4 rounded-full object-cover bg-white p-0.5"
                       />
                       {!turnstileToken
-                        ? 'Waiting for Security Check...'
+                        ? 'Checking...'
                         : 'Or Order on WhatsApp (Pay on Delivery) →'}
                     </button>
 
                     <button
                       onClick={onClear}
-                      className="w-full text-[11px] font-medium text-white/40 hover:text-white/75 transition-colors cursor-pointer"
+                      className="w-full text-[11px] font-semibold text-[#8E6F7D] hover:text-[#EF232A] transition-colors cursor-pointer"
                     >
                       Clear Bag
                     </button>

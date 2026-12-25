@@ -93,7 +93,7 @@ export default function InstallAppButton({
           className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[11.5px] font-bold cursor-pointer transition-all ${
             isAdmin
               ? 'bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/60'
-              : 'bg-gold-gradient text-[#050505] shadow-[0_8px_22px_rgba(212,175,55,0.25)]'
+              : 'bg-[#E83E8C] hover:bg-[#D12A76] text-white shadow-[0_8px_20px_rgba(232,62,140,0.25)]'
           } ${className}`}
         >
           <Download className="w-3.5 h-3.5" />

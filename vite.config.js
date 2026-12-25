@@ -93,6 +93,7 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: false,
+    allowedHosts: true,
     watch: {
       ignored: ['**/*.mp4', '**/*.mov', '**/*.jpg', '**/*.jpeg', '**/*.png', '**/assets/**'],
     },

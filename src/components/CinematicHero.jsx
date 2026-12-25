@@ -22,7 +22,7 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
   const defaultSubtitle = settings?.hero_subtitle || 'Beautiful Scents & Heartfelt Gifts for Every Moment';
   const defaultDescription =
     settings?.hero_description ||
-    'Retail & wholesale home of original Lattafa, Afnan & Armaf perfumes, curated birthday surprise boxes, body sprays, and 18k gold-tone jewelry.';
+    'Buy single bottles or wholesale! Original Lattafa, Afnan & Armaf perfumes, custom birthday surprise boxes, body sprays, and gold-tone jewelry.';
 
   const banners = useMemo(() => {
     const raw = Array.isArray(settings?.hero_banners) ? settings.hero_banners : [];
@@ -46,6 +46,11 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
   }, [useBannerCarousel, banners.length, paused]);
 
   const activeBanner = useBannerCarousel ? banners[slideIdx] || banners[0] : null;
+  // If a banner was uploaded with no custom title/subtitle, treat it as a designed graphic banner
+  // with text already baked into the image — ZERO dark fog/blur and ZERO duplicate text overlay!
+  const bannerHasOwnDesign = Boolean(
+    useBannerCarousel && !activeBanner?.title?.trim() && !activeBanner?.subtitle?.trim()
+  );
   const heroTitle = activeBanner?.title?.trim() || defaultTitle;
   const heroSubtitle = activeBanner?.subtitle?.trim() || defaultSubtitle;
   const heroDescription = activeBanner?.description?.trim() || defaultDescription;
@@ -82,14 +87,14 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
   return (
     <section
       id="hero"
-      className={`relative bg-[#050505] text-white overflow-hidden ${hasBanner ? 'pt-0' : 'pt-[62px] md:pt-0'}`}
+      className={`relative bg-white text-[#1F1218] overflow-hidden ${hasBanner ? 'pt-0' : 'pt-[62px] md:pt-0'}`}
     >
       {/* MOBILE COMPACT HORIZONTAL APP HERO (< md) */}
       <div className="md:hidden">
         <div
           onTouchStart={useBannerCarousel ? handleTouchStart : undefined}
           onTouchEnd={useBannerCarousel ? handleTouchEnd : undefined}
-          className="relative w-full aspect-[16/10] bg-black overflow-hidden"
+          className={`relative w-full ${useBannerCarousel ? 'aspect-[16/9]' : 'aspect-[16/10]'} bg-white overflow-hidden`}
         >
           {useBannerCarousel ? (
             <>
@@ -105,7 +110,6 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
                   className="absolute inset-0 w-full h-full object-cover"
                 />
               </AnimatePresence>
-              <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#050505] via-[#050505]/35 to-transparent pointer-events-none" />
 
               {banners.length > 1 && (
                 <>
@@ -113,7 +117,7 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
                     type="button"
                     onClick={prevSlide}
                     aria-label="Previous banner"
-                    className="absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center cursor-pointer"
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white border border-neutral-200 text-[#1F1218] flex items-center justify-center cursor-pointer shadow-sm"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -121,7 +125,7 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
                     type="button"
                     onClick={nextSlide}
                     aria-label="Next banner"
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-white flex items-center justify-center cursor-pointer"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white border border-neutral-200 text-[#1F1218] flex items-center justify-center cursor-pointer shadow-sm"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -133,7 +137,7 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
                         onClick={() => setSlideIdx(i)}
                         aria-label={`Show banner ${i + 1}`}
                         className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                          i === slideIdx ? 'w-6 bg-[#D4AF37]' : 'w-1.5 bg-white/45'
+                          i === slideIdx ? 'w-6 bg-[#EF232A]' : 'w-1.5 bg-white/80'
                         }`}
                       />
                     ))}
@@ -152,14 +156,13 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
                 playsInline
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#050505] via-[#050505]/40 to-transparent pointer-events-none" />
 
               <button
                 onClick={toggleVideoAudio}
                 aria-label={videoMuted ? 'Unmute film' : 'Mute film'}
-                className="absolute bottom-3 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-black/65 backdrop-blur-md border border-white/25 px-3 py-1.5 text-[10px] font-semibold text-white cursor-pointer"
+                className="absolute bottom-3 right-3.5 inline-flex items-center gap-1.5 rounded-full bg-white border border-neutral-200 px-3 py-1.5 text-[10px] font-bold text-[#1F1218] cursor-pointer shadow-sm"
               >
-                {videoMuted ? <VolumeX className="w-3 h-3 text-[#D4AF37]" /> : <Volume2 className="w-3 h-3 text-[#D4AF37]" />}
+                {videoMuted ? <VolumeX className="w-3 h-3 text-[#E83E8C]" /> : <Volume2 className="w-3 h-3 text-[#EF232A]" />}
                 {videoMuted ? 'Sound' : 'Mute'}
               </button>
             </>
@@ -167,34 +170,36 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
         </div>
 
         {/* Compact Native App Action Bar right beneath horizontal frame */}
-        <div className="px-4 pt-3 pb-6 space-y-3 bg-[#050505]">
-          <div className="flex items-end justify-between gap-3">
-            <div className="min-w-0">
-              <h1 className="font-royal text-[24px] font-semibold tracking-[0.06em] leading-tight text-gold-gradient truncate">
-                {heroTitle}
-              </h1>
-              <p className="font-editorial italic text-[14.5px] text-white/85 leading-snug mt-0.5 line-clamp-2">
-                {heroSubtitle}
-              </p>
+        <div className="px-4 pt-3.5 pb-5 space-y-3 bg-white border-b border-neutral-200">
+          {!bannerHasOwnDesign && (
+            <div className="flex items-end justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="font-royal text-[24px] font-bold tracking-[0.06em] leading-tight text-[#1F1218] truncate">
+                  {heroTitle}
+                </h1>
+                <p className="font-editorial italic text-[14.5px] text-[#E83E8C] leading-snug mt-0.5 line-clamp-2">
+                  {heroSubtitle}
+                </p>
+              </div>
+              <span className="text-[9.5px] font-bold uppercase tracking-wider text-[#E83E8C] border border-[#E83E8C] rounded-full px-2.5 py-1 flex-shrink-0">
+                Single &amp; Bulk
+              </span>
             </div>
-            <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#D4AF37] border border-[#D4AF37]/30 rounded-full px-2.5 py-1 flex-shrink-0">
-              Retail &amp; Bulk
-            </span>
-          </div>
+          )}
 
           <div className="grid grid-cols-2 gap-2.5 pt-0.5">
             <button
               onClick={() => onJumpTo(primaryCtaTarget)}
-              className="bg-gold-gradient text-[#050505] rounded-full py-2.5 px-4 text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 shadow-[0_8px_22px_rgba(212,175,55,0.28)] cursor-pointer"
+              className="bg-[#EF232A] hover:bg-[#D61920] text-white rounded-full py-2.5 px-4 text-[12px] font-bold inline-flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
             >
               {primaryCtaLabel}
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
             <button
               onClick={() => onJumpTo('gift-atelier')}
-              className="rounded-full bg-white/10 text-white border border-white/25 py-2.5 px-4 text-[12px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="rounded-full bg-white text-[#E83E8C] border-2 border-[#E83E8C] py-2.5 px-4 text-[12px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Gift className="w-3.5 h-3.5 text-[#D4AF37]" />
+              <Gift className="w-3.5 h-3.5 text-[#E83E8C]" />
               Build Gift Box
             </button>
           </div>
@@ -205,7 +210,11 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
       <div
         onMouseEnter={() => useBannerCarousel && setPaused(true)}
         onMouseLeave={() => useBannerCarousel && setPaused(false)}
-        className="hidden md:flex relative h-[90svh] min-h-[620px] w-full flex-col justify-end"
+        className={`hidden md:flex relative w-full flex-col justify-end bg-white ${
+          bannerHasOwnDesign
+            ? `${hasBanner ? 'mt-0' : 'mt-[68px]'} aspect-[16/9] max-h-[88svh]`
+            : 'h-[90svh] min-h-[620px]'
+        }`}
       >
         {useBannerCarousel ? (
           <AnimatePresence mode="wait">
@@ -213,11 +222,13 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
               key={activeBanner.id || activeBanner.image_url}
               src={activeBanner.image_url}
               alt={heroTitle}
-              initial={{ opacity: 0, scale: 1.06 }}
+              initial={{ opacity: 0, scale: bannerHasOwnDesign ? 1.01 : 1.06 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.75, ease: LUXURY_EASE }}
-              className="absolute inset-0 w-full h-full object-cover object-center"
+              className={`absolute inset-0 w-full h-full ${
+                bannerHasOwnDesign ? 'object-contain object-center' : 'object-cover object-center'
+              }`}
             />
           </AnimatePresence>
         ) : (
@@ -231,40 +242,45 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
           />
         )}
 
-        <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#050505]/75 via-[#050505]/25 to-transparent pointer-events-none" />
-        <div className="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#050505] via-[#050505]/65 to-transparent pointer-events-none" />
-        {useBannerCarousel && (
-          <div className="absolute inset-y-0 left-0 w-[55%] bg-gradient-to-r from-[#050505]/75 via-[#050505]/30 to-transparent pointer-events-none" />
+        {!bannerHasOwnDesign && (
+          <div className="absolute inset-x-0 bottom-0 h-[56%] bg-gradient-to-t from-[#1F1218]/80 via-[#1F1218]/35 to-transparent pointer-events-none" />
+        )}
+        {useBannerCarousel && !bannerHasOwnDesign && (
+          <div className="absolute inset-y-0 left-0 w-[52%] bg-gradient-to-r from-[#1F1218]/65 via-[#1F1218]/20 to-transparent pointer-events-none" />
         )}
 
-        <div className="relative z-10 max-w-[1440px] w-full mx-auto px-8 md:px-12 pb-14">
+        <div className="relative z-10 max-w-[1440px] w-full mx-auto px-8 md:px-12 pb-10 lg:pb-12 text-white">
           <div className="flex items-end justify-between gap-8">
             <div className="max-w-2xl space-y-4">
-              <div className="space-y-1">
-                <MaskedHeading
-                  key={heroTitle}
-                  className="font-royal text-6xl lg:text-[72px] font-semibold tracking-[0.06em] leading-[1.02] text-gold-gradient drop-shadow-[0_6px_28px_rgba(0,0,0,0.65)]"
-                >
-                  {heroTitle}
-                </MaskedHeading>
-                <MaskedHeading
-                  key={heroSubtitle}
-                  delay={0.08}
-                  className="font-editorial italic text-3xl lg:text-[34px] font-normal text-white/95 leading-snug drop-shadow-[0_4px_20px_rgba(0,0,0,0.7)]"
-                >
-                  {heroSubtitle}
-                </MaskedHeading>
-              </div>
+              {!bannerHasOwnDesign && (
+                <>
+                  <div className="space-y-1">
+                    <MaskedHeading
+                      key={heroTitle}
+                      className="font-royal text-6xl lg:text-[72px] font-bold tracking-[0.06em] leading-[1.02] text-white drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]"
+                    >
+                      {heroTitle}
+                    </MaskedHeading>
+                    <MaskedHeading
+                      key={heroSubtitle}
+                      delay={0.08}
+                      className="font-editorial italic text-3xl lg:text-[34px] font-normal text-[#FFD6E8] leading-snug drop-shadow-[0_4px_14px_rgba(0,0,0,0.45)]"
+                    >
+                      {heroSubtitle}
+                    </MaskedHeading>
+                  </div>
 
-              <motion.p
-                key={heroDescription}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.65, delay: 0.15, ease: LUXURY_EASE }}
-                className="text-[15.5px] text-white/80 max-w-xl leading-relaxed"
-              >
-                {heroDescription}
-              </motion.p>
+                  <motion.p
+                    key={heroDescription}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.65, delay: 0.15, ease: LUXURY_EASE }}
+                    className="text-[15.5px] text-white/90 max-w-xl leading-relaxed"
+                  >
+                    {heroDescription}
+                  </motion.p>
+                </>
+              )}
 
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
@@ -274,21 +290,21 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
               >
                 <button
                   onClick={() => onJumpTo(primaryCtaTarget)}
-                  className="bg-gold-gradient text-[#050505] rounded-full px-7 py-3.5 text-[13px] font-semibold tracking-wide inline-flex items-center gap-2 shadow-[0_12px_36px_rgba(212,175,55,0.34)] transition-transform hover:scale-[1.02] cursor-pointer"
+                  className="bg-[#EF232A] hover:bg-[#D61920] text-white px-7 py-3.5 text-[12.5px] uppercase tracking-[0.12em] font-bold inline-flex items-center gap-2 shadow-lg transition-transform hover:scale-[1.02] cursor-pointer"
                 >
-                  {activeBanner?.cta_label?.trim() || 'Explore Perfumes'}
+                  {activeBanner?.cta_label?.trim() || 'Shop Perfumes'}
                   <ArrowRight className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => onJumpTo('gift-atelier')}
-                  className="rounded-full bg-white/12 hover:bg-white text-white hover:text-[#050505] border border-white/30 backdrop-blur-md px-6 py-3.5 text-[13px] font-semibold tracking-wide inline-flex items-center gap-2 transition-all cursor-pointer"
+                  className="bg-[#E83E8C] hover:bg-[#D12A76] text-white px-6 py-3.5 text-[12.5px] uppercase tracking-[0.12em] font-bold inline-flex items-center gap-2 transition-all cursor-pointer shadow-lg"
                 >
                   <Gift className="w-4 h-4" />
                   Build a Gift Box
                 </button>
                 <button
                   onClick={() => onJumpTo('sprays-jewelry')}
-                  className="rounded-full bg-[#050505]/55 hover:border-[#D4AF37] text-[#F6E2A5] border border-[#D4AF37]/40 backdrop-blur-md px-5 py-3.5 text-[13px] font-medium transition-all cursor-pointer"
+                  className="bg-white hover:bg-neutral-100 text-[#1F1218] border border-neutral-300 px-5 py-3.5 text-[12.5px] uppercase tracking-[0.12em] font-bold transition-all cursor-pointer shadow-md"
                 >
                   Wholesale
                 </button>
@@ -304,7 +320,7 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
                         type="button"
                         onClick={prevSlide}
                         aria-label="Previous banner"
-                        className="w-10 h-10 rounded-full border border-white/25 bg-[#050505]/60 backdrop-blur-md text-white hover:border-[#D4AF37] hover:text-[#F6E2A5] flex items-center justify-center cursor-pointer transition-colors"
+                        className="w-10 h-10 rounded-full bg-white text-[#1F1218] hover:bg-[#E83E8C] hover:text-white flex items-center justify-center cursor-pointer transition-colors shadow-md"
                       >
                         <ChevronLeft className="w-4 h-4" />
                       </button>
@@ -312,7 +328,7 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
                         type="button"
                         onClick={nextSlide}
                         aria-label="Next banner"
-                        className="w-10 h-10 rounded-full border border-white/25 bg-[#050505]/60 backdrop-blur-md text-white hover:border-[#D4AF37] hover:text-[#F6E2A5] flex items-center justify-center cursor-pointer transition-colors"
+                        className="w-10 h-10 rounded-full bg-white text-[#1F1218] hover:bg-[#E83E8C] hover:text-white flex items-center justify-center cursor-pointer transition-colors shadow-md"
                       >
                         <ChevronRight className="w-4 h-4" />
                       </button>
@@ -324,8 +340,8 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
                           type="button"
                           onClick={() => setSlideIdx(i)}
                           aria-label={`Banner ${i + 1}`}
-                          className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                            i === slideIdx ? 'w-8 bg-[#D4AF37]' : 'w-2 bg-white/40 hover:bg-white/70'
+                          className={`h-2 rounded-full transition-all cursor-pointer ${
+                            i === slideIdx ? 'w-8 bg-[#EF232A]' : 'w-2 bg-white/60 hover:bg-white'
                           }`}
                         />
                       ))}
@@ -335,19 +351,23 @@ export default function CinematicHero({ onJumpTo, hasBanner = false, settings })
               ) : (
                 <button
                   onClick={() => setVideoMuted((m) => !m)}
-                  className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-[#050505]/55 backdrop-blur-md px-4 py-2 text-[11.5px] font-medium text-white/90 hover:border-[#D4AF37] hover:text-[#F6E2A5] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[11.5px] font-bold text-[#1F1218] hover:bg-[#E83E8C] hover:text-white transition-colors cursor-pointer shadow-md"
                 >
-                  {videoMuted ? <VolumeX className="w-3.5 h-3.5 text-[#D4AF37]" /> : <Volume2 className="w-3.5 h-3.5 text-[#D4AF37]" />}
-                  {videoMuted ? 'Unmute Film' : 'Mute Film'}
+                  {videoMuted ? <VolumeX className="w-3.5 h-3.5 text-[#E83E8C]" /> : <Volume2 className="w-3.5 h-3.5 text-[#EF232A]" />}
+                  {videoMuted ? 'Sound On' : 'Mute'}
                 </button>
               )}
 
               <button
                 onClick={() => onJumpTo('scent-bar')}
-                className="inline-flex items-center gap-1.5 text-[11.5px] tracking-[0.18em] uppercase text-white/70 hover:text-[#F6E2A5] transition-colors cursor-pointer"
+                className={`inline-flex items-center gap-1.5 text-[11.5px] font-bold tracking-[0.18em] uppercase transition-colors cursor-pointer ${
+                  bannerHasOwnDesign
+                    ? 'bg-white border border-neutral-300 text-[#1A1115] hover:border-[#E83E8C] px-3.5 py-2 shadow-sm'
+                    : 'text-white hover:text-[#FFD6E8]'
+                }`}
               >
-                <span>Scroll to Discover</span>
-                <ChevronDown className="w-4 h-4 animate-bounce text-[#D4AF37]" />
+                <span>Scroll Down</span>
+                <ChevronDown className="w-4 h-4 animate-bounce text-[#E83E8C]" />
               </button>
             </div>
           </div>

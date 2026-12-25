@@ -1,21 +1,21 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ShoppingBag } from 'lucide-react';
 import { PERFUMES, SPRAYS_AND_DUOS, formatPrice } from '../data/catalog';
 import { MaskedHeading, DrawGoldRule } from './ShowroomReveal';
 import { fragranceSound } from '../utils/soundEngine';
 
-const JEWEL_MOODS = [
-  { id: 'all', label: 'All Scents', activeClass: 'bg-gold-gradient text-[#050505] border-transparent' },
-  { id: 'big-boss', label: 'Big Boss & Oud', activeClass: 'bg-[#D4AF37] text-[#050505] border-[#D4AF37]' },
-  { id: 'sweet-gourmand', label: 'Sweet & Amber', activeClass: 'bg-[#D97706] text-white border-[#D97706]' },
-  { id: 'night-intense', label: 'Night Out · Ruby', activeClass: 'bg-[#9E1B32] text-white border-[#9E1B32]' },
-  { id: 'fresh-everyday', label: 'Fresh · Sapphire', activeClass: 'bg-[#1D4E89] text-white border-[#1D4E89]' },
+const MOOD_TABS = [
+  { id: 'all', label: 'All Scents' },
+  { id: 'sweet-gourmand', label: 'Sweet & Warm' },
+  { id: 'fresh-everyday', label: 'Fresh & Daily' },
+  { id: 'night-intense', label: 'Night Out' },
+  { id: 'big-boss', label: 'Strong & Rich' },
 ];
 
 /**
- * 3D Perspective Scent Mood Vault on Deep Jet Black (#08080A)
- * Continuous rAF drag-scrubbing + jewel-coded mood filters + 2.2x Crystal Engraving Loupe
+ * 3D Perspective Interactive Scent Finder Vault
+ * Architectural gallery with oversized index watermark, 2.2x Crystal Loupe & Olfactory Placard
  */
 export default function ScentMoodVault({
   currency,
@@ -99,9 +99,15 @@ export default function ScentMoodVault({
     setTargetIdx(snapped);
   };
 
-  const activeItem = items[Math.max(0, Math.min(items.length - 1, targetIdx))] || items[0];
+  const safeIdx = Math.max(0, Math.min(items.length - 1, targetIdx));
+  const activeItem = items[safeIdx] || items[0];
 
-  if (allVaultItems.length === 0) return null;
+  if (allVaultItems.length === 0 || !activeItem) return null;
+
+  const topNotes = (activeItem.notes?.top || []).slice(0, 3).join(' · ');
+  const baseNotes = (activeItem.notes?.base || activeItem.notes?.heart || []).slice(0, 3).join(' · ');
+  const indexNum = String(safeIdx + 1).padStart(2, '0');
+  const totalNum = String(items.length).padStart(2, '0');
 
   const handleLoupeMove = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -117,7 +123,6 @@ export default function ScentMoodVault({
   };
 
   const handleAddCenter = () => {
-    if (!activeItem) return;
     const rect = centerImgRef.current?.getBoundingClientRect();
     onAddToBag(
       {
@@ -134,58 +139,50 @@ export default function ScentMoodVault({
   return (
     <section
       id="mood-vault"
-      className="relative py-10 sm:py-16 md:py-24 bg-[#08080A] text-white overflow-hidden flex flex-col justify-between"
+      className="relative py-10 sm:py-16 md:py-22 bg-[#F6F6F7] text-[#1A1115] overflow-hidden flex flex-col justify-between border-b border-neutral-200"
     >
-      {/* Dynamic Ambient Jewel Glow */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeItem.id + '-bg'}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.3 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.8 }}
-          style={{
-            background: `radial-gradient(circle at 50% 48%, ${activeItem.auraColor}66 0%, rgba(8,8,10,0) 64%)`,
-          }}
-          className="absolute inset-0 pointer-events-none"
-        />
-      </AnimatePresence>
-
-      {/* Header + Jewel Mood Pills */}
+      {/* Header + Underlined Editorial Mood Tabs */}
       <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-8 md:px-12">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-4 md:pb-7">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-5">
           <div>
-            <p className="text-[10px] md:text-[11px] font-semibold uppercase tracking-[0.22em] text-[#D4AF37] mb-1">
-              Shop By Occasion &amp; Mood
+            <p className="text-[11px] font-bold uppercase tracking-[0.26em] text-[#E83E8C] mb-1.5">
+              Pick By Style
             </p>
-            <MaskedHeading className="font-royal text-2xl sm:text-4xl md:text-[52px] font-medium leading-[1.08]">
-              Find Your <span className="text-gold-gradient">Signature Aura</span>
+            <MaskedHeading className="font-royal text-2xl sm:text-4xl md:text-[48px] font-semibold leading-[1.06] text-[#1A1115]">
+              Find a Scent <span className="font-editorial italic text-[#E83E8C] font-normal">You&apos;ll Love</span>
             </MaskedHeading>
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap">
-            {JEWEL_MOODS.map((f) => (
-              <button
-                key={f.id}
-                onClick={() => {
-                  fragranceSound.playCrystalClink();
-                  setMood(f.id);
-                }}
-                className={`flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11px] sm:text-[12px] font-semibold border transition-all cursor-pointer ${
-                  mood === f.id
-                    ? f.activeClass
-                    : 'border-white/15 bg-white/[0.04] text-white/75 hover:border-[#D4AF37]/60 hover:text-white'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
+          <div className="flex gap-5 overflow-x-auto no-scrollbar border-b border-neutral-300">
+            {MOOD_TABS.map((f) => {
+              const active = mood === f.id;
+              return (
+                <button
+                  key={f.id}
+                  onClick={() => {
+                    fragranceSound.playCrystalClink();
+                    setMood(f.id);
+                  }}
+                  className={`relative flex-shrink-0 pb-2.5 text-[11.5px] uppercase tracking-[0.14em] font-bold transition-colors cursor-pointer ${
+                    active ? 'text-[#1A1115]' : 'text-neutral-500 hover:text-[#1A1115]'
+                  }`}
+                >
+                  {f.label}
+                  {active && (
+                    <motion.span
+                      layoutId="mood-tab-underline"
+                      className="absolute left-0 right-0 -bottom-[1px] h-[2.5px] bg-[#EF232A]"
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
         <DrawGoldRule />
       </div>
 
-      {/* 3D Perspective Corridor */}
+      {/* 3D Perspective Corridor with Oversized Editorial Number Watermark */}
       <div
         data-cursor="Drag"
         onPointerDown={onPointerDown}
@@ -195,9 +192,19 @@ export default function ScentMoodVault({
           onPointerUp();
           setLoupe((l) => ({ ...l, active: false }));
         }}
-        className="relative z-10 w-full h-[270px] sm:h-[380px] md:h-[430px] flex items-center justify-center my-3 sm:my-6 select-none touch-pan-y"
+        className="relative z-10 w-full h-[270px] sm:h-[370px] md:h-[410px] flex items-center justify-center my-3 sm:my-6 select-none touch-pan-y"
         style={{ perspective: '1450px' }}
       >
+        {/* Oversized Subtle Architectural Index Behind Center Bottle */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden"
+        >
+          <span className="font-royal text-[140px] sm:text-[220px] md:text-[270px] font-bold tracking-widest text-neutral-200/75 leading-none">
+            {indexNum}
+          </span>
+        </div>
+
         {items.map((item, idx) => {
           const offset = idx - renderPos;
           const absOff = Math.abs(offset);
@@ -208,8 +215,8 @@ export default function ScentMoodVault({
           const tz = -absOff * 165;
           const ry = -offset * 17;
           const scale = Math.max(0.58, 1 - absOff * 0.16);
-          const opacity = Math.max(0.14, 1 - absOff * 0.34);
-          const blurPx = Math.min(6, Math.max(0, (absOff - 0.35) * 2.4) + velocity * 0.55);
+          const opacity = Math.max(0.2, 1 - absOff * 0.34);
+          const blurPx = Math.min(5, Math.max(0, (absOff - 0.35) * 2.2) + velocity * 0.5);
 
           return (
             <div
@@ -234,16 +241,15 @@ export default function ScentMoodVault({
                 data-cursor={isCenter ? 'Zoom' : 'Drag'}
                 onMouseMove={isCenter ? handleLoupeMove : undefined}
                 onMouseLeave={isCenter ? () => setLoupe((l) => ({ ...l, active: false })) : undefined}
-                className="relative w-[170px] sm:w-[250px] md:w-[270px] h-[230px] sm:h-[320px] md:h-[360px] flex items-center justify-center"
+                className="relative w-[170px] sm:w-[250px] md:w-[270px] h-[230px] sm:h-[310px] md:h-[350px] flex items-center justify-center"
               >
                 <img
                   src={item.images.flacon}
                   alt={item.name}
                   draggable={false}
-                  className="max-h-full w-auto object-contain drop-shadow-[0_28px_46px_rgba(0,0,0,0.92)]"
+                  className="max-h-full w-auto object-contain drop-shadow-[0_22px_28px_rgba(0,0,0,0.18)]"
                 />
 
-                {/* 2.2x Gold-Rimmed Authenticity Loupe */}
                 {isCenter && loupe.active && (
                   <div
                     aria-hidden="true"
@@ -254,7 +260,7 @@ export default function ScentMoodVault({
                       backgroundSize: '230%',
                       backgroundPosition: `${loupe.x}% ${loupe.y}%`,
                     }}
-                    className="hidden md:block absolute w-[152px] h-[152px] rounded-full border-2 border-[#D4AF37] bg-[#050505] bg-no-repeat shadow-[0_18px_45px_rgba(0,0,0,0.9)] pointer-events-none z-30"
+                    className="hidden md:block absolute w-[152px] h-[152px] rounded-full border-2 border-[#E83E8C] bg-white bg-no-repeat shadow-xl pointer-events-none z-30"
                   />
                 )}
               </div>
@@ -263,55 +269,88 @@ export default function ScentMoodVault({
         })}
       </div>
 
-      {/* Floating Frosted Glass Museum Placard */}
+      {/* Upgraded Solid White Olfactory Museum Placard (Notes + Longevity + CTA) */}
       <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-8 md:px-12">
-        <div className="rounded-2xl sm:rounded-3xl border border-white/12 bg-white/[0.04] backdrop-blur-xl px-4 py-3.5 sm:px-6 sm:py-5 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-5">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2">
+        <div className="border border-neutral-200 border-t-4 border-t-[#E83E8C] bg-white px-4 py-4 sm:px-7 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-center shadow-sm">
+          {/* Left: Arrows + Name */}
+          <div className="lg:col-span-5 flex items-center gap-4">
+            <div className="flex items-center gap-1.5 flex-shrink-0">
               <button
                 onClick={() => step(-1)}
-                disabled={targetIdx === 0}
+                disabled={safeIdx === 0}
                 aria-label="Previous bottle"
-                className="w-10 h-10 rounded-full border border-white/18 hover:border-[#D4AF37] disabled:opacity-25 flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 border border-neutral-300 bg-white hover:border-[#E83E8C] hover:text-[#E83E8C] disabled:opacity-25 flex items-center justify-center cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 onClick={() => step(1)}
-                disabled={targetIdx >= items.length - 1}
+                disabled={safeIdx >= items.length - 1}
                 aria-label="Next bottle"
-                className="w-10 h-10 rounded-full border border-white/18 hover:border-[#D4AF37] disabled:opacity-25 flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 border border-neutral-300 bg-white hover:border-[#E83E8C] hover:text-[#E83E8C] disabled:opacity-25 flex items-center justify-center cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#D4AF37]">
-                {activeItem.house} · {activeItem.moodLabel || 'Signature'}
+            <div className="min-w-0">
+              <p className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#E83E8C]">
+                {indexNum} / {totalNum} · {activeItem.house}
               </p>
-              <h3 className="font-editorial text-2xl sm:text-3xl text-white leading-tight">
+              <h3 className="font-editorial text-2xl sm:text-3xl text-[#1A1115] leading-tight truncate">
                 {activeItem.name}
               </h3>
-              <p className="text-[13px] text-white/65 hidden sm:block mt-0.5">
-                {activeItem.tagline}
+              <p className="text-xs text-neutral-500 mt-0.5 line-clamp-1">
+                {activeItem.tagline || activeItem.moodLabel}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center justify-between md:justify-end gap-5">
-            <div className="text-left md:text-right">
-              <p className="text-lg font-bold text-gold-gradient">
+          {/* Middle: Live Scent Notes & Longevity Consultation */}
+          <div className="lg:col-span-4 border-y lg:border-y-0 lg:border-x border-neutral-200 py-3 lg:py-0 lg:px-6 space-y-2 text-xs">
+            {topNotes && (
+              <div className="flex items-baseline gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 w-20 flex-shrink-0">
+                  First Smell
+                </span>
+                <span className="text-[#1A1115] font-medium truncate">{topNotes}</span>
+              </div>
+            )}
+            {baseNotes && (
+              <div className="flex items-baseline gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 w-20 flex-shrink-0">
+                  Lasts With
+                </span>
+                <span className="text-[#1A1115] font-medium truncate">{baseNotes}</span>
+              </div>
+            )}
+            <div className="flex items-center gap-2 pt-0.5">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 w-20 flex-shrink-0">
+                Lasts
+              </span>
+              <div className="flex-1 h-1.5 bg-neutral-100 overflow-hidden">
+                <div
+                  style={{ width: `${activeItem.longevity || 90}%` }}
+                  className="h-full bg-[#E83E8C] transition-all duration-500"
+                />
+              </div>
+              <span className="text-[11px] font-bold text-[#E83E8C]">{activeItem.longevity || 90}%</span>
+            </div>
+          </div>
+
+          {/* Right: Price & Bright Red CTA */}
+          <div className="lg:col-span-3 flex items-center justify-between lg:justify-end gap-4">
+            <div className="text-left lg:text-right">
+              <p className="text-lg sm:text-xl font-extrabold text-[#1A1115]">
                 {formatPrice(activeItem.priceGhs, currency)}
               </p>
-              <p className="hidden md:block text-[11px] text-white/50">Hover bottle to zoom seal details</p>
-              <p className="md:hidden text-[11px] text-white/50">Swipe left or right to browse</p>
+              <p className="text-[10.5px] text-neutral-500 hidden md:block">Point on bottle to zoom</p>
             </div>
             <button
               onClick={handleAddCenter}
               disabled={!activeItem.inStock}
-              className="rounded-full bg-gold-gradient text-[#050505] disabled:bg-white/15 disabled:bg-none disabled:text-white/50 px-6 py-3 text-[12.5px] font-semibold flex items-center gap-2 cursor-pointer"
+              className="bg-[#EF232A] hover:bg-[#D61920] text-white disabled:bg-neutral-200 disabled:text-neutral-500 px-5 py-3 text-[11.5px] uppercase tracking-wider font-bold flex items-center gap-2 cursor-pointer flex-shrink-0"
             >
-              <ShoppingBag className="w-4 h-4" />
+              <ShoppingBag className="w-3.5 h-3.5" />
               {activeItem.inStock ? 'Add to Bag' : 'Restocking'}
             </button>
           </div>

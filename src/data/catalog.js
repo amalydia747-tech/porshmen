@@ -45,24 +45,24 @@ export const MOOD_FILTERS = [
 export const WHOLESALE_TIERS = [
   {
     id: 'starter',
-    title: 'Starter Reseller',
+    title: 'Small Starter Pack',
     qty: '6 – 11 Bottles',
     discount: 'Wholesale Tier 1',
-    perks: 'Mix any Lattafa, Afnan, Armaf or Rave bestsellers · Sealed authentic cartons · Same-day Kumasi dispatch',
+    perks: 'Mix any Lattafa, Afnan, Armaf or Rave perfumes · Original sealed boxes · Same-day Kumasi delivery',
   },
   {
     id: 'boutique',
-    title: 'Boutique Assortment',
+    title: 'Shop Pack',
     qty: '12 – 23 Bottles',
     discount: 'Wholesale Tier 2',
-    perks: 'Priority reseller margin · Includes Giftsets & Matelot duos · Free branded gift bags on request',
+    perks: 'Lower wholesale prices · Includes gift sets & body sprays · Free gift bags when you ask',
   },
   {
     id: 'carton',
-    title: 'Master Carton / Event Bulk',
+    title: 'Big Carton / Event Pack',
     qty: '24+ Bottles',
     discount: 'Best Bulk Rate',
-    perks: 'Direct distributor pricing · Ideal for shops, wedding favors & corporate gifting · Nationwide VIP courier',
+    perks: 'Lowest bulk prices · Great for perfume shops, weddings & events · Fast delivery across Ghana',
   },
 ];
 

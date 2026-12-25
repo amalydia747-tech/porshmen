@@ -13,8 +13,8 @@ import {
 export const DEFAULT_REELS = [
   {
     id: 'reel-hero-film',
-    title: 'Signature Obsidian & Gold Mist',
-    tag: 'BRAND FILM',
+    title: "Supremacy Collector's Edition",
+    tag: 'POPULAR',
     productName: "Supremacy Collector's Edition",
     priceGhs: 700,
     videoUrl: BRAND.assets.heroVideo,
@@ -22,7 +22,7 @@ export const DEFAULT_REELS = [
   },
   {
     id: 'reel-khamrah',
-    title: 'Khamrah Cut-Crystal Unboxing',
+    title: 'Khamrah Perfume Unboxing',
     tag: 'BEST SELLER',
     productName: 'Khamrah by Lattafa',
     priceGhs: 400,
@@ -31,8 +31,8 @@ export const DEFAULT_REELS = [
   },
   {
     id: 'reel-matelot',
-    title: 'Matelot Client Review · Kumasi',
-    tag: 'CLIENT REVIEW',
+    title: 'Matelot Customer Review · Kumasi',
+    tag: 'REVIEW',
     productName: 'Matelot Spray & Deodorant',
     priceGhs: 210,
     videoUrl: BRAND.assets.heroVideo,
@@ -40,8 +40,8 @@ export const DEFAULT_REELS = [
   },
   {
     id: 'reel-giftbox',
-    title: 'Birthday Surprise Box Packing',
-    tag: 'SURPRISE BOX',
+    title: 'Packing a Birthday Surprise Box',
+    tag: 'GIFT BOX',
     productName: 'Lattafa Pride 5-in-1 Giftset',
     priceGhs: 280,
     videoUrl: BRAND.assets.heroVideo,
@@ -54,19 +54,19 @@ export const DEFAULT_TRUST_PILLARS = [
     id: 'authentic',
     short: '100% Original',
     title: '100% Original Sealed Bottles',
-    desc: 'Direct Middle Eastern & niche houses (Lattafa, Afnan, Armaf). Inspect seals on every delivery.',
+    desc: 'Original sealed bottles from Lattafa, Afnan, Armaf & more. Check the seal on delivery.',
   },
   {
     id: 'delivery',
     short: 'Fast Delivery',
-    title: 'Same-Day Kumasi · Nationwide',
-    desc: 'Express dispatch from Atonsu across Kumasi in hours, plus safe parcel delivery nationwide.',
+    title: 'Same-Day Kumasi · All Ghana',
+    desc: 'Fast rider delivery from Esereso-Atonsu across Kumasi the same day, plus safe parcel delivery across Ghana.',
   },
   {
     id: 'gifting',
     short: 'Gift Wrapping',
-    title: 'Signature Birthday Packaging',
-    desc: 'Every surprise box leaves neatly arranged with velvet, satin ribbon & your message card.',
+    title: 'Pretty Birthday Wrapping',
+    desc: 'Every surprise box comes neatly wrapped with ribbon and your own handwritten message card.',
   },
 ];
 
@@ -81,15 +81,15 @@ export const DEFAULT_WHOLESALE_BRANDS = [
 export const DEFAULT_FAQS = [
   {
     q: 'Are perfumes sold at Porshmens Perfume 100% original?',
-    a: 'Yes — 100% authentic and factory-sealed. We source directly from trusted distributors of Lattafa, Afnan, Armaf, and Rave. Every buyer is welcome to inspect batch seals and flacons upon delivery or pickup at our Atonsu, Kumasi boutique.',
+    a: 'Yes — 100% original and factory-sealed. We buy directly from trusted suppliers of Lattafa, Afnan, Armaf, and Rave. You can check the sealed box and bottle on delivery or at our Esereso-Atonsu, Kumasi shop.',
   },
   {
     q: 'Do you deliver outside Kumasi (Accra, Takoradi, Tamale & nationwide)?',
-    a: 'Yes! We dispatch same-day across Kumasi (Atonsu, Adum, KNUST, Santasi, Ahodwo & environs) and ship safely bubble-wrapped parcels next-day nationwide to Accra, Tema, Takoradi, Cape Coast, Sunyani, Tamale, Ho, and beyond.',
+    a: 'Yes! We deliver the same day across Kumasi (Esereso-Atonsu, Adum, KNUST, Santasi, Ahodwo & nearby areas) and send safely wrapped parcels the next day to Accra, Tema, Takoradi, Cape Coast, Sunyani, Tamale, Ho, and across Ghana.',
   },
   {
-    q: 'Can I customize a Birthday Surprise Box with perfume and gold jewelry?',
-    a: 'Absolutely. Use our interactive Gift Atelier on the homepage to pair any in-stock perfume with an optional body spray duo, 18k gold-tone necklace, bracelet, or anklet, and a complimentary handwritten card inside our matte-black velvet box.',
+    q: 'Can I build a Birthday Surprise Box with perfume and jewelry?',
+    a: 'Yes! Use our Birthday Box builder on the homepage to pair any in-stock perfume with a body spray, gold-tone necklace, bracelet, or anklet, plus a free handwritten card inside our gift box.',
   },
   {
     q: 'Can I order from abroad (UK, USA, Canada, Europe) to surprise someone in Ghana?',
@@ -117,7 +117,7 @@ export const DEFAULT_SETTINGS = {
   hero_title: 'PORSHMENS PERFUME',
   hero_subtitle: 'Beautiful Scents & Heartfelt Gifts for Every Moment',
   hero_description:
-    'Retail & wholesale home of original Lattafa, Afnan & Armaf perfumes, curated birthday surprise boxes, body sprays, and 18k gold-tone jewelry.',
+    'Buy single bottles or wholesale! Original Lattafa, Afnan & Armaf perfumes, custom birthday surprise boxes, body sprays, and gold-tone jewelry.',
   contact_email: BRAND.email,
   admin_notify_email: BRAND.email,
   tiktok_handle: BRAND.tiktok,
@@ -126,7 +126,7 @@ export const DEFAULT_SETTINGS = {
   delivery_kumasi_ghs: 0,
   delivery_nationwide_ghs: 0,
   delivery_note:
-    'Atonsu shop pickup is FREE. Kumasi rider & nationwide parcel fees are paid directly to the rider upon delivery.',
+    'Esereso-Atonsu, Kumasi shop pickup is FREE. Kumasi rider & nationwide parcel fees are paid directly to the rider on delivery.',
   wholesale_tiers: WHOLESALE_TIERS,
   wholesale_brands: DEFAULT_WHOLESALE_BRANDS,
   trust_pillars: DEFAULT_TRUST_PILLARS,
@@ -139,7 +139,7 @@ export const DEFAULT_SETTINGS = {
   cloudinary_upload_preset: import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || '',
   about_headline: 'Your Destination for Original Scents & Heartfelt Gifts in Ghana',
   about_story:
-    'Founded in Atonsu, Kumasi (Ashanti Region, Ghana), Porshmens Perfume was created with one simple promise: making 100% authentic Middle Eastern & luxury fragrances, thoughtfully wrapped birthday surprise boxes, and 18k gold-tone jewelry effortless to shop — whether you are buying a single signature bottle or stocking your own perfume business. We specialize in long-lasting, compliment-pulling original houses including Lattafa, Afnan, Armaf, Rave, and Matelot.',
+    'Founded in Esereso-Atonsu, Kumasi (Ashanti Region, Ghana), Porshmens Perfume was created with one simple promise: making 100% original perfumes, pretty birthday surprise boxes, and gold-tone jewelry easy to shop — whether you are buying one bottle for yourself or stocking your own perfume business. We sell long-lasting original brands including Lattafa, Afnan, Armaf, Rave, and Matelot.',
   faqs: DEFAULT_FAQS,
   shipping_cutoff_kumasi: '4:30 PM GMT',
   shipping_cutoff_nationwide: '3:00 PM GMT',
@@ -695,8 +695,11 @@ export async function fetchLiveStoreData() {
         box_discount_pct: Number(s.box_discount_pct ?? DEFAULT_SETTINGS.box_discount_pct),
         box_base_fee_ghs: Number(s.box_base_fee_ghs ?? DEFAULT_SETTINGS.box_base_fee_ghs),
         store_hours: s.store_hours || DEFAULT_SETTINGS.store_hours,
-        store_location: s.store_location || DEFAULT_SETTINGS.store_location,
-        store_theme: s.store_theme || 'obsidian-gold',
+        store_location:
+          !s.store_location || s.store_location.trim() === 'Atonsu, Kumasi · Ashanti, Ghana'
+            ? DEFAULT_SETTINGS.store_location
+            : s.store_location,
+        store_theme: 'obsidian-gold',
         hero_mode: s.hero_mode === 'banners' ? 'banners' : 'video',
         hero_banners: Array.isArray(s.hero_banners) ? s.hero_banners : [],
         hero_video_url: s.hero_video_url || DEFAULT_SETTINGS.hero_video_url,
@@ -708,8 +711,8 @@ export async function fetchLiveStoreData() {
         tiktok_handle: s.tiktok_handle || DEFAULT_SETTINGS.tiktok_handle,
         instagram_handle: s.instagram_handle || DEFAULT_SETTINGS.instagram_handle,
         linktree_url: s.linktree_url || DEFAULT_SETTINGS.linktree_url,
-        delivery_kumasi_ghs: Number(s.delivery_kumasi_ghs ?? DEFAULT_SETTINGS.delivery_kumasi_ghs),
-        delivery_nationwide_ghs: Number(s.delivery_nationwide_ghs ?? DEFAULT_SETTINGS.delivery_nationwide_ghs),
+        delivery_kumasi_ghs: 0,
+        delivery_nationwide_ghs: 0,
         delivery_note: s.delivery_note || DEFAULT_SETTINGS.delivery_note,
         wholesale_tiers:
           Array.isArray(s.wholesale_tiers) && s.wholesale_tiers.length > 0

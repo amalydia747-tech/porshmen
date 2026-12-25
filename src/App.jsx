@@ -5,8 +5,10 @@ import CustomCursor from './components/CustomCursor';
 import Navbar from './components/Navbar';
 import { ScrollProgressBar } from './components/ShowroomReveal';
 import FloorGuide from './components/FloorGuide';
+import SiteFooter from './components/SiteFooter';
 import CinematicHero from './components/CinematicHero';
 import TheScentBar from './components/TheScentBar';
+import HomeCatalogGrid from './components/HomeCatalogGrid';
 import ScentMoodVault from './components/ScentMoodVault';
 import KineticScentRibbon from './components/KineticScentRibbon';
 import GiftAtelier from './components/GiftAtelier';
@@ -22,20 +24,12 @@ import ShopPage from './components/ShopPage';
 import ProductDetailPage from './components/ProductDetailPage';
 import LegalAndAboutPages from './components/LegalAndAboutPages';
 import CookieConsentBanner from './components/CookieConsentBanner';
-import InstallAppButton from './components/InstallAppButton';
 import { BRAND } from './data/catalog';
-import { DEFAULT_STORE, buildStoreWhatsAppUrl, fetchLiveStoreData } from './lib/storeSync';
+import { DEFAULT_STORE, fetchLiveStoreData } from './lib/storeSync';
 import { applyPageSeo } from './utils/seo';
 import { fragranceSound } from './utils/soundEngine';
-import {
-  applyDocumentThemeMeta,
-  getStoreThemeConfig,
-  getThemeCrestSrc,
-  resolveStoreTheme,
-} from './utils/storeThemes';
 
-const ROOM_IDS = ['hero', 'scent-bar', 'mood-vault', 'gift-atelier', 'sprays-jewelry', 'reviews'];
-const LIGHT_ROOMS = new Set(['gift-atelier', 'sprays-jewelry', 'reviews']);
+const ROOM_IDS = ['hero', 'scent-bar', 'catalog', 'mood-vault', 'gift-atelier', 'sprays-jewelry', 'reels', 'reviews'];
 
 export default function App() {
   const [route, setRoute] = useState(() =>
@@ -54,21 +48,7 @@ export default function App() {
   const [activeRoom, setActiveRoom] = useState('hero');
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [lockCount, setLockCount] = useState(0);
-  const [liveStore, setLiveStore] = useState(() => {
-    try {
-      const cachedTheme =
-        typeof window !== 'undefined' ? window.localStorage.getItem('porshmens_store_theme') : null;
-      if (cachedTheme) {
-        return {
-          ...DEFAULT_STORE,
-          settings: { ...DEFAULT_STORE.settings, store_theme: resolveStoreTheme(cachedTheme) },
-        };
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return DEFAULT_STORE;
-  });
+  const [liveStore, setLiveStore] = useState(DEFAULT_STORE);
 
   const lenisRef = useRef(null);
 
@@ -142,23 +122,38 @@ export default function App() {
   }, [bagOpen, searchOpen, storeInfoOpen, lockCount]);
 
   useEffect(() => {
-    const observers = [];
-    ROOM_IDS.forEach((id) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const obs = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) setActiveRoom(id);
-          });
-        },
-        { rootMargin: '-35% 0px -45% 0px', threshold: 0 }
-      );
-      obs.observe(el);
-      observers.push(obs);
-    });
-    return () => observers.forEach((o) => o.disconnect());
-  }, []);
+    let rafId = 0;
+    const updateActiveRoom = () => {
+      const marker = window.innerHeight * 0.38;
+      let current = ROOM_IDS[0];
+      for (const id of ROOM_IDS) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        if (rect.top <= marker) {
+          current = id;
+        }
+      }
+      setActiveRoom((prev) => (prev === current ? prev : current));
+    };
+
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        updateActiveRoom();
+      });
+    };
+
+    updateActiveRoom();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [route.pathname, liveStore]);
 
   const jumpToRoom = useCallback((id) => {
     const target = document.getElementById(id);
@@ -219,23 +214,19 @@ export default function App() {
   const searchParams = new URLSearchParams(route.search);
   const initialShopCat = searchParams.get('category') || 'all';
   const initialShopQuery = searchParams.get('q') || '';
-  const previewThemeParam = searchParams.get('preview_theme');
-  const activeStoreTheme = resolveStoreTheme(
-    previewThemeParam || liveStore.settings?.store_theme || 'obsidian-gold'
-  );
-  const activeThemeConfig = getStoreThemeConfig(activeStoreTheme);
-  const lightSectionActive = activeThemeConfig.lightNavAlways || LIGHT_ROOMS.has(activeRoom);
 
   useEffect(() => {
-    applyDocumentThemeMeta(activeStoreTheme);
-    if (!previewThemeParam) {
-      try {
-        window.localStorage.setItem('porshmens_store_theme', activeStoreTheme);
-      } catch {
-        // ignore storage errors
-      }
+    if (typeof document !== 'undefined') {
+      delete document.documentElement.dataset.storeTheme;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', '#FFFFFF');
     }
-  }, [activeStoreTheme, previewThemeParam]);
+    try {
+      window.localStorage.removeItem('porshmens_store_theme');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   useEffect(() => {
     if (productMatch) return; // ProductDetailPage sets its own rich Product JSON-LD SEO
@@ -288,39 +279,50 @@ export default function App() {
 
   if (isShopRoute || productMatch || legalMatch) {
     return (
-      <div className="porshmens-storefront min-h-screen" data-store-theme={activeStoreTheme}>
-        {isShopRoute ? (
-          <ShopPage
-            liveStore={liveStore}
-            initialCategory={initialShopCat}
-            initialQuery={initialShopQuery}
-            currency={currency}
-            onCurrencyChange={setCurrency}
-            bagCount={totalBagCount}
-            onOpenBag={() => setBagOpen(true)}
-            onAddToBag={addToBag}
-            onNavigate={navigate}
-          />
-        ) : productMatch ? (
-          <ProductDetailPage
-            productSlug={decodeURIComponent(productMatch[1])}
-            liveStore={liveStore}
-            currency={currency}
-            onCurrencyChange={setCurrency}
-            bagCount={totalBagCount}
-            onOpenBag={() => setBagOpen(true)}
-            onAddToBag={addToBag}
-            onNavigate={navigate}
-          />
-        ) : (
-          <LegalAndAboutPages
-            page={legalMatch[1]}
-            settings={liveStore.settings}
-            bagCount={totalBagCount}
-            onOpenBag={() => setBagOpen(true)}
-            onNavigate={navigate}
-          />
-        )}
+      <div className="porshmens-storefront min-h-screen flex flex-col bg-white text-[#1A1115]">
+        <ScrollProgressBar />
+        <div className="flex-1">
+          {isShopRoute ? (
+            <ShopPage
+              liveStore={liveStore}
+              initialCategory={initialShopCat}
+              initialQuery={initialShopQuery}
+              currency={currency}
+              onCurrencyChange={setCurrency}
+              bagCount={totalBagCount}
+              onOpenBag={() => setBagOpen(true)}
+              onAddToBag={addToBag}
+              onNavigate={navigate}
+            />
+          ) : productMatch ? (
+            <ProductDetailPage
+              productSlug={decodeURIComponent(productMatch[1])}
+              liveStore={liveStore}
+              currency={currency}
+              onCurrencyChange={setCurrency}
+              bagCount={totalBagCount}
+              onOpenBag={() => setBagOpen(true)}
+              onAddToBag={addToBag}
+              onNavigate={navigate}
+            />
+          ) : (
+            <LegalAndAboutPages
+              page={legalMatch[1]}
+              settings={liveStore.settings}
+              bagCount={totalBagCount}
+              onOpenBag={() => setBagOpen(true)}
+              onNavigate={navigate}
+            />
+          )}
+        </div>
+
+        <SiteFooter
+          settings={liveStore.settings}
+          onNavigate={navigate}
+          onOpenSearch={() => setSearchOpen(true)}
+          onOpenStoreInfo={() => setStoreInfoOpen(true)}
+          onOpenCookieSettings={() => setCookieSettingsOpen(true)}
+        />
 
         <MobileBagBar
           count={totalBagCount}
@@ -341,6 +343,18 @@ export default function App() {
           onRemove={removeItem}
           onClear={() => setCartItems([])}
         />
+        <CatalogSearchModal
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          currency={currency}
+          liveStore={liveStore}
+          onAddToBag={addToBag}
+        />
+        <StoreInfoModal
+          open={storeInfoOpen}
+          onClose={() => setStoreInfoOpen(false)}
+          settings={liveStore.settings}
+        />
         <CookieConsentBanner
           forceOpen={cookieSettingsOpen}
           onCloseForce={() => setCookieSettingsOpen(false)}
@@ -351,11 +365,8 @@ export default function App() {
   }
 
   return (
-    <div
-      className="porshmens-storefront min-h-screen bg-[#050505] text-white"
-      data-store-theme={activeStoreTheme}
-    >
-      <Preloader storeTheme={activeStoreTheme} />
+    <div className="porshmens-storefront min-h-screen bg-white text-[#1F1218]">
+      <Preloader />
       <CustomCursor />
 
       <Navbar
@@ -368,17 +379,15 @@ export default function App() {
         onJumpTo={jumpToRoom}
         onNavigate={navigate}
         activeRoom={activeRoom}
-        lightSectionActive={lightSectionActive}
-        storeTheme={activeStoreTheme}
         soundEnabled={soundEnabled}
         onToggleSound={toggleSound}
       />
       <ScrollProgressBar />
-      <FloorGuide activeRoom={activeRoom} light={lightSectionActive} onJumpTo={jumpToRoom} />
+      <FloorGuide activeRoom={activeRoom} onJumpTo={jumpToRoom} />
 
       <main>
         {liveStore.settings?.announcement_text && (
-          <div className="store-announcement-bar bg-gradient-to-r from-[#B88B24] via-[#F2D98D] to-[#D4AF37] text-[#050505] text-center py-1.5 px-4 text-[10.5px] sm:text-[11.5px] font-semibold tracking-wide mt-[62px] md:mt-[68px]">
+          <div className="store-announcement-bar bg-[#E83E8C] text-white text-center py-2 px-4 text-[10.5px] sm:text-[11.5px] font-bold tracking-wide mt-[62px] md:mt-[68px]">
             {liveStore.settings.announcement_text}
           </div>
         )}
@@ -395,6 +404,14 @@ export default function App() {
           settings={liveStore.settings}
           onAddToBag={addToBag}
           onLockScroll={handleLockScroll}
+          onNavigate={navigate}
+        />
+
+        <HomeCatalogGrid
+          allProducts={liveStore.allProducts}
+          categories={liveStore.categories}
+          currency={currency}
+          onAddToBag={addToBag}
           onNavigate={navigate}
         />
 
@@ -431,8 +448,10 @@ export default function App() {
 
         <TikTokReelsWall
           reels={liveStore.reels}
+          allProducts={liveStore.allProducts}
           currency={currency}
           settings={liveStore.settings}
+          onAddToBag={addToBag}
           onLockScroll={handleLockScroll}
         />
 
@@ -444,173 +463,15 @@ export default function App() {
         />
       </main>
 
-      {/* Deep Jet-Black & Liquid-Gold Footer */}
-      <footer className="bg-[#050505] text-white py-16 border-t border-[#D4AF37]/25">
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-12 grid grid-cols-1 md:grid-cols-12 gap-10 items-start">
-          <div className="md:col-span-5">
-            <div className="flex items-center gap-3 mb-4">
-              <img
-                src={getThemeCrestSrc(activeStoreTheme, false, liveStore.settings?.logo_url)}
-                alt="Porshmens Perfume"
-                className="w-12 h-12 object-contain"
-              />
-              <div>
-                <span className="font-royal text-xl tracking-[0.18em] font-semibold block text-gold-gradient">
-                  PORSHMENS PERFUME
-                </span>
-                <span className="text-[11px] uppercase tracking-[0.2em] text-white/55">
-                  {liveStore.settings?.store_location || BRAND.location}
-                </span>
-              </div>
-            </div>
-            <p className="text-[14px] text-white/70 max-w-sm leading-relaxed">
-              {BRAND.tagline} — {BRAND.subTagline}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-2.5">
-              <button
-                onClick={() => navigate('/shop')}
-                className="rounded-full px-4 py-2 bg-gold-gradient text-[#050505] text-xs font-bold cursor-pointer"
-              >
-                Shop All Products →
-              </button>
-              <InstallAppButton mode="store" />
-              <button
-                onClick={() => setSearchOpen(true)}
-                className="rounded-full px-4 py-2 border border-white/20 text-xs font-semibold hover:border-[#D4AF37] hover:text-[#F6E2A5] transition-colors cursor-pointer"
-              >
-                Quick Search
-              </button>
-              <button
-                onClick={() => setStoreInfoOpen(true)}
-                className="rounded-full px-4 py-2 border border-white/20 text-xs font-semibold hover:border-[#D4AF37] hover:text-[#F6E2A5] transition-colors cursor-pointer"
-              >
-                Authenticity &amp; Delivery
-              </button>
-            </div>
-          </div>
-
-          <div className="md:col-span-3 space-y-2.5 text-[13.5px] text-white/70">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37] mb-3">
-              Explore
-            </p>
-            {[
-              { id: 'hero', label: 'Home Film' },
-              { id: 'scent-bar', label: 'The Scent Bar' },
-              { id: 'mood-vault', label: 'Scent Moods' },
-              { id: 'gift-atelier', label: 'Gift Atelier & Surprise Box' },
-              { id: 'sprays-jewelry', label: 'Body Sprays & Wholesale' },
-              { id: 'reviews', label: 'Kumasi Boutique & Reviews' },
-            ].map((item) => (
-              <button
-                key={item.id}
-                onClick={() => jumpToRoom(item.id)}
-                className="block hover:text-[#F6E2A5] transition-colors cursor-pointer"
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="md:col-span-4 space-y-2.5">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">
-              Concierge &amp; Wholesale
-            </p>
-            <p className="text-base font-medium text-white">
-              +{liveStore.settings?.whatsapp_number || BRAND.whatsappNumber}
-            </p>
-            <p className="text-sm text-white/65">
-              {liveStore.settings?.contact_email || BRAND.email}
-            </p>
-            <p className="text-xs text-white/50 pt-1">
-              {liveStore.settings?.store_hours || BRAND.hours} · MTN MoMo · Telecel Cash · Nationwide Delivery
-            </p>
-            <a
-              href={buildStoreWhatsAppUrl(
-                'Hello Porshmens Perfume! I am visiting your website and would love a scent recommendation.',
-                liveStore.settings?.whatsapp_number
-              )}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 mt-3 rounded-full bg-gold-gradient text-[#050505] px-5 py-2.5 text-[12.5px] font-semibold shadow-[0_10px_28px_rgba(212,175,55,0.28)]"
-            >
-              <img
-                src="/icons/payments/whatsapp.jpg"
-                alt="WhatsApp"
-                className="w-5 h-5 rounded-full object-cover bg-white p-0.5"
-              />
-              Chat on WhatsApp →
-            </a>
-
-            <div className="pt-3 space-y-1.5">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-white/45">
-                Accepted Payments
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                {[
-                  { src: '/icons/payments/mtn.jpg', alt: 'MTN Mobile Money', cls: 'bg-[#FFCC00]' },
-                  { src: '/icons/payments/telecel.jpg', alt: 'Telecel Cash', cls: 'bg-white' },
-                  { src: '/icons/payments/airtel.webp', alt: 'AirtelTigo Money', cls: 'bg-white' },
-                  { src: '/icons/payments/card.png', alt: 'Visa & Mastercard', cls: 'bg-white' },
-                ].map((badge) => (
-                  <span
-                    key={badge.alt}
-                    title={badge.alt}
-                    className={`h-8 px-2 rounded-lg border border-white/15 inline-flex items-center justify-center overflow-hidden ${badge.cls}`}
-                  >
-                    <img
-                      src={badge.src}
-                      alt={badge.alt}
-                      className="h-6 w-auto max-w-[54px] object-contain"
-                    />
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="max-w-[1440px] mx-auto px-5 sm:px-8 md:px-12 mt-12 pt-6 border-t border-white/10 flex flex-col gap-4 text-xs text-white/55">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2">
-            <button onClick={() => navigate('/about')} className="hover:text-[#F6E2A5] cursor-pointer">
-              About Us &amp; FAQ
-            </button>
-            <button onClick={() => navigate('/shipping')} className="hover:text-[#F6E2A5] cursor-pointer">
-              Shipping Policy
-            </button>
-            <button onClick={() => navigate('/returns')} className="hover:text-[#F6E2A5] cursor-pointer">
-              Returns &amp; Authenticity
-            </button>
-            <button onClick={() => navigate('/privacy')} className="hover:text-[#F6E2A5] cursor-pointer">
-              Privacy Policy
-            </button>
-            <button onClick={() => navigate('/terms')} className="hover:text-[#F6E2A5] cursor-pointer">
-              Terms &amp; Conditions
-            </button>
-            <button
-              onClick={() => setCookieSettingsOpen(true)}
-              className="hover:text-[#F6E2A5] cursor-pointer"
-            >
-              Cookie Settings
-            </button>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-white/45 pt-2 border-t border-white/6">
-            <span>© {new Date().getFullYear()} {BRAND.fullName} · porshmensperfume.com · All rights reserved.</span>
-            <div className="flex items-center gap-4">
-              <a
-                href={liveStore.settings?.linktree_url || BRAND.linktree}
-                target="_blank"
-                rel="noreferrer"
-                className="hover:text-[#F6E2A5]"
-              >
-                TikTok {liveStore.settings?.tiktok_handle || BRAND.tiktok}
-              </a>
-              <span>·</span>
-              <span>IG {liveStore.settings?.instagram_handle || BRAND.instagram}</span>
-            </div>
-          </div>
-        </div>
-      </footer>
+      {/* Shared Bold Solid Rich Pink (#D81B60) Boutique Footer */}
+      <SiteFooter
+        settings={liveStore.settings}
+        onNavigate={navigate}
+        onJumpTo={jumpToRoom}
+        onOpenSearch={() => setSearchOpen(true)}
+        onOpenStoreInfo={() => setStoreInfoOpen(true)}
+        onOpenCookieSettings={() => setCookieSettingsOpen(true)}
+      />
 
       <MobileBagBar
         count={totalBagCount}

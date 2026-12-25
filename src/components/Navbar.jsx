@@ -1,17 +1,16 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Volume2, VolumeX, ShoppingBag, Menu, X } from 'lucide-react';
-import { BRAND } from '../data/catalog';
 import InstallAppButton from './InstallAppButton';
-import { getThemeCrestSrc } from '../utils/storeThemes';
 
 const NAV_LINKS = [
   { id: 'hero', label: 'Home' },
-  { id: 'scent-bar', label: 'Perfumes' },
-  { id: 'mood-vault', label: 'Scent Moods' },
+  { id: 'scent-bar', label: 'Best Sellers' },
+  { id: 'catalog', label: 'Shop' },
+  { id: 'mood-vault', label: 'Find a Scent' },
   { id: 'gift-atelier', label: 'Gift Boxes' },
-  { id: 'sprays-jewelry', label: 'Sprays & Wholesale' },
-  { id: 'reviews', label: 'Kumasi Store' },
+  { id: 'sprays-jewelry', label: 'Wholesale' },
+  { id: 'reviews', label: 'Our Shop' },
 ];
 
 export default function Navbar({
@@ -24,8 +23,6 @@ export default function Navbar({
   onJumpTo,
   onNavigate,
   activeRoom,
-  lightSectionActive,
-  storeTheme = 'obsidian-gold',
   soundEnabled,
   onToggleSound,
 }) {
@@ -38,14 +35,7 @@ export default function Navbar({
 
   return (
     <>
-      <header
-        data-light={lightSectionActive ? 'true' : 'false'}
-        className={`store-navbar fixed top-0 left-0 right-0 z-50 h-[62px] md:h-[68px] backdrop-blur-xl border-b transition-colors duration-500 ${
-          lightSectionActive
-            ? 'bg-white/90 border-black/8 text-[#050505] shadow-[0_6px_28px_rgba(0,0,0,0.04)]'
-            : 'bg-[#050505]/72 border-[#D4AF37]/20 text-white'
-        }`}
-      >
+      <header className="store-navbar fixed top-0 left-0 right-0 z-50 h-[62px] md:h-[68px] bg-white border-b border-neutral-200 text-[#1F1218] shadow-[0_2px_12px_rgba(0,0,0,0.04)]">
         <div className="max-w-[1440px] mx-auto h-full px-3.5 sm:px-6 md:px-10 flex items-center justify-between gap-2 sm:gap-4">
           {/* Brand Crest */}
           <button
@@ -53,23 +43,15 @@ export default function Navbar({
             className="flex items-center gap-2 sm:gap-3 group cursor-pointer min-w-0"
           >
             <img
-              src={getThemeCrestSrc(storeTheme, lightSectionActive)}
+              src="/assets/brand/pp-crest-pink.svg"
               alt="Porshmens Perfume"
               className="w-8 h-8 md:w-10 md:h-10 flex-shrink-0 transition-transform duration-300 group-hover:scale-105"
             />
             <div className="text-left leading-none">
-              <span
-                className={`font-royal text-[14.5px] sm:text-base md:text-lg font-semibold tracking-[0.14em] sm:tracking-[0.18em] block ${
-                  lightSectionActive ? 'text-[#050505]' : 'text-gold-gradient'
-                }`}
-              >
+              <span className="font-royal text-[14.5px] sm:text-base md:text-lg font-bold tracking-[0.14em] sm:tracking-[0.18em] block text-[#1F1218]">
                 PORSHMENS
               </span>
-              <span
-                className={`text-[8.5px] sm:text-[9.5px] uppercase tracking-[0.24em] sm:tracking-[0.28em] block mt-0.5 sm:mt-1 font-medium ${
-                  lightSectionActive ? 'text-[#A67C20]' : 'text-white/65'
-                }`}
-              >
+              <span className="text-[8.5px] sm:text-[9.5px] uppercase tracking-[0.24em] sm:tracking-[0.28em] block mt-0.5 sm:mt-1 font-bold text-[#E83E8C]">
                 Perfume
               </span>
             </div>
@@ -80,11 +62,7 @@ export default function Navbar({
             {onNavigate && (
               <button
                 onClick={() => onNavigate('/shop')}
-                className={`rounded-full px-3.5 py-1.5 text-[12px] font-semibold transition-all cursor-pointer ${
-                  lightSectionActive
-                    ? 'bg-[#050505] text-[#F6E2A5] hover:bg-[#B88B24] hover:text-[#050505]'
-                    : 'bg-[#D4AF37]/15 border border-[#D4AF37]/45 text-[#F6E2A5] hover:bg-[#D4AF37] hover:text-[#050505]'
-                }`}
+                className="rounded-full px-3.5 py-1.5 text-[12px] font-bold bg-[#E83E8C] text-white hover:bg-[#D12A76] transition-all cursor-pointer"
               >
                 Shop All
               </button>
@@ -95,21 +73,15 @@ export default function Navbar({
                 <button
                   key={link.id}
                   onClick={() => handleJump(link.id)}
-                  className={`text-[13px] font-medium tracking-[0.02em] py-1 transition-colors relative cursor-pointer ${
-                    active
-                      ? lightSectionActive
-                        ? 'text-[#050505] font-semibold'
-                        : 'text-[#F2D98D] font-semibold'
-                      : lightSectionActive
-                        ? 'text-black/60 hover:text-black'
-                        : 'text-white/70 hover:text-white'
+                  className={`text-[13px] font-semibold tracking-[0.01em] py-1 transition-colors relative cursor-pointer ${
+                    active ? 'text-[#B81D65]' : 'text-[#64505A] hover:text-[#1F1218]'
                   }`}
                 >
                   {link.label}
                   {active && (
                     <motion.span
-                      layoutId="nav-gold-dot"
-                      className="absolute left-0 right-0 -bottom-1 h-[2px] rounded-full bg-gradient-to-r from-[#B88B24] via-[#F2D98D] to-[#D4AF37]"
+                      layoutId="nav-pink-dot"
+                      className="absolute left-0 right-0 -bottom-1 h-[2.5px] rounded-full bg-[#EF232A]"
                     />
                   )}
                 </button>
@@ -118,23 +90,17 @@ export default function Navbar({
           </nav>
 
           {/* Right Controls */}
-          <div className="flex items-center gap-2 md:gap-2.5">
-            {/* Currency Pill */}
-            <div
-              className={`hidden sm:flex items-center rounded-full p-0.5 border ${
-                lightSectionActive ? 'border-black/12 bg-black/[0.03]' : 'border-white/15 bg-white/[0.04]'
-              }`}
-            >
+          <div className="flex items-center gap-1.5 sm:gap-2.5">
+            {/* Currency Switcher */}
+            <div className="hidden sm:flex items-center rounded-full p-0.5 border border-neutral-200 bg-neutral-100">
               {['GHS', 'USD', 'GBP'].map((cur) => (
                 <button
                   key={cur}
                   onClick={() => onCurrencyChange(cur)}
-                  className={`px-2.5 py-1 rounded-full text-[10.5px] font-semibold tracking-wider transition-all cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold tracking-wider transition-all cursor-pointer ${
                     currency === cur
-                      ? lightSectionActive
-                        ? 'bg-[#050505] text-white'
-                        : 'bg-gold-gradient text-[#050505]'
-                      : 'opacity-65 hover:opacity-100'
+                      ? 'bg-[#E83E8C] text-white'
+                      : 'text-neutral-600 hover:text-[#1F1218]'
                   }`}
                 >
                   {cur}
@@ -146,11 +112,7 @@ export default function Navbar({
             <button
               onClick={onOpenSearch}
               aria-label="Search scents"
-              className={`w-9 h-9 rounded-full flex items-center justify-center border transition-colors cursor-pointer ${
-                lightSectionActive
-                  ? 'border-black/12 hover:border-[#D4AF37] hover:bg-[#D4AF37]/10'
-                  : 'border-white/18 hover:border-[#D4AF37] hover:text-[#F2D98D]'
-              }`}
+              className="w-9 h-9 rounded-full flex items-center justify-center border border-neutral-200 bg-white text-[#1F1218] hover:bg-[#E83E8C] hover:text-white hover:border-[#E83E8C] transition-colors cursor-pointer"
             >
               <Search className="w-4 h-4" />
             </button>
@@ -158,39 +120,29 @@ export default function Navbar({
             {/* Sound */}
             <button
               onClick={onToggleSound}
-              title={soundEnabled ? 'Mute sound effects' : 'Enable mist & crystal sound'}
+              title={soundEnabled ? 'Mute sound' : 'Turn sound on'}
               aria-label="Toggle sound"
               className={`hidden sm:flex w-9 h-9 rounded-full items-center justify-center border transition-colors cursor-pointer ${
                 soundEnabled
-                  ? 'border-[#D4AF37] text-[#D4AF37] bg-[#D4AF37]/10'
-                  : lightSectionActive
-                    ? 'border-black/12 text-black/60 hover:text-black'
-                    : 'border-white/18 text-white/65 hover:text-white'
+                  ? 'border-[#E83E8C] text-white bg-[#E83E8C]'
+                  : 'border-neutral-200 bg-white text-neutral-600 hover:text-[#E83E8C] hover:border-[#E83E8C]'
               }`}
             >
               {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
             </button>
 
-            {/* Luxury Bag Pill */}
+            {/* Bright Red Bag Pill */}
             <motion.button
               key={bagPulseKey}
-              initial={bagPulseKey > 0 ? { scale: 1.16 } : false}
+              initial={bagPulseKey > 0 ? { scale: 1.15 } : false}
               animate={{ scale: 1 }}
               transition={{ type: 'spring', stiffness: 440, damping: 18 }}
               onClick={onOpenBag}
-              className={`store-bag-btn flex items-center gap-2 px-4 py-2 rounded-full text-[12px] font-semibold transition-all cursor-pointer shadow-lg ${
-                lightSectionActive
-                  ? 'bg-[#050505] text-white hover:bg-[#1A1A1D]'
-                  : 'bg-gold-gradient text-[#050505] shadow-[#D4AF37]/20'
-              }`}
+              className="store-bag-btn flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full text-[12px] font-bold bg-[#EF232A] hover:bg-[#D61920] text-white transition-all cursor-pointer shadow-[0_6px_18px_rgba(239,35,42,0.28)]"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span className="hidden xs:inline">Bag</span>
-              <span
-                className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold ${
-                  lightSectionActive ? 'bg-[#D4AF37] text-[#050505]' : 'bg-[#050505] text-[#F2D98D]'
-                }`}
-              >
+              <span className="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-extrabold bg-white text-[#EF232A]">
                 {bagCount}
               </span>
             </motion.button>
@@ -199,7 +151,7 @@ export default function Navbar({
             <button
               onClick={() => setMobileMenuOpen((v) => !v)}
               aria-label="Toggle menu"
-              className="lg:hidden p-2 cursor-pointer"
+              className="lg:hidden p-2 text-[#1F1218] hover:text-[#E83E8C] cursor-pointer"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -207,15 +159,15 @@ export default function Navbar({
         </div>
       </header>
 
-      {/* Mobile Menu */}
+      {/* Mobile Animated Side/Drop Menu (Crisp White & Blush Pink) */}
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div
-            initial={{ opacity: 0, y: -12 }}
+            initial={{ opacity: 0, y: -14 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
+            exit={{ opacity: 0, y: -14 }}
             transition={{ duration: 0.24 }}
-            className="store-mobile-drawer fixed top-[62px] left-0 right-0 z-40 bg-[#050505]/96 border-b border-[#D4AF37]/25 text-white px-6 py-6 lg:hidden backdrop-blur-2xl"
+            className="store-mobile-drawer fixed top-[62px] left-0 right-0 z-40 bg-white border-b-2 border-[#E83E8C] text-[#1F1218] px-5 py-5 lg:hidden shadow-[0_20px_50px_rgba(232,62,140,0.16)]"
           >
             <div className="space-y-1">
               {onNavigate && (
@@ -224,33 +176,35 @@ export default function Navbar({
                     setMobileMenuOpen(false);
                     onNavigate('/shop');
                   }}
-                  className="flex items-center justify-between w-full py-3 border-b border-[#D4AF37]/30 text-left cursor-pointer"
+                  className="flex items-center justify-between w-full py-3 px-3 rounded-xl bg-neutral-50 border border-neutral-200 text-left cursor-pointer mb-2"
                 >
-                  <span className="font-royal text-lg text-[#F6E2A5] font-semibold">Shop All Products</span>
-                  <span className="text-xs text-[#D4AF37]">→</span>
+                  <span className="font-royal text-base text-[#B81D65] font-bold">
+                    Shop All Products
+                  </span>
+                  <span className="text-xs font-bold text-[#EF232A]">→</span>
                 </button>
               )}
               {NAV_LINKS.map((link) => (
                 <button
                   key={link.id}
                   onClick={() => handleJump(link.id)}
-                  className="flex items-center justify-between w-full py-3 border-b border-white/10 text-left cursor-pointer"
+                  className="flex items-center justify-between w-full py-2.5 px-2 border-b border-neutral-100 text-left cursor-pointer hover:text-[#B81D65]"
                 >
-                  <span className="font-editorial text-xl text-white">{link.label}</span>
-                  <span className="text-xs text-[#D4AF37]">→</span>
+                  <span className="font-editorial text-lg font-medium text-[#1F1218]">{link.label}</span>
+                  <span className="text-xs text-[#E83E8C]">→</span>
                 </button>
               ))}
             </div>
-            <div className="mt-5 flex items-center justify-between">
+            <div className="mt-4 flex items-center justify-between">
               <div className="flex items-center gap-1.5">
                 {['GHS', 'USD', 'GBP'].map((cur) => (
                   <button
                     key={cur}
                     onClick={() => onCurrencyChange(cur)}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-semibold border ${
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-bold border cursor-pointer ${
                       currency === cur
-                        ? 'bg-gold-gradient text-[#050505] border-transparent'
-                        : 'border-white/20 text-white/75'
+                        ? 'bg-[#E83E8C] text-white border-[#E83E8C]'
+                        : 'border-neutral-200 bg-neutral-50 text-[#64505A]'
                     }`}
                   >
                     {cur}
@@ -259,13 +213,13 @@ export default function Navbar({
               </div>
               <button
                 onClick={onToggleSound}
-                className="flex items-center gap-2 text-[11px] font-semibold text-[#F2D98D] border border-[#D4AF37]/40 rounded-full px-3.5 py-1.5"
+                className="flex items-center gap-1.5 text-[11px] font-bold text-[#B81D65] border border-neutral-200 bg-neutral-50 rounded-full px-3.5 py-1.5 cursor-pointer"
               >
                 {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
                 {soundEnabled ? 'Sound On' : 'Sound Off'}
               </button>
             </div>
-            <div className="mt-4 pt-4 border-t border-white/10">
+            <div className="mt-4 pt-3 border-t border-neutral-100">
               <InstallAppButton mode="store" className="w-full justify-center py-2.5" />
             </div>
           </motion.div>

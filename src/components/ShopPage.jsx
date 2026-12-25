@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   Search,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { BRAND, formatPrice } from '../data/catalog';
 import { DEFAULT_CATEGORIES } from '../lib/storeSync';
+import { MaskedHeading, LUXURY_EASE } from './ShowroomReveal';
 
 const GENDER_OPTIONS = [
   { id: 'all', label: 'All Genders' },
@@ -20,9 +22,9 @@ const GENDER_OPTIONS = [
 ];
 
 const MOOD_OPTIONS = [
-  { id: 'all', label: 'All Moods' },
-  { id: 'big-boss', label: 'Big Boss & Oud' },
-  { id: 'sweet-gourmand', label: 'Sweet & Gourmand' },
+  { id: 'all', label: 'All Styles' },
+  { id: 'big-boss', label: 'Strong & Rich' },
+  { id: 'sweet-gourmand', label: 'Sweet & Warm' },
   { id: 'night-intense', label: 'Night Out' },
   { id: 'fresh-everyday', label: 'Fresh & Daily' },
 ];
@@ -110,41 +112,41 @@ export default function ShopPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F7F9] text-[#050505] pb-28 md:pb-16">
+    <div className="min-h-screen bg-white text-[#1F1218] pb-28 md:pb-16">
       {/* Top Boutique E-Commerce Header */}
-      <header className="sticky top-0 z-40 bg-[#050505]/95 backdrop-blur-xl text-white border-b border-[#D4AF37]/25">
+      <header className="sticky top-0 z-40 bg-white  text-[#1F1218] border-b border-neutral-200 shadow-[0_4px_18px_rgba(232,62,140,0.06)]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               onClick={() => onNavigate('/')}
-              className="w-9 h-9 rounded-full border border-white/20 hover:border-[#D4AF37] flex items-center justify-center cursor-pointer flex-shrink-0"
+              className="w-9 h-9 rounded-full border border-neutral-200 bg-neutral-50 text-[#B81D65] hover:bg-[#E83E8C] hover:text-white flex items-center justify-center cursor-pointer flex-shrink-0 transition-colors"
               aria-label="Back to Home"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <button onClick={() => onNavigate('/')} className="flex items-center gap-2.5 cursor-pointer min-w-0">
               <img
-                src={liveStore.settings?.logo_url || BRAND.assets.crestGoldSvg}
+                src="/assets/brand/pp-crest-pink.svg"
                 alt="Porshmens"
                 className="w-8 h-8 object-contain"
               />
               <div className="text-left min-w-0">
-                <p className="font-royal text-sm tracking-[0.16em] text-gold-gradient font-semibold truncate">
+                <p className="font-royal text-sm tracking-[0.16em] text-[#1F1218] font-bold truncate">
                   PORSHMENS SHOP
                 </p>
-                <p className="text-[10px] text-white/55 hidden sm:block">All Scents, Gift Sets &amp; Fine Gold</p>
+                <p className="text-[10px] text-[#E83E8C] font-semibold hidden sm:block">All Scents, Gift Sets &amp; Luxury Jewelry</p>
               </div>
             </button>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="inline-flex items-center rounded-full border border-white/15 bg-white/[0.05] p-0.5 text-[10.5px] font-semibold">
+            <div className="inline-flex items-center rounded-full border border-neutral-200 bg-neutral-50 p-0.5 text-[10.5px] font-bold">
               {['GHS', 'USD', 'GBP'].map((c) => (
                 <button
                   key={c}
                   onClick={() => onCurrencyChange(c)}
                   className={`px-2.5 py-1 rounded-full cursor-pointer transition-colors ${
-                    currency === c ? 'bg-gold-gradient text-[#050505]' : 'text-white/70 hover:text-white'
+                    currency === c ? 'bg-[#E83E8C] text-white' : 'text-[#64505A] hover:text-[#1F1218]'
                   }`}
                 >
                   {c}
@@ -154,7 +156,7 @@ export default function ShopPage({
 
             <button
               onClick={onOpenBag}
-              className="rounded-full bg-gold-gradient text-[#050505] px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="rounded-full bg-[#EF232A] hover:bg-[#D61920] text-white px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-[0_6px_16px_rgba(239,35,42,0.25)]"
             >
               <ShoppingBag className="w-3.5 h-3.5" />
               <span>{bagCount}</span>
@@ -164,25 +166,25 @@ export default function ShopPage({
       </header>
 
       {/* Hero Storefront Banner */}
-      <div className="bg-[#050505] text-white border-b border-[#D4AF37]/25">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-7 sm:py-11 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="bg-neutral-50 text-[#1F1218] border-b border-neutral-200">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-7 sm:py-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <p className="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#D4AF37] mb-1">
-              Porshmens Complete Catalog · {filtered.length} Items
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.22em] text-[#E83E8C] mb-1">
+              All Products · {filtered.length} Items
             </p>
-            <h1 className="font-royal text-3xl sm:text-5xl font-medium leading-tight">
+            <MaskedHeading className="font-royal text-3xl sm:text-5xl font-semibold leading-tight text-[#1F1218]">
               {activeCategoryObj ? (
                 <>
-                  Shop <span className="text-gold-gradient">{activeCategoryObj.name}</span>
+                  Shop <span className="font-editorial italic text-[#E83E8C]">{activeCategoryObj.name}</span>
                 </>
               ) : (
                 <>
-                  All <span className="text-gold-gradient">Luxury Collections</span>
+                  All <span className="font-editorial italic text-[#E83E8C]">Perfumes &amp; Gifts</span>
                 </>
               )}
-            </h1>
+            </MaskedHeading>
             {activeCategoryObj?.description && (
-              <p className="text-xs sm:text-sm text-white/65 mt-1.5 max-w-xl">
+              <p className="text-xs sm:text-sm text-[#64505A] mt-1.5 max-w-xl">
                 {activeCategoryObj.description}
               </p>
             )}
@@ -190,17 +192,17 @@ export default function ShopPage({
 
           {/* Search Input */}
           <div className="relative w-full md:w-80">
-            <Search className="w-4 h-4 text-white/45 absolute left-4 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#E83E8C] absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search perfume, bracelet, note..."
-              className="w-full rounded-full bg-white/[0.08] border border-white/15 focus:border-[#D4AF37] focus:outline-none pl-11 pr-9 py-2.5 text-xs sm:text-sm text-white placeholder:text-white/45"
+              placeholder="Search perfume, body spray, or jewelry..."
+              className="w-full rounded-full bg-white border border-neutral-200 focus:border-[#E83E8C] focus:outline-none pl-11 pr-9 py-2.5 text-xs sm:text-sm text-[#1F1218] placeholder:text-[#8E6F7D]"
             />
             {query && (
               <button
                 onClick={() => setQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64505A] hover:text-[#EF232A] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -210,16 +212,15 @@ export default function ShopPage({
       </div>
 
       {/* Dynamic Category Pills + Filter Bar */}
-      <div className="sticky top-16 z-30 bg-white/95 backdrop-blur-xl border-b border-black/8">
+      <div className="sticky top-16 z-30 bg-white  border-b border-neutral-200">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-8 py-3 space-y-2.5">
-          {/* Dynamic Categories Strip (Synced live with Supabase porshmens_categories!) */}
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
             <button
               onClick={() => setCategory('all')}
-              className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+              className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                 category === 'all'
-                  ? 'bg-[#050505] text-[#F6E2A5] border-[#050505]'
-                  : 'bg-white text-black/75 border-black/12 hover:border-[#D4AF37]'
+                  ? 'bg-[#E83E8C] text-white border-[#E83E8C]'
+                  : 'bg-neutral-50 text-[#64505A] border-neutral-200 hover:border-[#E83E8C] hover:text-[#B81D65]'
               }`}
             >
               All Products ({categoryCounts.all || 0})
@@ -228,10 +229,10 @@ export default function ShopPage({
               <button
                 key={cat.slug}
                 onClick={() => setCategory(cat.slug)}
-                className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer ${
+                className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer ${
                   category === cat.slug
-                    ? 'bg-[#050505] text-[#F6E2A5] border-[#050505]'
-                    : 'bg-white text-black/75 border-black/12 hover:border-[#D4AF37]'
+                    ? 'bg-[#E83E8C] text-white border-[#E83E8C]'
+                    : 'bg-neutral-50 text-[#64505A] border-neutral-200 hover:border-[#E83E8C] hover:text-[#B81D65]'
                 }`}
               >
                 {cat.name} ({categoryCounts[cat.slug] || 0})
@@ -244,9 +245,9 @@ export default function ShopPage({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setFiltersOpen((v) => !v)}
-                className="sm:hidden inline-flex items-center gap-1.5 rounded-full border border-black/15 px-3 py-1.5 text-[11px] font-semibold cursor-pointer"
+                className="sm:hidden inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 text-[#B81D65] px-3 py-1.5 text-[11px] font-bold cursor-pointer"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#B88B24]" />
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#E83E8C]" />
                 Filters
               </button>
 
@@ -254,7 +255,7 @@ export default function ShopPage({
                 <select
                   value={gender}
                   onChange={(e) => setGender(e.target.value)}
-                  className="rounded-full border border-black/12 bg-[#F8F8FA] px-3 py-1.5 text-[11.5px] font-semibold cursor-pointer focus:border-[#D4AF37] focus:outline-none"
+                  className="rounded-full border border-neutral-200 bg-neutral-50 text-[#1F1218] px-3 py-1.5 text-[11.5px] font-bold cursor-pointer focus:border-[#E83E8C] focus:outline-none"
                 >
                   {GENDER_OPTIONS.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -266,7 +267,7 @@ export default function ShopPage({
                 <select
                   value={mood}
                   onChange={(e) => setMood(e.target.value)}
-                  className="rounded-full border border-black/12 bg-[#F8F8FA] px-3 py-1.5 text-[11.5px] font-semibold cursor-pointer focus:border-[#D4AF37] focus:outline-none"
+                  className="rounded-full border border-neutral-200 bg-neutral-50 text-[#1F1218] px-3 py-1.5 text-[11.5px] font-bold cursor-pointer focus:border-[#E83E8C] focus:outline-none"
                 >
                   {MOOD_OPTIONS.map((m) => (
                     <option key={m.id} value={m.id}>
@@ -275,12 +276,12 @@ export default function ShopPage({
                   ))}
                 </select>
 
-                <label className="inline-flex items-center gap-1.5 rounded-full border border-black/12 bg-[#F8F8FA] px-3 py-1.5 text-[11.5px] font-semibold cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 text-[#1F1218] px-3 py-1.5 text-[11.5px] font-bold cursor-pointer">
                   <input
                     type="checkbox"
                     checked={inStockOnly}
                     onChange={(e) => setInStockOnly(e.target.checked)}
-                    className="accent-[#050505]"
+                    className="accent-[#E83E8C]"
                   />
                   In Stock Only
                 </label>
@@ -288,13 +289,13 @@ export default function ShopPage({
             </div>
 
             <div className="flex items-center gap-2 ml-auto">
-              <span className="hidden md:inline text-[11px] text-black/50">Sort:</span>
+              <span className="hidden md:inline text-[11px] text-[#64505A]">Sort:</span>
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="rounded-full border border-black/12 bg-[#F8F8FA] px-3 py-1.5 text-[11.5px] font-semibold cursor-pointer focus:border-[#D4AF37] focus:outline-none"
+                className="rounded-full border border-neutral-200 bg-neutral-50 text-[#1F1218] px-3 py-1.5 text-[11.5px] font-bold cursor-pointer focus:border-[#E83E8C] focus:outline-none"
               >
-                <option value="featured">Featured Order</option>
+                <option value="featured">Popular First</option>
                 <option value="price-asc">Price: Low to High</option>
                 <option value="price-desc">Price: High to Low</option>
                 <option value="name">Name: A – Z</option>
@@ -307,9 +308,9 @@ export default function ShopPage({
       {/* Product Grid — 2-Column Native Mobile / 4-Column Desktop */}
       <main className="max-w-[1440px] mx-auto px-3.5 sm:px-8 pt-6">
         {filtered.length === 0 ? (
-          <div className="rounded-3xl bg-white border border-black/8 p-12 text-center space-y-3">
-            <p className="font-royal text-2xl">No matching products found</p>
-            <p className="text-xs text-black/55">Try switching category or clearing your filters.</p>
+          <div className="rounded-3xl bg-neutral-50 border border-neutral-200 p-12 text-center space-y-3">
+            <p className="font-royal text-2xl font-semibold text-[#1F1218]">No matching products found</p>
+            <p className="text-xs text-[#64505A]">Try switching category or clearing your filters.</p>
             <button
               onClick={() => {
                 setCategory('all');
@@ -318,47 +319,51 @@ export default function ShopPage({
                 setInStockOnly(false);
                 setQuery('');
               }}
-              className="rounded-full bg-[#050505] text-[#F6E2A5] px-5 py-2.5 text-xs font-semibold cursor-pointer"
+              className="rounded-full bg-[#EF232A] text-white px-5 py-2.5 text-xs font-bold cursor-pointer"
             >
-              Reset All Filters
+              Clear Filters
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
-            {filtered.map((item) => {
+            {filtered.map((item, idx) => {
               const primaryImg = item.images?.flacon || item.image;
               const secondaryImg = item.images?.boxed && item.images.boxed !== primaryImg ? item.images.boxed : null;
               const saveAmt = item.compareAtGhs && item.compareAtGhs > item.priceGhs ? item.compareAtGhs - item.priceGhs : 0;
 
               return (
-                <div
+                <motion.div
                   key={item.id}
+                  initial={{ opacity: 0, y: 22 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 'some' }}
+                  whileHover={{ y: -4 }}
+                  transition={{ duration: 0.48, delay: Math.min(idx % 4, 3) * 0.06, ease: LUXURY_EASE }}
                   onClick={() => onNavigate(`/product/${item.id}`)}
-                  className="group rounded-2xl sm:rounded-3xl bg-white border border-black/8 hover:border-[#D4AF37]/70 overflow-hidden shadow-[0_6px_22px_rgba(0,0,0,0.03)] hover:shadow-[0_14px_34px_rgba(0,0,0,0.08)] transition-all flex flex-col justify-between cursor-pointer"
+                  className="group rounded-2xl sm:rounded-3xl bg-white border border-neutral-200 hover:border-[#E83E8C] overflow-hidden shadow-[0_6px_22px_rgba(232,62,140,0.06)] hover:shadow-[0_14px_34px_rgba(232,62,140,0.14)] transition-colors flex flex-col justify-between cursor-pointer"
                 >
                   {/* Visual Stage */}
-                  <div className="relative aspect-[4/4.3] bg-gradient-to-b from-[#FAF9F7] to-[#F1F0F4] p-3 sm:p-5 flex items-center justify-center overflow-hidden">
-                    {/* Top Left Category/House + Top Right Status Badge */}
+                  <div className="relative aspect-[4/4.3] bg-neutral-50 p-3 sm:p-5 flex items-center justify-center overflow-hidden">
                     <div className="absolute top-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between gap-1">
-                      <span className="rounded-full bg-white/90 border border-black/8 px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider text-black/70 truncate max-w-[55%]">
+                      <span className="rounded-full bg-white border border-neutral-200 px-2 py-0.5 text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-[#B81D65] truncate max-w-[55%]">
                         {item.subCategory || item.categoryName || item.category}
                       </span>
 
                       {!item.inStock ? (
-                        <span className="rounded-full bg-[#9E1B32] text-white px-2 py-0.5 text-[9px] font-semibold">
+                        <span className="rounded-full bg-[#1F1218] text-white px-2 py-0.5 text-[9px] font-bold">
                           Restocking
                         </span>
                       ) : item.stockQty !== null && item.stockQty !== undefined && item.stockQty > 0 && item.stockQty <= 3 ? (
-                        <span className="rounded-full bg-amber-100 border border-amber-300 text-amber-900 px-2 py-0.5 text-[9px] font-semibold">
+                        <span className="rounded-full bg-[#EF232A] text-white px-2 py-0.5 text-[9px] font-bold">
                           Only {item.stockQty} left
                         </span>
                       ) : saveAmt > 0 ? (
-                        <span className="rounded-full bg-[#9E1B32] text-white px-2 py-0.5 text-[9px] font-semibold">
+                        <span className="rounded-full bg-[#EF232A] text-white px-2 py-0.5 text-[9px] font-bold">
                           Save GHS {saveAmt}
                         </span>
                       ) : item.badge ? (
-                        <span className="rounded-full bg-[#050505] text-[#F6E2A5] px-2 py-0.5 text-[9px] font-semibold inline-flex items-center gap-0.5">
-                          <Flame className="w-2.5 h-2.5 text-[#D4AF37]" />
+                        <span className="rounded-full bg-[#E83E8C] text-white px-2 py-0.5 text-[9px] font-bold inline-flex items-center gap-0.5">
+                          <Flame className="w-2.5 h-2.5" />
                           {item.badge}
                         </span>
                       ) : null}
@@ -368,7 +373,7 @@ export default function ShopPage({
                       ref={(el) => (imgRefs.current[item.id] = el)}
                       src={primaryImg}
                       alt={item.name}
-                      className={`max-h-[82%] max-w-[85%] object-contain drop-shadow-[0_14px_20px_rgba(0,0,0,0.16)] transition-all duration-500 ${
+                      className={`max-h-[82%] max-w-[85%] object-contain transition-all duration-500 ${
                         secondaryImg ? 'group-hover:opacity-0 group-hover:scale-95' : 'group-hover:scale-105'
                       }`}
                     />
@@ -384,24 +389,24 @@ export default function ShopPage({
                   {/* Card Details */}
                   <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-2.5">
                     <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B88B24] truncate">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#E83E8C] truncate">
                         {item.house}
                       </p>
-                      <h2 className="font-editorial text-[15.5px] sm:text-xl text-[#050505] leading-snug mt-0.5 line-clamp-1 group-hover:text-[#9C7218] transition-colors">
+                      <h2 className="font-editorial text-[15.5px] sm:text-xl text-[#1F1218] leading-snug mt-0.5 line-clamp-1 group-hover:text-[#B81D65] transition-colors">
                         {item.name}
                       </h2>
-                      <p className="text-[10.5px] sm:text-xs text-black/50 truncate mt-0.5">
+                      <p className="text-[10.5px] sm:text-xs text-[#64505A] truncate mt-0.5">
                         {item.concentration || item.tagline}
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/8">
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-100">
                       <div className="flex items-baseline gap-1.5 min-w-0">
-                        <span className="text-[13.5px] sm:text-base font-bold text-[#050505]">
+                        <span className="text-[13.5px] sm:text-base font-extrabold text-[#1F1218]">
                           {formatPrice(item.priceGhs, currency)}
                         </span>
                         {saveAmt > 0 && (
-                          <span className="text-[10.5px] text-black/40 line-through">
+                          <span className="text-[10.5px] text-[#8E6F7D] line-through">
                             {formatPrice(item.compareAtGhs, currency)}
                           </span>
                         )}
@@ -411,19 +416,19 @@ export default function ShopPage({
                         <button
                           onClick={(e) => handleQuickAdd(e, item)}
                           aria-label={`Add ${item.name} to bag`}
-                          className="w-8 h-8 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-full bg-[#050505] text-white hover:bg-[#D4AF37] hover:text-[#050505] transition-colors flex items-center justify-center gap-1 text-[11px] font-semibold cursor-pointer flex-shrink-0"
+                          className="w-8 h-8 sm:w-auto sm:h-auto sm:px-3.5 sm:py-1.5 rounded-full bg-[#EF232A] hover:bg-[#D61920] text-white transition-colors flex items-center justify-center gap-1 text-[11px] font-bold cursor-pointer flex-shrink-0 shadow-[0_6px_14px_rgba(239,35,42,0.22)]"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span className="hidden sm:inline">Add</span>
                         </button>
                       ) : (
-                        <span className="text-[10px] font-semibold text-[#9E1B32] inline-flex items-center gap-0.5">
+                        <span className="text-[10px] font-bold text-[#EF232A] inline-flex items-center gap-0.5">
                           Details <ArrowUpRight className="w-3 h-3" />
                         </span>
                       )}
                     </div>
                   </div>
-                </div>
+                </motion.div>
               );
             })}
           </div>

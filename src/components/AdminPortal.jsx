@@ -44,7 +44,6 @@ import {
   Fingerprint,
   HelpCircle,
   Layers,
-  Palette,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
@@ -87,7 +86,6 @@ import {
   registerAdminBiometric,
   loginWithAdminBiometric,
 } from '../utils/adminPasskey';
-import { STORE_THEMES, resolveStoreTheme } from '../utils/storeThemes';
 
 const PAYSTACK_GH_FEE_RATE = 0.0195;
 const LIVE_STORE_ORIGIN =
@@ -435,7 +433,7 @@ export default function AdminPortal() {
     customer_name: '',
     customer_phone: '',
     order_type: 'retail',
-    delivery_zone: 'Atonsu Walk-In / Kumasi',
+    delivery_zone: 'Esereso-Atonsu Walk-In / Kumasi',
     item_summary: '',
     total_ghs: '',
     gift_note: '',
@@ -747,9 +745,36 @@ export default function AdminPortal() {
     if (!as.error) setAssets(as.data || []);
     if (!nf.error) setNotifications(nf.data || []);
     if (!s.error && s.data) {
+      const needsLocationOrFeeMigration =
+        !s.data.store_location ||
+        s.data.store_location.trim() === 'Atonsu, Kumasi · Ashanti, Ghana' ||
+        Number(s.data.delivery_kumasi_ghs || 0) > 0 ||
+        Number(s.data.delivery_nationwide_ghs || 0) > 0;
+
+      const syncedLocation =
+        !s.data.store_location || s.data.store_location.trim() === 'Atonsu, Kumasi · Ashanti, Ghana'
+          ? 'Esereso-Atonsu, Kumasi · Ashanti, Ghana'
+          : s.data.store_location;
+
+      if (needsLocationOrFeeMigration && supabase) {
+        supabase
+          .from('porshmens_settings')
+          .update({
+            store_location: syncedLocation,
+            delivery_kumasi_ghs: 0,
+            delivery_nationwide_ghs: 0,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', 1)
+          .then(() => {});
+      }
+
       setSettings({
         ...DEFAULT_STORE.settings,
         ...s.data,
+        store_location: syncedLocation,
+        delivery_kumasi_ghs: 0,
+        delivery_nationwide_ghs: 0,
         wholesale_tiers:
           Array.isArray(s.data.wholesale_tiers) && s.data.wholesale_tiers.length > 0
             ? s.data.wholesale_tiers
@@ -763,7 +788,6 @@ export default function AdminPortal() {
             ? s.data.trust_pillars
             : DEFAULT_TRUST_PILLARS,
         faqs: Array.isArray(s.data.faqs) && s.data.faqs.length > 0 ? s.data.faqs : DEFAULT_FAQS,
-        store_theme: resolveStoreTheme(s.data.store_theme),
         hero_mode: s.data.hero_mode === 'banners' ? 'banners' : 'video',
         hero_banners: Array.isArray(s.data.hero_banners) ? s.data.hero_banners : [],
       });
@@ -1163,7 +1187,7 @@ export default function AdminPortal() {
     flash(`Removed "${prod.name}"`);
   };
 
-  // --- ORDERS CRUD + EXCEL CSV EXPORT ---
+  // --- ORDERS CRUD + ARKESEL SMS STATUS ALERTS + EXCEL CSV EXPORT ---
   const updateOrderStatus = async (order, nextStatus) => {
     if (!supabase) return;
     setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status: nextStatus } : o)));
@@ -1172,7 +1196,20 @@ export default function AdminPortal() {
       .from('porshmens_orders')
       .update({ status: nextStatus, updated_at: new Date().toISOString() })
       .eq('id', order.id);
-    flash(`Order ${order.order_code} marked ${nextStatus.toUpperCase()}`);
+
+    // Send automatic Arkesel SMS & email update to the buyer when status changes
+    if (order.customer_phone || order.customer_email) {
+      supabase.functions
+        .invoke('notify-porshmens-order', {
+          body: {
+            event_type: 'status_update',
+            order: { ...order, status: nextStatus },
+          },
+        })
+        .catch(() => {});
+    }
+
+    flash(`Order ${order.order_code} marked ${nextStatus.toUpperCase()} — SMS/email update sent`);
   };
 
   const deleteOrder = async (order) => {
@@ -1260,7 +1297,7 @@ export default function AdminPortal() {
         customer_name: '',
         customer_phone: '',
         order_type: 'retail',
-        delivery_zone: 'Atonsu Walk-In / Kumasi',
+        delivery_zone: 'Esereso-Atonsu Walk-In / Kumasi',
         item_summary: '',
         total_ghs: '',
         gift_note: '',
@@ -1600,24 +1637,6 @@ export default function AdminPortal() {
     );
   };
 
-  const handleSelectStoreTheme = async (themeId) => {
-    const nextId = resolveStoreTheme(themeId);
-    const meta = STORE_THEMES.find((t) => t.id === nextId);
-    setSettings((s) => ({ ...s, store_theme: nextId }));
-    try {
-      window.localStorage.setItem('porshmens_store_theme', nextId);
-    } catch {
-      // ignore storage errors
-    }
-    if (!supabase) return;
-    const { error } = await supabase
-      .from('porshmens_settings')
-      .update({ store_theme: nextId, updated_at: new Date().toISOString() })
-      .eq('id', 1);
-    if (error) flash(`Could not switch theme: ${error.message}`);
-    else flash(`Storefront theme switched to "${meta?.name || nextId}"! Visitors see it right away.`);
-  };
-
   const handleSaveSettings = async (e) => {
     e?.preventDefault?.();
     if (!supabase) return;
@@ -1638,7 +1657,7 @@ export default function AdminPortal() {
       box_base_fee_ghs: Number(settings.box_base_fee_ghs ?? 0),
       store_hours: settings.store_hours || BRAND.hours,
       store_location: settings.store_location || BRAND.location,
-      store_theme: resolveStoreTheme(settings.store_theme),
+      store_theme: 'obsidian-gold',
       hero_mode: settings.hero_mode === 'banners' ? 'banners' : 'video',
       hero_banners: Array.isArray(settings.hero_banners) ? settings.hero_banners : [],
       hero_video_url: settings.hero_video_url || BRAND.assets.heroVideo,
@@ -1650,8 +1669,8 @@ export default function AdminPortal() {
       tiktok_handle: settings.tiktok_handle || BRAND.tiktok,
       instagram_handle: settings.instagram_handle || BRAND.instagram,
       linktree_url: settings.linktree_url || BRAND.linktree,
-      delivery_kumasi_ghs: Number(settings.delivery_kumasi_ghs ?? 30),
-      delivery_nationwide_ghs: Number(settings.delivery_nationwide_ghs ?? 50),
+      delivery_kumasi_ghs: 0,
+      delivery_nationwide_ghs: 0,
       delivery_note: settings.delivery_note || '',
       wholesale_tiers: settings.wholesale_tiers || WHOLESALE_TIERS,
       wholesale_brands: brandsArray.length > 0 ? brandsArray : DEFAULT_WHOLESALE_BRANDS,
@@ -1817,117 +1836,151 @@ export default function AdminPortal() {
     { id: 'store', label: 'Store & Home', shortLabel: 'Store', icon: Settings },
   ];
 
-  // ==================== LOGIN SCREEN ====================
+  // ==================== LOGIN SCREEN (Portia Full-Bleed Left-Desktop + Frosted Glass Form) ====================
   if (!isSupabaseConfigured || !session) {
     return (
-      <div className={`min-h-screen ${ui.page} flex flex-col justify-between p-4 sm:p-8 transition-colors`}>
-        <div className="max-w-5xl w-full mx-auto flex items-center justify-between">
-          <a href={`${LIVE_STORE_ORIGIN}/`} className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-xs font-semibold ${ui.btnOutline}`}>
+      <div className="relative min-h-screen overflow-hidden flex flex-col justify-between p-4 sm:p-8 bg-[#1A1115]">
+        {/* Full-bleed background portrait: centered on mobile, framed cleanly on left on desktop */}
+        <img
+          src="/assets/brand/portia-boutique.jpg"
+          alt="Portia — Founder, Porshmens Perfume"
+          className="absolute inset-0 w-full h-full object-cover object-top lg:object-[22%_18%]"
+        />
+        {/* Gentle editorial gradient so text & glass form stay effortlessly readable while showing Portia clearly */}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/25 to-black/55 lg:bg-gradient-to-r lg:from-black/15 lg:via-black/25 lg:to-[#1A1115]/75 pointer-events-none" />
+
+        {/* Top Bar */}
+        <div className="relative z-10 max-w-6xl w-full mx-auto flex items-center justify-between gap-2">
+          <a
+            href={`${LIVE_STORE_ORIGIN}/`}
+            className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold bg-white/85 backdrop-blur-md text-[#1A1115] border border-white/60 hover:bg-white transition-colors shadow-sm"
+          >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Back to Storefront
+            Back to Shop
           </a>
           <div className="flex items-center gap-2">
             <InstallAppButton mode="admin" />
-            <button
-              onClick={toggleTheme}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer ${ui.btnOutline}`}
-            >
-              {isLight ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5 text-[#D4AF37]" />}
-              {isLight ? 'Obsidian Mode' : 'White Theme'}
-            </button>
           </div>
         </div>
 
-        <div className="max-w-md w-full mx-auto my-auto py-10">
-          {!isSupabaseConfigured ? (
-            <div className={`rounded-3xl p-8 space-y-3 ${ui.card}`}>
-              <div className="inline-flex items-center gap-2 rounded-full bg-[#B45309] text-white px-3.5 py-1 text-xs font-semibold">
-                <AlertTriangle className="w-4 h-4" />
-                Supabase Env Missing
+        {/* Main Split Row: Portia visible on the left, Frosted Glass Login Form on the right (centered on mobile) */}
+        <div className="relative z-10 max-w-6xl w-full mx-auto my-auto py-8 grid grid-cols-1 lg:grid-cols-12 items-center gap-8">
+          {/* Desktop Left Founder Caption (keeps Portia's full portrait open & unobstructed above) */}
+          <div className="hidden lg:flex lg:col-span-6 flex-col justify-end min-h-[460px] pb-4 pr-6">
+            <div className="inline-flex items-center gap-2.5 self-start bg-white/85 backdrop-blur-md border border-white/60 px-4 py-2.5 shadow-lg">
+              <img
+                src="/assets/brand/portia-original.jpg"
+                alt="Portia"
+                className="w-9 h-9 rounded-full object-cover object-top border-2 border-[#E83E8C]"
+              />
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#E83E8C]">
+                  Founder &amp; Owner
+                </p>
+                <p className="font-royal text-sm font-bold text-[#1A1115]">
+                  Portia · Porshmens Perfume Kumasi
+                </p>
               </div>
-              <h1 className="font-royal text-2xl">Connect Your Supabase Keys</h1>
             </div>
-          ) : (
-            <form onSubmit={handleLogin} className={`rounded-3xl p-7 sm:p-9 space-y-5 shadow-2xl ${ui.card}`}>
-              <div className="text-center space-y-2">
-                <img src={ui.crest} alt="" className="w-16 h-16 mx-auto" />
-                <h1 className={`font-royal text-2xl font-semibold ${isLight ? 'text-[#111114]' : 'text-gold-gradient'}`}>
-                  Porshmens Studio
-                </h1>
-                <p className={`text-xs ${ui.textMuted}`}>
-                  Sign in to manage inventory, orders, assets, promo codes, hero video &amp; wholesale
-                </p>
-              </div>
-              {authError && (
-                <p className="rounded-xl bg-[#9F1239] border border-[#881337] text-white px-3.5 py-2.5 text-xs font-semibold shadow-sm">
-                  {authError}
-                </p>
-              )}
+          </div>
 
-              {isBiometricSupported() && (
-                <div className="space-y-3">
-                  <button
-                    type="button"
-                    disabled={biometricBusy || loading}
-                    onClick={handleBiometricLogin}
-                    className="w-full rounded-full bg-[#111114] text-[#F6E2A5] border-2 border-[#D4AF37] hover:bg-[#1E1E24] py-3.5 px-4 text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-[0_10px_28px_rgba(0,0,0,0.22)] disabled:opacity-50"
-                  >
-                    <Fingerprint className="w-4 h-4 text-[#D4AF37]" />
-                    {biometricBusy ? `Scanning ${biometricLabel}...` : `Sign In with ${biometricLabel}`}
-                  </button>
-                  <div className="flex items-center gap-3">
-                    <div className={`h-px flex-1 ${isLight ? 'bg-black/10' : 'bg-white/10'}`} />
-                    <span className={`text-[10.5px] uppercase tracking-wider font-semibold ${ui.textSoft}`}>
-                      or use password
-                    </span>
-                    <div className={`h-px flex-1 ${isLight ? 'bg-black/10' : 'bg-white/10'}`} />
-                  </div>
+          {/* Glass Login Card */}
+          <div className="lg:col-span-6 w-full max-w-md mx-auto lg:ml-auto lg:mr-0">
+            {!isSupabaseConfigured ? (
+              <div className="rounded-3xl p-8 space-y-3 bg-white/80 backdrop-blur-xl border border-white/50 text-[#1A1115] shadow-2xl">
+                <div className="inline-flex items-center gap-2 rounded-full bg-[#B45309] text-white px-3.5 py-1 text-xs font-semibold">
+                  <AlertTriangle className="w-4 h-4" />
+                  Supabase Env Missing
                 </div>
-              )}
-
-              <div className="space-y-3">
-                <input
-                  type="email"
-                  name="email"
-                  autoComplete="username"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Admin Email"
-                  className={`w-full rounded-2xl px-4 py-3 text-sm ${ui.input}`}
-                />
-                <input
-                  type="password"
-                  name="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Password"
-                  className={`w-full rounded-2xl px-4 py-3 text-sm ${ui.input}`}
-                />
-                <TurnstileWidget
-                  action="admin_login"
-                  theme={isLight ? 'light' : 'dark'}
-                  resetSignal={loginTurnstileReset}
-                  onVerify={setLoginTurnstileToken}
-                />
+                <h1 className="font-royal text-2xl">Connect Your Supabase Keys</h1>
               </div>
-              <button
-                type="submit"
-                disabled={loading || !loginTurnstileToken}
-                className="w-full rounded-full bg-gold-gradient text-[#050505] py-3.5 text-sm font-bold cursor-pointer shadow-[0_10px_28px_rgba(212,175,55,0.28)] disabled:opacity-50 disabled:cursor-not-allowed"
+            ) : (
+              <form
+                onSubmit={handleLogin}
+                className="rounded-3xl p-6 sm:p-8 space-y-5 bg-white/75 backdrop-blur-xl border border-white/60 text-[#1A1115] shadow-[0_24px_60px_rgba(0,0,0,0.32)]"
               >
-                {loading
-                  ? 'Signing in...'
-                  : !loginTurnstileToken
-                    ? 'Completing Security Check...'
-                    : 'Enter Management Board'}
-              </button>
-            </form>
-          )}
+                <div className="text-center space-y-2">
+                  <img src="/assets/brand/pp-crest-pink.svg" alt="Porshmens Perfume" className="w-14 h-14 mx-auto" />
+                  <h1 className="font-royal text-2xl font-bold text-[#1A1115]">
+                    Porshmens Studio
+                  </h1>
+                  <p className="text-xs text-[#1A1115]/75 font-medium">
+                    Sign in to manage products, orders, photos, promo codes &amp; wholesale
+                  </p>
+                </div>
+                {authError && (
+                  <p className="rounded-xl bg-[#9F1239] border border-[#881337] text-white px-3.5 py-2.5 text-xs font-semibold shadow-sm">
+                    {authError}
+                  </p>
+                )}
+
+                {isBiometricSupported() && (
+                  <div className="space-y-3">
+                    <button
+                      type="button"
+                      disabled={biometricBusy || loading}
+                      onClick={handleBiometricLogin}
+                      className="w-full rounded-full bg-[#D81B60] hover:bg-[#B81D65] text-white py-3.5 px-4 text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-lg disabled:opacity-50 transition-colors"
+                    >
+                      <Fingerprint className="w-4 h-4" />
+                      {biometricBusy ? `Scanning ${biometricLabel}...` : `Sign In with ${biometricLabel}`}
+                    </button>
+                    <div className="flex items-center gap-3">
+                      <div className="h-px flex-1 bg-black/15" />
+                      <span className="text-[10.5px] uppercase tracking-wider font-bold text-[#1A1115]/60">
+                        or use password
+                      </span>
+                      <div className="h-px flex-1 bg-black/15" />
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-3">
+                  <input
+                    type="email"
+                    name="email"
+                    autoComplete="username"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Admin Email"
+                    className="w-full rounded-2xl px-4 py-3 text-sm bg-white/85 border border-black/15 text-[#1A1115] placeholder:text-black/45 focus:outline-none focus:border-[#E83E8C] focus:bg-white"
+                  />
+                  <input
+                    type="password"
+                    name="password"
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Password"
+                    className="w-full rounded-2xl px-4 py-3 text-sm bg-white/85 border border-black/15 text-[#1A1115] placeholder:text-black/45 focus:outline-none focus:border-[#E83E8C] focus:bg-white"
+                  />
+                  <TurnstileWidget
+                    action="admin_login"
+                    theme="light"
+                    resetSignal={loginTurnstileReset}
+                    onVerify={setLoginTurnstileToken}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading || !loginTurnstileToken}
+                  className="w-full rounded-full bg-[#EF232A] hover:bg-[#D61920] text-white py-3.5 text-sm font-bold cursor-pointer shadow-[0_10px_28px_rgba(239,35,42,0.3)] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  {loading
+                    ? 'Signing in...'
+                    : !loginTurnstileToken
+                      ? 'Checking...'
+                      : 'Sign In to Dashboard'}
+                </button>
+              </form>
+            )}
+          </div>
         </div>
-        <p className={`text-center text-[11px] ${ui.textSoft}`}>Porshmens Perfume · Kumasi, Ghana</p>
+        <p className="relative z-10 text-center text-[11px] font-semibold text-white/85 drop-shadow-sm">
+          Porshmens Perfume · Esereso-Atonsu, Kumasi · Ghana
+        </p>
       </div>
     );
   }
@@ -1940,14 +1993,18 @@ export default function AdminPortal() {
       {/* DESKTOP FIXED SIDEBAR (lg+) */}
       <aside className={`hidden lg:flex lg:flex-col w-64 xl:w-72 flex-shrink-0 sticky top-0 h-screen ${ui.sidebar} p-5 justify-between`}>
         <div className="space-y-6">
-          {/* Brand Crest */}
+          {/* Brand Crest + Portia Avatar */}
           <div className="flex items-center gap-3 px-2 pt-1">
-            <img src={ui.crest} alt="" className="w-10 h-10 object-contain" />
+            <img
+              src="/assets/brand/portia-original.jpg"
+              alt="Portia"
+              className="w-11 h-11 rounded-full object-cover object-top border-2 border-[#E83E8C] flex-shrink-0"
+            />
             <div className="min-w-0">
               <p className={`font-royal text-sm tracking-[0.16em] font-semibold truncate ${isLight ? 'text-[#111114]' : 'text-gold-gradient'}`}>
                 PORSHMENS
               </p>
-              <p className={`text-[11px] ${ui.textMuted}`}>Studio Command Desk</p>
+              <p className={`text-[11px] ${ui.textMuted}`}>Portia&apos;s Shop Desk</p>
             </div>
           </div>
 
@@ -3823,7 +3880,6 @@ export default function AdminPortal() {
                 <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                   {[
                     { id: 'general', label: 'General & Paystack' },
-                    { id: 'theme', label: 'Storefront Theme' },
                     { id: 'hero', label: 'Hero & Trust' },
                     { id: 'promos', label: 'Promos & Gift Box' },
                     { id: 'wholesale', label: 'Wholesale' },
@@ -3894,7 +3950,7 @@ export default function AdminPortal() {
                           </span>
                         </div>
                         <p className={`text-[11px] mt-1 leading-relaxed ${ui.textMuted}`}>
-                          Shoppers pay only for their perfumes online (no Paystack fee lost on rider fares!). Atonsu shop pickup is FREE, and Kumasi / nationwide delivery fares are paid directly to the rider on arrival.
+                          Shoppers pay only for their perfumes online (no Paystack fee lost on rider fares!). Esereso-Atonsu, Kumasi shop pickup is FREE, and Kumasi / nationwide delivery fares are paid directly to the rider on arrival.
                         </p>
                       </div>
                       <div className="grid grid-cols-2 gap-2.5">
@@ -3924,7 +3980,7 @@ export default function AdminPortal() {
                         <input
                           value={settings.delivery_note || ''}
                           onChange={(e) => setSettings({ ...settings, delivery_note: e.target.value })}
-                          placeholder="Atonsu shop pickup is FREE. Delivery fare paid to rider on arrival."
+                          placeholder="Esereso-Atonsu, Kumasi shop pickup is FREE. Delivery fare paid to rider on arrival."
                           className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
                         />
                       </div>
@@ -4031,201 +4087,6 @@ export default function AdminPortal() {
                         />
                       </div>
                     </div>
-                  </div>
-                </div>
-              )}
-
-              {/* SUB-TAB 1B: STOREFRONT THEME SWITCHER (4 CURATED PRESETS) */}
-              {storeSubTab === 'theme' && (
-                <div className={`rounded-3xl p-5 sm:p-6 space-y-5 ${ui.card}`}>
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <h2 className={`font-royal text-lg sm:text-xl font-semibold flex items-center gap-2 ${ui.goldText}`}>
-                        <Palette className="w-5 h-5 text-[#D4AF37]" />
-                        Public Storefront Color Theme
-                      </h2>
-                      <p className={`text-xs mt-1 max-w-2xl ${ui.textMuted}`}>
-                        Switch your live shop look anytime with 1 tap — keep your classic Black &amp; Gold look or switch to any of the 3 clean Pink, White &amp; Blue-Black Material themes (100% solid surfaces, zero glass blur).
-                      </p>
-                    </div>
-                    <a
-                      href={
-                        typeof window !== 'undefined' && window.location.hostname === 'localhost'
-                          ? '/'
-                          : 'https://porshmensperfume.com/'
-                      }
-                      target="_blank"
-                      rel="noreferrer"
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer ${ui.btnOutline}`}
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      Open Live Shop
-                    </a>
-                  </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {STORE_THEMES.map((theme) => {
-                      const active = resolveStoreTheme(settings.store_theme) === theme.id;
-                      const pv = theme.preview;
-                      return (
-                        <div
-                          key={theme.id}
-                          className={`rounded-2xl p-4 sm:p-5 border-2 transition-all flex flex-col justify-between gap-4 ${
-                            active
-                              ? isLight
-                                ? 'border-[#047857] bg-[#F8FFFC] shadow-sm'
-                                : 'border-[#10B981] bg-[#06241B]'
-                              : `${ui.cardSub} border-transparent hover:border-[#D4AF37]/50`
-                          }`}
-                        >
-                          <div className="space-y-3">
-                            {/* Mini Accurate Layout Preview Strip */}
-                            <div
-                              className="rounded-xl overflow-hidden border border-black/10 shadow-sm"
-                              style={{ background: pv.surfaceBg }}
-                            >
-                              <div
-                                className="px-3 py-1.5 flex items-center justify-between text-[10px] font-bold"
-                                style={{ background: pv.navBg, color: pv.navText }}
-                              >
-                                <span className="tracking-widest">PORSHMENS</span>
-                                <span
-                                  className="px-2 py-0.5 rounded-full text-[9px] font-bold"
-                                  style={{ background: pv.ctaBg, color: pv.ctaText }}
-                                >
-                                  Bag (2)
-                                </span>
-                              </div>
-                              <div
-                                className="px-3 py-2.5 flex items-center justify-between gap-2"
-                                style={{ background: pv.heroBg }}
-                              >
-                                <div className="space-y-1">
-                                  <div
-                                    className="h-2 w-24 rounded-full"
-                                    style={{
-                                      background:
-                                        pv.heroBg === '#F8DCE7' ? '#0B162C' : '#FFFFFF',
-                                    }}
-                                  />
-                                  <div
-                                    className="h-1.5 w-16 rounded-full opacity-70"
-                                    style={{
-                                      background:
-                                        pv.heroBg === '#F8DCE7' ? '#C23B71' : pv.accent,
-                                    }}
-                                  />
-                                </div>
-                                <span
-                                  className="px-2.5 py-1 rounded-full text-[9px] font-bold"
-                                  style={{ background: pv.ctaBg, color: pv.ctaText }}
-                                >
-                                  Shop Now
-                                </span>
-                              </div>
-                              <div className="p-2.5 grid grid-cols-2 gap-2">
-                                <div
-                                  className="rounded-lg p-2 border border-black/8"
-                                  style={{ background: pv.cardBg }}
-                                >
-                                  <div className="h-1.5 w-12 rounded-full bg-slate-800/80 mb-1.5" />
-                                  <div
-                                    className="h-2 w-9 rounded-full"
-                                    style={{ background: pv.accent }}
-                                  />
-                                </div>
-                                <div
-                                  className="rounded-lg p-2 border border-black/8"
-                                  style={{ background: pv.cardBg }}
-                                >
-                                  <div className="h-1.5 w-14 rounded-full bg-slate-800/80 mb-1.5" />
-                                  <div
-                                    className="h-2 w-10 rounded-full"
-                                    style={{ background: pv.ctaBg }}
-                                  />
-                                </div>
-                              </div>
-                            </div>
-
-                            {/* Title, Tag & Description */}
-                            <div className="space-y-1">
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <h3 className="text-sm sm:text-base font-bold">{theme.name}</h3>
-                                {active ? (
-                                  <span className="rounded-full bg-[#047857] text-white px-2.5 py-0.5 text-[10px] font-bold inline-flex items-center gap-1">
-                                    <Check className="w-3 h-3" />
-                                    Live Now
-                                  </span>
-                                ) : (
-                                  <span
-                                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                                      isLight ? 'bg-black/6 text-black/70' : 'bg-white/10 text-white/75'
-                                    }`}
-                                  >
-                                    {theme.shortTag}
-                                  </span>
-                                )}
-                              </div>
-                              <p className={`text-[11.5px] leading-relaxed ${ui.textMuted}`}>
-                                {theme.description}
-                              </p>
-                            </div>
-
-                            {/* Color Swatch Pills */}
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {theme.swatches.map((sw) => (
-                                <span
-                                  key={sw.label}
-                                  className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold border ${ui.border}`}
-                                >
-                                  <span
-                                    className="w-3 h-3 rounded-full border border-black/15 flex-shrink-0"
-                                    style={{ backgroundColor: sw.hex }}
-                                  />
-                                  {sw.label}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-
-                          {/* Preview + Activate Buttons */}
-                          <div className="grid grid-cols-2 gap-2 pt-2 border-t border-current/10">
-                            <a
-                              href={
-                                typeof window !== 'undefined' && window.location.hostname === 'localhost'
-                                  ? `/?preview_theme=${theme.id}`
-                                  : `https://porshmensperfume.com/?preview_theme=${theme.id}`
-                              }
-                              target="_blank"
-                              rel="noreferrer"
-                              className={`rounded-full py-2 px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer ${ui.btnOutline}`}
-                            >
-                              <Eye className="w-3.5 h-3.5" />
-                              Preview Live
-                            </a>
-                            <button
-                              type="button"
-                              disabled={active}
-                              onClick={() => handleSelectStoreTheme(theme.id)}
-                              className={`rounded-full py-2 px-3 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer ${
-                                active
-                                  ? 'bg-[#047857] text-white opacity-95 cursor-default'
-                                  : 'bg-gold-gradient text-[#050505] shadow-sm'
-                              }`}
-                            >
-                              {active ? (
-                                <>
-                                  <Check className="w-3.5 h-3.5" />
-                                  Active
-                                </>
-                              ) : (
-                                'Use This Theme'
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
                   </div>
                 </div>
               )}

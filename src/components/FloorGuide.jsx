@@ -2,14 +2,15 @@ import React from 'react';
 
 const FLOORS = [
   { id: 'hero', name: 'Home' },
-  { id: 'scent-bar', name: 'Perfumes' },
-  { id: 'mood-vault', name: 'Moods' },
+  { id: 'scent-bar', name: 'Best Sellers' },
+  { id: 'catalog', name: 'Shop' },
+  { id: 'mood-vault', name: 'Find a Scent' },
   { id: 'gift-atelier', name: 'Gift Boxes' },
   { id: 'sprays-jewelry', name: 'Wholesale' },
-  { id: 'reviews', name: 'Kumasi' },
+  { id: 'reviews', name: 'Our Shop' },
 ];
 
-export default function FloorGuide({ activeRoom, light, onJumpTo }) {
+export default function FloorGuide({ activeRoom, onJumpTo }) {
   return (
     <aside
       aria-label="Section Guide"
@@ -24,14 +25,10 @@ export default function FloorGuide({ activeRoom, light, onJumpTo }) {
             className="group flex items-center gap-2.5 cursor-pointer py-0.5"
           >
             <span
-              className={`text-[11px] font-medium tracking-wide transition-all duration-300 ${
+              className={`text-[11px] font-semibold tracking-wide transition-all duration-300 ${
                 active
-                  ? light
-                    ? 'opacity-100 text-[#050505] font-semibold translate-x-0'
-                    : 'opacity-100 text-[#F2D98D] font-semibold translate-x-0'
-                  : light
-                    ? 'opacity-0 group-hover:opacity-80 text-black translate-x-2 group-hover:translate-x-0'
-                    : 'opacity-0 group-hover:opacity-80 text-white translate-x-2 group-hover:translate-x-0'
+                  ? 'opacity-100 text-[#E83E8C] translate-x-0'
+                  : 'opacity-0 group-hover:opacity-90 text-[#1F1218] translate-x-2 group-hover:translate-x-0'
               }`}
             >
               {floor.name}
@@ -39,10 +36,8 @@ export default function FloorGuide({ activeRoom, light, onJumpTo }) {
             <span
               className={`block rounded-full transition-all duration-300 ${
                 active
-                  ? 'w-2.5 h-2.5 bg-[#D4AF37] shadow-[0_0_10px_rgba(212,175,55,0.85)]'
-                  : light
-                    ? 'w-1.5 h-1.5 bg-black/25 group-hover:bg-[#D4AF37]'
-                    : 'w-1.5 h-1.5 bg-white/30 group-hover:bg-[#D4AF37]'
+                  ? 'w-2.5 h-2.5 bg-[#EF232A]'
+                  : 'w-1.5 h-1.5 bg-neutral-400 group-hover:bg-[#E83E8C]'
               }`}
             />
           </button>

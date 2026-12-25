@@ -59,7 +59,7 @@ export default function CustomCursor() {
       style={{ willChange: 'transform' }}
     >
       <div
-        className={`flex items-center justify-center rounded-full bg-gold-gradient text-[#050505] text-[10px] font-semibold tracking-[0.14em] uppercase text-center leading-tight px-2 transition-all duration-200 ease-out shadow-[0_12px_32px_rgba(212,175,55,0.45)] ${
+        className={`flex items-center justify-center rounded-full bg-[#E83E8C] text-white text-[10px] font-bold tracking-[0.14em] uppercase text-center leading-tight px-2 transition-all duration-200 ease-out shadow-[0_10px_28px_rgba(232,62,140,0.4)] ${
           label
             ? pressed
               ? 'w-[56px] h-[56px] opacity-100 scale-90'

@@ -4,7 +4,7 @@
     "fullName": "Porshmens Perfume",
     "tagline": "Your destination for beautiful scents and thoughtful gifts",
     "subTagline": "From luxurious perfumes to heartfelt presents for birthdays, surprises & special moments.",
-    "location": "Atonsu, Kumasi · Ashanti, Ghana",
+    "location": "Esereso-Atonsu, Kumasi · Ashanti, Ghana",
     "hours": "Mon – Sat · 9:00 AM – 6:00 PM",
     "phone": "+233 55 324 1877",
     "whatsappNumber": "233553241877",
@@ -17,10 +17,10 @@
       "crestGoldSvg": "/assets/brand/pp-crest-gold.svg",
       "crestDarkSvg": "/assets/brand/pp-crest-dark.svg",
       "ribbonDiamondSvg": "/assets/brand/mist-diamond-gold.svg",
-      "bagFull": "/assets/brand/bag-full.webp",
+      "bagFull": "/assets/brand/bag-full-pink.jpg",
       "bagBack": "/assets/brand/bag-back.webp",
       "bagFront": "/assets/brand/bag-front.webp",
-      "giftBoxOpen": "/assets/brand/gift-box-open.webp",
+      "giftBoxOpen": "/assets/brand/gift-box-open-pink.jpg",
       "heroVideo": "/assets/video/hero-scent.mp4"
     }
   },

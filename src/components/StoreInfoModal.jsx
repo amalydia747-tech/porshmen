@@ -15,7 +15,7 @@ export default function StoreInfoModal({ open, onClose, settings }) {
           exit={{ opacity: 0 }}
           onClick={onClose}
           data-lenis-prevent
-          className="fixed inset-0 z-[105] bg-black/82 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-[105] bg-[#1F1218]/60  flex items-center justify-center p-4"
         >
           <motion.div
             initial={{ y: 24, opacity: 0 }}
@@ -23,68 +23,67 @@ export default function StoreInfoModal({ open, onClose, settings }) {
             exit={{ y: 24, opacity: 0 }}
             transition={{ duration: 0.35, ease: LUXURY_EASE }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl rounded-3xl bg-[#0B0B0D] border border-[#D4AF37]/35 text-white p-6 sm:p-8 space-y-6 max-h-[90svh] overflow-y-auto"
+            className="w-full max-w-xl rounded-3xl bg-white border-2 border-neutral-200 border-t-4 border-t-[#E83E8C] text-[#1F1218] p-6 sm:p-8 space-y-6 max-h-[90svh] overflow-y-auto shadow-2xl"
           >
-            <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+            <div className="flex items-start justify-between gap-4 border-b border-neutral-100 pb-4">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D4AF37]">
-                  Concierge Guide
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#E83E8C]">
+                  Shop Guide
                 </p>
-                <h2 className="font-royal text-2xl sm:text-3xl text-white mt-0.5">
-                  Authenticity, Delivery &amp; Payment
+                <h2 className="font-royal text-2xl sm:text-3xl font-semibold text-[#1F1218] mt-0.5">
+                  Original Scents, Delivery &amp; Payment
                 </h2>
               </div>
               <button
                 onClick={onClose}
                 aria-label="Close modal"
-                className="w-9 h-9 rounded-full border border-white/15 hover:border-[#D4AF37] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-full border border-neutral-200 bg-neutral-50 text-[#B81D65] hover:bg-[#E83E8C] hover:text-white flex items-center justify-center cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-4 text-[13.5px] text-white/75">
+            <div className="space-y-4 text-[13.5px] text-[#64505A]">
               <div className="flex gap-3.5">
-                <ShieldCheck className="w-5 h-5 text-[#D4AF37] mt-0.5 flex-shrink-0" />
+                <ShieldCheck className="w-5 h-5 text-[#E83E8C] mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-white">
-                    100% Sealed Authenticity
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#1F1218]">
+                    100% Original Sealed Bottles
                   </p>
                   <p className="mt-1 leading-relaxed">
-                    Every bottle is sourced original &amp; sealed from Lattafa, Afnan, Armaf, and
-                    trusted fragrance houses. Inspect box seals and flacons freely upon pickup or delivery.
+                    Every bottle is original and sealed from Lattafa, Afnan, Armaf, and other
+                    trusted brands. Check the sealed box freely when picking up or on delivery.
                   </p>
                 </div>
               </div>
 
               <div className="flex gap-3.5">
-                <Truck className="w-5 h-5 text-[#D4AF37] mt-0.5 flex-shrink-0" />
+                <Truck className="w-5 h-5 text-[#EF232A] mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-white">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#1F1218]">
                     Kumasi &amp; Nationwide Delivery
                   </p>
                   <p className="mt-1 leading-relaxed">
                     {settings?.delivery_note ||
-                      'Same-day rider dispatch across Kumasi (Atonsu, Adum, KNUST, Santasi, Ahodwo & environs). Next-day bubble-wrapped parcel delivery nationwide across Ghana.'}
-                    {' '}Typical rates: Kumasi ~GHS {settings?.delivery_kumasi_ghs ?? 30} · Nationwide ~GHS {settings?.delivery_nationwide_ghs ?? 50} · Atonsu Pickup Free.
+                      'Esereso-Atonsu, Kumasi shop pickup is FREE. Same-day rider delivery across Kumasi & next-day bubble-wrapped parcel delivery nationwide across Ghana (delivery fare paid directly to rider/station).'}
                   </p>
                 </div>
               </div>
 
               <div className="flex gap-3.5">
-                <CreditCard className="w-5 h-5 text-[#D4AF37] mt-0.5 flex-shrink-0" />
+                <CreditCard className="w-5 h-5 text-[#E83E8C] mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-white">Payment Options</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#1F1218]">Payment Options</p>
                   <p className="mt-1 leading-relaxed">
-                    MTN Mobile Money, Telecel Cash, Bank Transfer, and Cash on Delivery within Kumasi.
+                    MTN Mobile Money, Telecel Cash, AirtelTigo Money, Visa/Mastercard via Paystack, and Cash on Delivery within Kumasi.
                   </p>
                 </div>
               </div>
 
               <div className="flex gap-3.5">
-                <MapPin className="w-5 h-5 text-[#D4AF37] mt-0.5 flex-shrink-0" />
+                <MapPin className="w-5 h-5 text-[#EF232A] mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-white">Boutique Pickup</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#1F1218]">Shop Pickup</p>
                   <p className="mt-1 leading-relaxed">
                     {settings?.store_location || BRAND.location} · {settings?.store_hours || BRAND.hours} · Call/WhatsApp +{settings?.whatsapp_number || BRAND.whatsappNumber}
                   </p>
@@ -99,7 +98,7 @@ export default function StoreInfoModal({ open, onClose, settings }) {
               )}
               target="_blank"
               rel="noreferrer"
-              className="block w-full rounded-full text-center bg-gold-gradient text-[#050505] py-3.5 text-[13px] font-semibold"
+              className="block w-full rounded-full text-center bg-[#EF232A] hover:bg-[#D61920] text-white py-3.5 text-[13px] font-bold shadow-[0_8px_22px_rgba(239,35,42,0.24)] transition-colors"
             >
               Message Us on WhatsApp →
             </a>
