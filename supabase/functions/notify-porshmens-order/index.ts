@@ -125,6 +125,48 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ ok: Boolean(smsRes.ok), sms: smsRes });
     }
 
+    // 1B. DEVELOPER CODE / DATABASE / PAYMENT ERROR ALERT (Email + Optional Telegram Instant Push)
+    if (eventType === "dev_error") {
+      const devEmail = (Deno.env.get("DEV_ALERT_EMAIL") || ownerEmailAddr).trim();
+      const tgToken = (Deno.env.get("TELEGRAM_BOT_TOKEN") || "").trim();
+      const tgChat = (Deno.env.get("TELEGRAM_CHAT_ID") || "").trim();
+      const site = String(body?.site || "porshmensperfume.com");
+      const source = String(body?.source || "runtime");
+      const errMsg = String(body?.message || "Unknown error");
+      const errUrl = String(body?.url || "");
+      const errStack = String(body?.stack || "");
+      const errCtx = body?.context ? JSON.stringify(body.context).slice(0, 600) : "";
+
+      const textSummary = `[DEV ALERT · ${site}]\nSource: ${source}\nError: ${errMsg}\nURL: ${errUrl}\nContext: ${errCtx}`;
+
+      const [emailRes, tgRes] = await Promise.all([
+        sendResendEmail(
+          devEmail,
+          `[DEV ERROR · ${site}] ${source}: ${errMsg.slice(0, 80)}`,
+          `<div style="font-family:monospace;max-width:640px;margin:0 auto;border:1px solid #fecaca;border-top:5px solid #EF232A;padding:20px;background:#ffffff;">
+            <p style="margin:0;font-size:11px;font-weight:700;color:#EF232A;text-transform:uppercase;">Developer Error Alert · ${esc(site)}</p>
+            <h2 style="margin:8px 0 12px 0;font-size:18px;color:#111827;">${esc(source)}</h2>
+            <p style="background:#FEF2F2;border:1px solid #FECACA;padding:12px;color:#991B1B;font-size:13px;">${esc(errMsg)}</p>
+            <p style="font-size:12px;color:#374151;"><strong>URL:</strong> ${esc(errUrl)}<br/><strong>Time:</strong> ${esc(body?.timestamp || new Date().toISOString())}</p>
+            ${errCtx ? `<p style="font-size:12px;color:#374151;"><strong>Context:</strong> ${esc(errCtx)}</p>` : ""}
+            ${errStack ? `<pre style="background:#F3F4F6;padding:12px;font-size:11px;overflow:auto;white-space:pre-wrap;">${esc(errStack)}</pre>` : ""}
+          </div>`,
+          textSummary
+        ),
+        tgToken && tgChat
+          ? fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ chat_id: tgChat, text: textSummary.slice(0, 3500) }),
+            })
+              .then((r) => ({ ok: r.ok, status: r.status }))
+              .catch((e) => ({ ok: false, error: String(e) }))
+          : Promise.resolve({ skipped: true }),
+      ]);
+
+      return jsonResponse({ ok: true, emailRes, tgRes });
+    }
+
     // 2. NEW CUSTOMER REVIEW NOTIFICATION
     if (eventType === "review" || body?.order_type === "review") {
       const reviewer = String(body?.customer_name || "A Customer");

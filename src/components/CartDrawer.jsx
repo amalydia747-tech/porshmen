@@ -26,6 +26,8 @@ import {
 } from '../lib/storeSync';
 import { LUXURY_EASE } from './ShowroomReveal';
 import TurnstileWidget, { verifyTurnstileToken } from './TurnstileWidget';
+import PaymentProcessingOverlay from './PaymentProcessingOverlay';
+import { friendlyErrorMessage, reportDevError } from '../utils/errorMonitor';
 
 const MOMO_PROVIDERS = [
   { id: 'mtn', label: 'MTN MoMo', logo: '/icons/payments/mtn.jpg', activeClass: 'bg-[#FFCC00] text-[#050505] border-[#FFCC00]' },
@@ -85,6 +87,7 @@ export default function CartDrawer({
   const [couponError, setCouponError] = useState('');
   const [paymentError, setPaymentError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [processingState, setProcessingState] = useState(null);
   const [turnstileToken, setTurnstileToken] = useState('');
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [paidReceipt, setPaidReceipt] = useState(null);
@@ -181,11 +184,17 @@ export default function CartDrawer({
       },
       callback: (response) => {
         const confirmedRef = response?.reference || paystackRef;
+        setSubmitting(true);
+        setProcessingState({
+          title: 'Confirming Your Payment',
+          subtitle: 'Verifying payment securely with Paystack...',
+        });
         verifyPaystackOrder({
           reference: confirmedRef,
           orderCode,
           orderPayload,
         }).then((res) => {
+          setProcessingState(null);
           setSubmitting(false);
           setPaidReceipt({
             orderCode,
@@ -202,10 +211,12 @@ export default function CartDrawer({
         });
       },
       onClose: () => {
+        setProcessingState(null);
         setSubmitting(false);
       },
     });
 
+    setProcessingState(null);
     handler.openIframe();
   };
 
@@ -220,9 +231,14 @@ export default function CartDrawer({
     }
 
     setSubmitting(true);
+    setProcessingState({
+      title: 'Sending MoMo Prompt',
+      subtitle: 'Sending secure payment request to your phone...',
+    });
     try {
       const check = await verifyTurnstileToken(turnstileToken, 'checkout');
       if (!check.ok) {
+        setProcessingState(null);
         setSubmitting(false);
         setPaymentError(check.message);
         setTurnstileToken('');
@@ -277,14 +293,22 @@ export default function CartDrawer({
       }
 
       if (!res?.ok) {
+        setProcessingState(null);
         setSubmitting(false);
-        setPaymentError(res?.error || 'Could not send MoMo prompt. Check your phone number & network.');
+        reportDevError('DirectMomoCheckout', res?.error || 'MoMo charge failed', { orderCode, provider: momoProvider });
+        setPaymentError(
+          friendlyErrorMessage(
+            res?.error,
+            'Could not send MoMo prompt right now. Please check your number & network or try Card / WhatsApp.'
+          )
+        );
         return;
       }
 
       const providerLabel = MOMO_PROVIDERS.find((p) => p.id === momoProvider)?.label || 'Mobile Money';
 
       if (res.paid) {
+        setProcessingState(null);
         setSubmitting(false);
         setPaidReceipt({
           orderCode,
@@ -301,6 +325,7 @@ export default function CartDrawer({
         return;
       }
 
+      setProcessingState(null);
       setSubmitting(false);
       setMomoSecondsLeft(180);
       setMomoOtp('');
@@ -318,8 +343,15 @@ export default function CartDrawer({
           res.displayText || 'Check your phone now and enter your Mobile Money PIN to approve.',
       });
     } catch (err) {
+      setProcessingState(null);
       setSubmitting(false);
-      setPaymentError(err?.message || 'Unable to start Mobile Money payment. Try Card or WhatsApp below.');
+      reportDevError('DirectMomoCheckoutCatch', err);
+      setPaymentError(
+        friendlyErrorMessage(
+          err,
+          'Unable to start Mobile Money payment right now. Try Card or WhatsApp below.'
+        )
+      );
     }
   };
 
@@ -400,9 +432,14 @@ export default function CartDrawer({
     }
 
     setSubmitting(true);
+    setProcessingState({
+      title: 'Opening Secure Card Form',
+      subtitle: 'Connecting to Paystack Ghana...',
+    });
     try {
       const check = await verifyTurnstileToken(turnstileToken, 'checkout');
       if (!check.ok) {
+        setProcessingState(null);
         setSubmitting(false);
         setPaymentError(check.message);
         setTurnstileToken('');
@@ -447,8 +484,15 @@ export default function CartDrawer({
 
       await launchPaystackCardModal(orderCode, paystackRef, paystackEmail, orderItems, orderPayload, ['card', 'bank', 'mobile_money']);
     } catch (err) {
+      setProcessingState(null);
       setSubmitting(false);
-      setPaymentError(err?.message || 'Unable to launch card checkout. You can use Mobile Money or WhatsApp below.');
+      reportDevError('PaystackCardCheckout', err);
+      setPaymentError(
+        friendlyErrorMessage(
+          err,
+          'Unable to open card checkout right now. You can use Mobile Money or WhatsApp below.'
+        )
+      );
     }
   };
 
@@ -456,9 +500,14 @@ export default function CartDrawer({
     if (submitting || items.length === 0) return;
     setPaymentError('');
     setSubmitting(true);
+    setProcessingState({
+      title: 'Placing Your Order',
+      subtitle: 'Saving your order & opening WhatsApp...',
+    });
 
     const check = await verifyTurnstileToken(turnstileToken, 'checkout');
     if (!check.ok) {
+      setProcessingState(null);
       setSubmitting(false);
       setPaymentError(check.message);
       setTurnstileToken('');
@@ -516,18 +565,27 @@ export default function CartDrawer({
       'Please confirm total & MoMo/payment details!',
     ].filter((x) => x !== null);
 
+    setProcessingState(null);
     setSubmitting(false);
     window.open(buildStoreWhatsAppUrl(lines.join('\n'), settings?.whatsapp_number), '_blank', 'noopener,noreferrer');
   };
 
   return (
+    <>
+    <PaymentProcessingOverlay
+      open={Boolean(processingState)}
+      title={processingState?.title}
+      subtitle={processingState?.subtitle}
+    />
     <AnimatePresence>
       {open && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          onClick={onClose}
+          onClick={() => {
+            if (!submitting && !processingState) onClose();
+          }}
           data-lenis-prevent
           className="fixed inset-0 z-[100] bg-[#1F1218]/55  flex justify-end"
         >
@@ -1107,5 +1165,6 @@ export default function CartDrawer({
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 }
