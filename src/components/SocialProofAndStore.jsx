@@ -135,16 +135,17 @@ export default function SocialProofAndStore({
         </div>
         <DrawGoldRule />
 
-        {/* 3 Solid Rich Pink (#D81B60) Trust Cards With Bespoke Luxury Geometric Art */}
-        <div className="mt-7 md:mt-10 grid grid-cols-1 sm:grid-cols-3 gap-3.5 sm:gap-5">
+        {/* 3 Solid Rich Pink (#D81B60) Trust Cards — Compact 2+1 Bento Grid on Mobile, 3-Col on Desktop */}
+        <div className="mt-7 md:mt-10 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-5">
           {pillars.map((pillar, idx) => {
             const Icon = idx === 0 ? ShieldCheck : idx === 1 ? Truck : Gift;
             const Art = idx === 0 ? CrystalFacetArt : idx === 1 ? CoutureArchArt : PrismMeshArt;
+            const spanFullOnMobile = pillars.length === 3 && idx === 2 ? 'col-span-2 sm:col-span-1' : '';
             return (
               <EditorialRise
                 key={pillar.title}
                 delay={idx * 0.07}
-                className="relative overflow-hidden bg-[#D81B60] text-white border-t-4 border-t-[#EF232A] p-5 sm:p-7 flex flex-col justify-between gap-4 shadow-[0_12px_30px_rgba(216,27,96,0.18)]"
+                className={`relative overflow-hidden bg-[#D81B60] text-white border-t-4 border-t-[#EF232A] p-3.5 sm:p-7 flex flex-col justify-between gap-3 sm:gap-4 shadow-[0_12px_30px_rgba(216,27,96,0.18)] ${spanFullOnMobile}`}
               >
                 {/* Bespoke Geometric Print Artwork */}
                 <Art
@@ -153,25 +154,25 @@ export default function SocialProofAndStore({
                   opacity={0.22}
                   className={
                     idx === 1
-                      ? 'absolute bottom-0 right-0 w-36 sm:w-44 h-36 sm:h-44'
-                      : 'absolute top-0 right-0 w-36 sm:w-44 h-36 sm:h-44'
+                      ? 'absolute bottom-0 right-0 w-24 sm:w-44 h-24 sm:h-44'
+                      : 'absolute top-0 right-0 w-24 sm:w-44 h-24 sm:h-44'
                   }
                 />
 
                 <div className="relative z-10 flex items-center justify-between gap-2">
-                  <div className="w-10 h-10 bg-white text-[#D81B60] flex items-center justify-center flex-shrink-0">
-                    <Icon className="w-5 h-5" />
+                  <div className="w-8 h-8 sm:w-10 sm:h-10 bg-white text-[#D81B60] flex items-center justify-center flex-shrink-0">
+                    <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                   </div>
-                  <span className="font-royal text-xs font-bold tracking-[0.22em] text-white/75">
+                  <span className="font-royal text-[10.5px] sm:text-xs font-bold tracking-[0.22em] text-white/75">
                     0{idx + 1}
                   </span>
                 </div>
 
-                <div className="relative z-10 space-y-2">
-                  <h3 className="font-editorial text-xl sm:text-[23px] text-white leading-snug">
+                <div className="relative z-10 space-y-1 sm:space-y-2">
+                  <h3 className="font-editorial text-[15.5px] sm:text-[23px] text-white leading-snug">
                     {pillar.title}
                   </h3>
-                  <p className="text-[13px] text-white/90 leading-relaxed">
+                  <p className="text-[11.5px] sm:text-[13px] text-white/90 leading-relaxed">
                     {pillar.desc}
                   </p>
                 </div>
