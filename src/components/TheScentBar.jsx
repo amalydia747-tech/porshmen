@@ -194,11 +194,11 @@ export default function TheScentBar({
               })}
             </div>
 
-            <div className="hidden md:flex items-center gap-2">
+            <div className="flex items-center gap-2">
               {onNavigate && (
                 <button
                   onClick={() => onNavigate('/shop?category=perfume')}
-                  className="bg-[#EF232A] hover:bg-[#D61920] text-white px-4 py-2 text-[11px] uppercase tracking-[0.14em] font-bold transition-colors cursor-pointer mr-1"
+                  className="bg-[#EF232A] hover:bg-[#D61920] text-white px-3.5 sm:px-4 py-2 text-[10.5px] sm:text-[11px] uppercase tracking-[0.14em] font-bold transition-colors cursor-pointer mr-0.5 sm:mr-1 whitespace-nowrap"
                 >
                   Shop All →
                 </button>
@@ -206,14 +206,14 @@ export default function TheScentBar({
               <button
                 onClick={() => scrollShelf(-1)}
                 aria-label="Scroll left"
-                className="w-9 h-9 border border-neutral-300 bg-white hover:border-[#E83E8C] hover:text-[#E83E8C] flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 sm:w-9 sm:h-9 border border-neutral-300 bg-white hover:border-[#E83E8C] hover:text-[#E83E8C] flex items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 onClick={() => scrollShelf(1)}
                 aria-label="Scroll right"
-                className="w-9 h-9 border border-neutral-300 bg-white hover:border-[#E83E8C] hover:text-[#E83E8C] flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 sm:w-9 sm:h-9 border border-neutral-300 bg-white hover:border-[#E83E8C] hover:text-[#E83E8C] flex items-center justify-center transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -223,91 +223,9 @@ export default function TheScentBar({
         <DrawGoldRule />
       </div>
 
-      {/* MOBILE COMPACT 2-COLUMN BOUTIQUE GRID (< md) */}
-      <div className="md:hidden px-3.5 pt-5 grid grid-cols-2 gap-3">
-        {visiblePerfumes.map((item) => {
-          const noteLine = formatCardNotes(item);
-          return (
-            <article
-              key={item.id}
-              onClick={() => openInspector(item)}
-              className="group border border-neutral-200 bg-white flex flex-col justify-between cursor-pointer overflow-hidden"
-            >
-              <div className="relative aspect-[4/4.4] bg-[#F6F6F7] p-3 flex items-center justify-center overflow-hidden">
-                <img
-                  ref={(el) => (cardImgRefs.current[item.id] = el)}
-                  src={item.images.flacon}
-                  alt={item.name}
-                  className="max-h-[86%] max-w-[86%] object-contain"
-                />
-                {!item.inStock ? (
-                  <span className="absolute top-2 left-2 bg-[#1A1115] text-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                    Restocking
-                  </span>
-                ) : item.badge ? (
-                  <span className="absolute top-2 left-2 bg-[#EF232A] text-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider">
-                    {item.badge}
-                  </span>
-                ) : null}
-              </div>
-
-              <div className="p-3 space-y-1.5 bg-white border-t border-neutral-100">
-                <p className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#E83E8C] truncate">
-                  {item.house}
-                </p>
-                <h3 className="font-editorial text-[15px] font-medium text-[#1A1115] leading-snug line-clamp-1">
-                  {item.name}
-                </h3>
-                <p className="text-[10.5px] text-neutral-500 line-clamp-1">{noteLine}</p>
-
-                <div className="pt-2 flex items-center justify-between gap-1">
-                  <span className="text-[13px] font-extrabold text-[#1A1115]">
-                    {formatPrice(item.priceGhs, currency)}
-                  </span>
-                  {item.inStock ? (
-                    <button
-                      onClick={(e) => handleQuickAdd(e, item)}
-                      aria-label={`Add ${item.name} to bag`}
-                      className="bg-[#EF232A] hover:bg-[#D61920] text-white px-2.5 py-1 text-[10.5px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Plus className="w-3 h-3" />
-                      Add
-                    </button>
-                  ) : (
-                    <a
-                      href={buildStoreWhatsAppUrl(
-                        `Hello Porshmens Perfume! Please reserve ${item.name} (${item.house}) for me when the next drop arrives.`,
-                        settings?.whatsapp_number
-                      )}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        logOrderToSupabase({
-                          orderCode: generateOrderCode('RS'),
-                          orderType: 'restock',
-                          deliveryZone: 'Restock Reservation',
-                          items: [{ id: item.id, name: item.name, qty: 1, priceGhs: item.priceGhs }],
-                          totalGhs: item.priceGhs,
-                          currency,
-                        });
-                      }}
-                      className="border border-[#E83E8C] text-[#E83E8C] px-2 py-1 text-[9.5px] font-bold inline-flex items-center gap-0.5"
-                    >
-                      <BellRing className="w-2.5 h-2.5" />
-                      Reserve
-                    </a>
-                  )}
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-
-      {/* DESKTOP HORIZONTAL EDITORIAL GALLERY (md+) WITH BOTTLE ↔ REAL BOX CROSSFADE & SLIDE-UP QUICK ADD */}
+      {/* UNIFIED HORIZONTAL SLIDING GALLERY (MOBILE + DESKTOP) — Matches Desktop Editorial Style */}
       <div
-        className={`hidden md:block relative z-10 mt-8 transition-opacity duration-400 ${
+        className={`relative z-10 mt-6 md:mt-8 transition-opacity duration-400 ${
           selected ? 'opacity-20 pointer-events-none' : 'opacity-100'
         }`}
       >
@@ -318,7 +236,7 @@ export default function TheScentBar({
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerLeave={onPointerUp}
-          className="flex items-stretch gap-6 overflow-x-auto no-scrollbar px-12 pb-4 select-none"
+          className="flex items-stretch gap-3.5 sm:gap-5 md:gap-6 overflow-x-auto no-scrollbar px-4 sm:px-8 md:px-12 pb-4 select-none snap-x snap-mandatory md:snap-none"
         >
           {visiblePerfumes.map((item) => {
             const noteLine = formatCardNotes(item);
@@ -331,12 +249,12 @@ export default function TheScentBar({
                   if (!dragState.current.moved) openInspector(item);
                 }}
                 data-cursor="Inspect"
-                className="group relative flex-shrink-0 w-[268px] lg:w-[282px] border border-neutral-200 hover:border-[#E83E8C] bg-white flex flex-col justify-between cursor-pointer transition-colors duration-300"
+                className="group relative flex-shrink-0 snap-start w-[225px] sm:w-[255px] md:w-[276px] border border-neutral-200 hover:border-[#E83E8C] bg-white flex flex-col justify-between cursor-pointer transition-colors duration-300"
               >
                 {/* Studio Stage with Smooth Cross-Fade to Real Box + Slide-Up Quick Add */}
-                <div className="relative h-[275px] bg-[#F6F6F7] flex items-center justify-center p-6 overflow-hidden">
-                  <div className="absolute top-3 left-3 right-3 z-20 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
-                    <span className="bg-white border border-neutral-200 px-2 py-0.5 text-[#E83E8C]">
+                <div className="relative h-[220px] sm:h-[250px] md:h-[275px] bg-[#F6F6F7] flex items-center justify-center p-4 sm:p-6 overflow-hidden">
+                  <div className="absolute top-2.5 left-2.5 right-2.5 sm:top-3 sm:left-3 sm:right-3 z-20 flex items-center justify-between text-[9px] sm:text-[10px] font-bold uppercase tracking-wider">
+                    <span className="bg-white border border-neutral-200 px-2 py-0.5 text-[#E83E8C] truncate max-w-[58%]">
                       {item.house}
                     </span>
                     {!item.inStock ? (
@@ -353,8 +271,8 @@ export default function TheScentBar({
                     draggable={false}
                     className={`max-h-[82%] w-auto object-contain transition-all duration-500 ${
                       hasBoxed
-                        ? 'group-hover:opacity-0 group-hover:scale-95'
-                        : 'group-hover:-translate-y-2 group-hover:scale-105'
+                        ? 'md:group-hover:opacity-0 md:group-hover:scale-95'
+                        : 'md:group-hover:-translate-y-2 md:group-hover:scale-105'
                     }`}
                   />
 
@@ -363,30 +281,43 @@ export default function TheScentBar({
                       src={item.images.boxed}
                       alt={`${item.name} authentic sealed box`}
                       draggable={false}
-                      className="absolute inset-0 w-full h-full object-cover opacity-0 scale-105 group-hover:opacity-100 group-hover:scale-100 transition-all duration-500"
+                      className="hidden md:block absolute inset-0 w-full h-full object-cover opacity-0 scale-105 group-hover:opacity-100 group-hover:scale-100 transition-all duration-500"
                     />
                   )}
 
-                  {/* Slide-Up Quick Add Bar on Hover */}
+                  {/* Desktop Hover Slide-Up Quick Add Bar */}
                   {item.inStock && (
                     <button
                       type="button"
                       onClick={(e) => handleQuickAdd(e, item)}
-                      className="absolute inset-x-3 bottom-3 z-20 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 bg-[#EF232A] hover:bg-[#D61920] text-white py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
+                      className="hidden md:flex absolute inset-x-3 bottom-3 z-20 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 bg-[#EF232A] hover:bg-[#D61920] text-white py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] items-center justify-center gap-1.5 cursor-pointer shadow-md"
                     >
                       <ShoppingBag className="w-3.5 h-3.5" />
                       Quick Add · {formatPrice(item.priceGhs, currency)}
                     </button>
                   )}
+
+                  {/* Mobile 1-Tap Corner Quick Add Button */}
+                  {item.inStock && (
+                    <button
+                      type="button"
+                      onClick={(e) => handleQuickAdd(e, item)}
+                      aria-label={`Add ${item.name} to bag`}
+                      className="md:hidden absolute bottom-2.5 right-2.5 z-20 bg-[#EF232A] text-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1 shadow-sm cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      Add
+                    </button>
+                  )}
                 </div>
 
                 {/* Editorial Card Footer: Name + Scent Notes + Longevity Micro-Bar */}
-                <div className="p-4 bg-white border-t border-neutral-100 space-y-2">
+                <div className="p-3.5 sm:p-4 bg-white border-t border-neutral-100 space-y-2">
                   <div>
-                    <h3 className="font-editorial text-[20px] text-[#1A1115] leading-snug group-hover:text-[#E83E8C] transition-colors truncate">
+                    <h3 className="font-editorial text-[17.5px] sm:text-[20px] text-[#1A1115] leading-snug group-hover:text-[#E83E8C] transition-colors truncate">
                       {item.name}
                     </h3>
-                    <p className="text-[11.5px] text-neutral-500 mt-0.5 truncate">{noteLine}</p>
+                    <p className="text-[11px] sm:text-[11.5px] text-neutral-500 mt-0.5 truncate">{noteLine}</p>
                   </div>
 
                   {/* Subtle Longevity Micro-Indicator */}
