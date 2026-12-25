@@ -1,5 +1,5 @@
 const SITE_ORIGIN = 'https://porshmensperfume.com';
-const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-porshmens.jpg`;
+const DEFAULT_OG_IMAGE = `${SITE_ORIGIN}/og-porshmens.jpg?v=2`;
 
 function upsertMeta(selector, attrName, attrValue, content) {
   if (typeof document === 'undefined') return;
@@ -99,6 +99,7 @@ export function buildProductJsonLd(product) {
           url,
           priceCurrency: 'GHS',
           price: Number(product.priceGhs || 0),
+          priceValidUntil: `${new Date().getFullYear() + 1}-12-31`,
           availability: product.inStock
             ? 'https://schema.org/InStock'
             : 'https://schema.org/OutOfStock',
@@ -106,6 +107,41 @@ export function buildProductJsonLd(product) {
           seller: {
             '@type': 'Organization',
             name: 'Porshmens Perfume',
+          },
+          shippingDetails: {
+            '@type': 'OfferShippingDetails',
+            shippingRate: {
+              '@type': 'MonetaryAmount',
+              value: '0',
+              currency: 'GHS',
+            },
+            shippingDestination: {
+              '@type': 'DefinedRegion',
+              addressCountry: 'GH',
+            },
+            deliveryTime: {
+              '@type': 'ShippingDeliveryTime',
+              handlingTime: {
+                '@type': 'QuantitativeValue',
+                minValue: 0,
+                maxValue: 1,
+                unitCode: 'DAY',
+              },
+              transitTime: {
+                '@type': 'QuantitativeValue',
+                minValue: 0,
+                maxValue: 2,
+                unitCode: 'DAY',
+              },
+            },
+          },
+          hasMerchantReturnPolicy: {
+            '@type': 'MerchantReturnPolicy',
+            applicableCountry: 'GH',
+            returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+            merchantReturnDays: 2,
+            returnMethod: 'https://schema.org/ReturnByMail',
+            returnFees: 'https://schema.org/FreeReturn',
           },
         },
       },
