@@ -110,10 +110,10 @@ export function ResellerBudgetTeaser({ onJumpTo }) {
   };
 
   return (
-    <section className="py-5 sm:py-7 bg-white">
-      <div className="max-w-[1440px] mx-auto px-3.5 sm:px-8 md:px-12">
+    <section className="py-3.5 sm:py-6 bg-white overflow-x-hidden">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-8 md:px-12">
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-40px' }}
           transition={{ duration: 0.55, ease: LUXURY_EASE }}
@@ -123,16 +123,16 @@ export function ResellerBudgetTeaser({ onJumpTo }) {
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') scrollToBudget();
           }}
-          className="group relative overflow-hidden bg-[#1A1115] text-white border-l-4 border-l-[#EF232A] p-4 sm:p-6 md:px-8 md:py-6 cursor-pointer shadow-[0_14px_34px_rgba(26,17,21,0.16)]"
+          className="group relative overflow-hidden bg-[#1A1115] text-white border-l-4 border-l-[#EF232A] px-3.5 py-3 sm:p-6 md:px-8 md:py-5 cursor-pointer shadow-[0_12px_30px_rgba(26,17,21,0.16)]"
         >
           {/* Editorial Photo Backdrop */}
           <img
             src="/assets/brand/wholesale-perfume-banner.webp"
             alt="Porshmens Perfume Wholesale Stock"
             loading="lazy"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-35 group-hover:scale-105 transition-transform duration-700 pointer-events-none"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-40 group-hover:scale-105 transition-transform duration-700 pointer-events-none"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#1A1115] via-[#1A1115]/88 to-[#1A1115]/55 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#1A1115]/95 via-[#1A1115]/82 to-[#1A1115]/50 pointer-events-none" />
 
           {/* Subtle Shimmer Sweep */}
           <motion.div
@@ -143,40 +143,32 @@ export function ResellerBudgetTeaser({ onJumpTo }) {
             className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#E83E8C]/20 to-transparent skew-x-[-20deg]"
           />
 
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5 sm:gap-5">
-            <div className="space-y-1.5 min-w-0">
-              <div className="inline-flex items-center gap-2 text-[9.5px] sm:text-[10.5px] font-bold uppercase tracking-[0.2em] text-[#FF8DC2]">
-                <span className="w-2 h-2 rounded-full bg-[#EF232A] animate-pulse" />
-                Start Your Own Perfume Business
+          {/* Horizontal Banner Row on BOTH Mobile & Desktop */}
+          <div className="relative z-10 flex flex-row items-center justify-between gap-2.5 sm:gap-5">
+            <div className="space-y-1 min-w-0 flex-1">
+              <div className="inline-flex items-center gap-1.5 text-[8.5px] sm:text-[10.5px] font-bold uppercase tracking-[0.16em] sm:tracking-[0.2em] text-[#FF8DC2]">
+                <span className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#EF232A] animate-pulse shrink-0" />
+                <span className="truncate">Start Your Perfume Business</span>
               </div>
-              <h3 className="font-royal text-lg sm:text-2xl md:text-[26px] font-semibold leading-tight text-white">
-                Got{' '}
-                <span className="text-[#FF8DC2]">GHS 1,000</span>,{' '}
-                <span className="text-[#FF8DC2]">GHS 2,000</span> or More?{' '}
-                <span className="font-editorial italic font-normal text-white/90">
-                  Let Portia Pack Fast-Selling Stock for You.
+              <h3 className="font-royal text-[13.5px] sm:text-2xl md:text-[26px] font-semibold leading-snug sm:leading-tight text-white">
+                Got <span className="text-[#FF8DC2]">₵1,000</span>,{' '}
+                <span className="text-[#FF8DC2]">₵2,000</span>+?{' '}
+                <span className="font-editorial italic font-normal text-white/95">
+                  Let Portia Pack Your Stock.
                 </span>
               </h3>
-              <p className="text-[11.5px] sm:text-xs text-white/80 max-w-2xl leading-relaxed">
+              <p className="hidden sm:block text-xs text-white/80 max-w-2xl leading-relaxed">
                 Pick your wholesale budget and let us curate original sealed perfumes that move fast — delivered nationwide across Ghana.
+              </p>
+              <p className="sm:hidden text-[10px] text-white/75 truncate">
+                Wholesale original sealed scents · Nationwide Ghana
               </p>
             </div>
 
-            <div className="flex items-center justify-between md:justify-end gap-2.5 shrink-0">
-              <div className="flex items-center gap-1.5 sm:hidden">
-                {['1,000', '2,000', '5,000+'].map((amt) => (
-                  <span
-                    key={amt}
-                    className="px-2 py-1 text-[9.5px] font-bold bg-black/45 border border-white/20 text-white/95 whitespace-nowrap"
-                  >
-                    ₵{amt}
-                  </span>
-                ))}
-              </div>
-
-              <span className="bg-[#EF232A] group-hover:bg-[#D61920] text-white px-4 sm:px-5 py-2.5 sm:py-3 text-[10.5px] sm:text-[11.5px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-2 transition-colors whitespace-nowrap">
-                Pick My Budget
-                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="bg-[#EF232A] group-hover:bg-[#D61920] text-white px-2.5 sm:px-5 py-2 sm:py-3 text-[9.5px] sm:text-[11.5px] font-bold uppercase tracking-[0.1em] sm:tracking-[0.14em] inline-flex items-center gap-1 sm:gap-2 transition-colors whitespace-nowrap shadow-md">
+                <span>Pick Budget</span>
+                <ArrowRight className="w-3 h-3 sm:w-3.5 sm:h-3.5 transition-transform group-hover:translate-x-1" />
               </span>
             </div>
           </div>
@@ -271,8 +263,8 @@ export default function ResellerBudgetBanner({
       transition={{ duration: 0.6, ease: LUXURY_EASE }}
       className="relative overflow-hidden bg-[#1A1115] text-white border border-neutral-800 border-t-4 border-t-[#E83E8C] shadow-[0_20px_50px_rgba(26,17,21,0.18)] scroll-mt-24"
     >
-      {/* TOP LUXURY WHOLESALE EDITORIAL PHOTO BANNER */}
-      <div className="relative h-52 sm:h-64 md:h-72 w-full overflow-hidden">
+      {/* TOP LUXURY WHOLESALE EDITORIAL PHOTO BANNER — Horizontal Landscape Aspect on Mobile & Desktop */}
+      <div className="relative aspect-[16/7] sm:aspect-auto sm:h-60 md:h-72 w-full overflow-hidden">
         <motion.img
           src="/assets/brand/wholesale-perfume-banner.webp"
           alt="Porshmens Perfume Wholesale Luxury Collection"
@@ -282,7 +274,7 @@ export default function ResellerBudgetBanner({
           transition={{ duration: 1.1, ease: LUXURY_EASE }}
           className="w-full h-full object-cover object-center"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1A1115] via-[#1A1115]/55 to-[#1A1115]/25" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#1A1115]/92 via-[#1A1115]/60 to-[#1A1115]/25 sm:bg-gradient-to-t sm:from-[#1A1115] sm:via-[#1A1115]/55 sm:to-[#1A1115]/25" />
 
         {/* Animated Shimmer Line */}
         <motion.div
@@ -293,41 +285,45 @@ export default function ResellerBudgetBanner({
           className="pointer-events-none absolute top-0 left-0 h-[3px] w-1/2 bg-gradient-to-r from-transparent via-[#FF99C8] to-transparent z-20"
         />
 
-        <div className="absolute inset-x-0 bottom-0 p-4 sm:p-7 md:px-10 md:pb-6 flex flex-col justify-end">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 bg-[#D81B60]/90 text-white text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.2em] w-fit mb-2">
-            <Briefcase className="w-3.5 h-3.5" />
-            Wholesale &amp; Start Your Own Perfume Shop
+        <div className="absolute inset-0 p-3.5 sm:p-7 md:px-10 md:pb-6 flex flex-col justify-end">
+          <div className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 bg-[#D81B60]/90 text-white text-[8.5px] sm:text-[10px] font-bold uppercase tracking-[0.16em] sm:tracking-[0.2em] w-fit mb-1.5 sm:mb-2">
+            <Briefcase className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            Wholesale &amp; Start Your Perfume Shop
           </div>
-          <h2 className="font-royal text-2xl sm:text-4xl md:text-[42px] font-semibold leading-[1.08] text-white max-w-3xl">
+          <h2 className="font-royal text-lg sm:text-4xl md:text-[42px] font-semibold leading-[1.1] text-white max-w-3xl">
             What&apos;s Your Budget?{' '}
             <span className="font-editorial italic font-normal text-[#FF8DC2]">
-              Let Portia Pack Fast-Selling Stock for You.
+              Let Portia Pack Fast-Selling Stock.
             </span>
           </h2>
         </div>
       </div>
 
       {/* INTERACTIVE BUDGET + BRAND PACKER BODY */}
-      <div className="relative z-10 p-4 sm:p-7 md:p-10 pt-3 sm:pt-5 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-7 items-start">
+      <div className="relative z-10 p-3.5 sm:p-7 md:p-10 pt-3 sm:pt-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-7 items-start">
         {/* LEFT: Budget Picker + Brand Focus */}
-        <div className="lg:col-span-7 space-y-5 min-w-0">
-          <p className="text-xs sm:text-[13.5px] text-white/80 leading-relaxed max-w-xl">
+        <div className="lg:col-span-7 space-y-3.5 sm:space-y-5 min-w-0">
+          <p className="text-[11.5px] sm:text-[13.5px] text-white/80 leading-relaxed max-w-xl">
             Starting a perfume business on WhatsApp, campus, TikTok, or a boutique? Tap your
-            budget and preferred brands below — Portia will pack profitable, factory-sealed
+            budget and preferred brands — Portia will pack profitable, factory-sealed
             bestsellers at wholesale rates with nationwide Ghana delivery.
           </p>
 
-          {/* 1. Interactive Budget Pills */}
-          <div className="space-y-2.5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/65 flex items-center gap-1.5">
-              <Wallet className="w-3.5 h-3.5 text-[#E83E8C]" />
-              1. Tap Your Wholesale Budget
-            </p>
+          {/* 1. Interactive Budget Pills — Horizontal Snap Rail on Mobile, 5-Col Grid on Desktop */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.18em] text-white/65 flex items-center gap-1.5">
+                <Wallet className="w-3.5 h-3.5 text-[#E83E8C]" />
+                1. Tap Your Wholesale Budget
+              </p>
+              <span className="sm:hidden text-[9px] font-semibold uppercase tracking-[0.14em] text-[#FF8DC2]/80">
+                Swipe →
+              </span>
+            </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              {BUDGET_PRESETS.map((preset, idx) => {
+            <div className="flex gap-2 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-0.5 sm:grid sm:grid-cols-5 sm:overflow-visible">
+              {BUDGET_PRESETS.map((preset) => {
                 const active = selectedId === preset.id;
-                const isCustomLast = idx === BUDGET_PRESETS.length - 1;
                 return (
                   <button
                     key={preset.id}
@@ -336,9 +332,7 @@ export default function ResellerBudgetBanner({
                       fragranceSound.playCrystalClink();
                       setSelectedId(preset.id);
                     }}
-                    className={`relative px-3 py-2.5 sm:py-3 text-left sm:text-center border transition-colors cursor-pointer overflow-hidden ${
-                      isCustomLast ? 'col-span-2 sm:col-span-1' : ''
-                    } ${
+                    className={`relative shrink-0 snap-start min-w-[104px] sm:min-w-0 px-3 py-2.5 sm:py-3 text-center border transition-colors cursor-pointer overflow-hidden ${
                       active
                         ? 'border-[#FF8DC2] text-white'
                         : 'border-white/15 bg-white/5 text-white/80 hover:bg-white/10 hover:border-white/30'
@@ -351,11 +345,11 @@ export default function ResellerBudgetBanner({
                         className="absolute inset-0 bg-gradient-to-br from-[#D81B60] to-[#EF232A] z-0"
                       />
                     )}
-                    <span className="relative z-10 block text-xs sm:text-[13px] font-extrabold tracking-wide">
+                    <span className="relative z-10 block text-xs sm:text-[13px] font-extrabold tracking-wide whitespace-nowrap">
                       {preset.label}
                     </span>
                     <span
-                      className={`relative z-10 block text-[9.5px] mt-0.5 ${
+                      className={`relative z-10 block text-[9px] sm:text-[9.5px] mt-0.5 whitespace-nowrap ${
                         active ? 'text-white/90 font-semibold' : 'text-white/55'
                       }`}
                     >
@@ -475,21 +469,21 @@ export default function ResellerBudgetBanner({
               </motion.div>
             </AnimatePresence>
 
-            {/* Direct Contact Buttons */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-neutral-200">
+            {/* Direct Contact Buttons — Side-by-Side Horizontally on Mobile & Desktop */}
+            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-neutral-200">
               <button
                 type="button"
                 disabled={sending}
                 onClick={handleSendBudget}
-                className="w-full bg-[#EF232A] hover:bg-[#D61920] disabled:opacity-60 text-white py-3 px-4 text-[11px] font-bold uppercase tracking-[0.12em] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="w-full bg-[#EF232A] hover:bg-[#D61920] disabled:opacity-60 text-white py-2.5 sm:py-3 px-2.5 sm:px-4 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.08em] sm:tracking-[0.12em] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <MessageCircle className="w-4 h-4 shrink-0" />
-                {sending ? 'Opening WhatsApp...' : 'WhatsApp Portia'}
+                <MessageCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+                {sending ? 'Opening...' : 'WhatsApp Portia'}
               </button>
 
               <a
                 href={`tel:+${cleanCallPhone}`}
-                className="w-full bg-[#1A1115] hover:bg-[#D81B60] text-white py-3 px-4 text-[11px] font-bold uppercase tracking-[0.12em] inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+                className="w-full bg-[#1A1115] hover:bg-[#D81B60] text-white py-2.5 sm:py-3 px-2.5 sm:px-4 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.08em] sm:tracking-[0.12em] inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
               >
                 <PhoneCall className="w-3.5 h-3.5 shrink-0" />
                 Call Portia
