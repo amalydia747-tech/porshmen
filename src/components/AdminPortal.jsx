@@ -2002,7 +2002,7 @@ export default function AdminPortal() {
     () =>
       Number(
         confirmedOrders
-          .filter((o) => o.payment_method === 'paystack')
+          .filter((o) => o.payment_method === 'paystack' && o.payment_status === 'paid')
           .reduce((s, o) => s + calcPaystackFee(o.total_ghs), 0)
           .toFixed(2)
       ),
@@ -3027,9 +3027,23 @@ export default function AdminPortal() {
                                     ? `GHS ${Number(order.total_ghs).toLocaleString()}`
                                     : 'Quote'}
                                 </p>
-                                {order.payment_method === 'paystack' && (
+                                {order.payment_status === 'paid' || order.status === 'paid' ? (
                                   <span className="inline-block mt-1 rounded-full bg-[#047857] text-white border border-[#065F46] px-2.5 py-0.5 text-[9.5px] font-bold">
-                                    Paystack {order.payment_channel || 'Paid'}
+                                    {order.payment_method === 'paystack'
+                                      ? `Paystack ${order.payment_channel || 'MoMo'} · PAID`
+                                      : 'PAID'}
+                                  </span>
+                                ) : order.payment_status === 'paid_test' ? (
+                                  <span className="inline-block mt-1 rounded-full bg-amber-600 text-white px-2.5 py-0.5 text-[9.5px] font-bold">
+                                    Test Paid (Sandbox)
+                                  </span>
+                                ) : order.payment_method === 'paystack' ? (
+                                  <span className="inline-block mt-1 rounded-full bg-[#B45309] text-white px-2.5 py-0.5 text-[9.5px] font-bold">
+                                    Paystack · Unpaid
+                                  </span>
+                                ) : (
+                                  <span className="inline-block mt-1 rounded-full bg-neutral-200 text-neutral-700 px-2.5 py-0.5 text-[9.5px] font-bold">
+                                    Unpaid / On Delivery
                                   </span>
                                 )}
                                 {order.payment_reference && (
@@ -3126,6 +3140,19 @@ export default function AdminPortal() {
                                   <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${isLight ? typeMeta.light : typeMeta.dark}`}>
                                     {typeMeta.label}
                                   </span>
+                                  {order.payment_status === 'paid' || order.status === 'paid' ? (
+                                    <span className="rounded-full bg-[#047857] text-white px-2 py-0.5 text-[9.5px] font-bold uppercase">
+                                      PAID
+                                    </span>
+                                  ) : order.payment_status === 'paid_test' ? (
+                                    <span className="rounded-full bg-amber-600 text-white px-2 py-0.5 text-[9.5px] font-bold uppercase">
+                                      Test Paid
+                                    </span>
+                                  ) : (
+                                    <span className="rounded-full bg-[#B45309] text-white px-2 py-0.5 text-[9.5px] font-bold uppercase">
+                                      Unpaid
+                                    </span>
+                                  )}
                                 </div>
                                 <p className="text-sm font-semibold mt-0.5">
                                   {order.customer_name || 'Web Shopper'} {order.customer_phone ? `· ${order.customer_phone}` : ''}
@@ -6084,10 +6111,9 @@ export default function AdminPortal() {
           selectedOrder.customer_email && !String(selectedOrder.customer_email).toLowerCase().startsWith('order.')
             ? selectedOrder.customer_email
             : '';
+        const isTestPaid = selectedOrder.payment_status === 'paid_test';
         const isPaid =
           selectedOrder.payment_status === 'paid' ||
-          selectedOrder.payment_status === 'paid_test' ||
-          selectedOrder.payment_method === 'paystack' ||
           selectedOrder.status === 'paid';
         const orderItems = Array.isArray(selectedOrder.items) ? selectedOrder.items : [];
         const itemsSum = orderItems.reduce(
@@ -6098,7 +6124,7 @@ export default function AdminPortal() {
         const copyRiderSlip = () => {
           const slip = [
             `PORSHMENS PERFUME · DISPATCH SLIP`,
-            `Order: ${selectedOrder.order_code} (${isPaid ? 'PAID' : 'PAY ON DELIVERY'})`,
+            `Order: ${selectedOrder.order_code} (${isPaid ? 'PAID' : isTestPaid ? 'TEST PAYMENT' : 'UNPAID / PAY ON DELIVERY'})`,
             `Customer: ${selectedOrder.customer_name || 'Web Shopper'}`,
             selectedOrder.customer_phone ? `Phone: ${selectedOrder.customer_phone}` : null,
             `Delivery: ${selectedOrder.delivery_zone || 'Nationwide Delivery'}`,
@@ -6141,10 +6167,10 @@ export default function AdminPortal() {
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[10.5px] font-bold text-white ${
-                        isPaid ? 'bg-[#047857]' : 'bg-[#B45309]'
+                        isPaid ? 'bg-[#047857]' : isTestPaid ? 'bg-amber-600' : 'bg-[#B45309]'
                       }`}
                     >
-                      {isPaid ? 'Paid' : 'Unpaid / Pay on Delivery'}
+                      {isPaid ? 'Paid' : isTestPaid ? 'Test Paid (Not Real Money)' : 'Unpaid / Pay on Delivery'}
                     </span>
                   </div>
                   <p className={`text-xs mt-1 ${ui.textMuted}`}>

@@ -260,7 +260,9 @@ Deno.serve(async (req: Request) => {
 
     const customerSmsMsg = isWholesale
       ? `Porshmens Perfume: Thank you ${customerName}! We received your wholesale request ${orderCode}. Portia will reply shortly on WhatsApp 0553241877.`
-      : `Porshmens Perfume: Thank you ${customerName}! Your order ${orderCode} (GHS ${totalGhs.toLocaleString()}${isPaid ? " · PAID" : ""}) is confirmed. WhatsApp Portia: 0553241877.`;
+      : isPaid
+        ? `Porshmens Perfume: Payment confirmed! Order ${orderCode} (GHS ${totalGhs.toLocaleString()} · PAID) is now being prepared. WhatsApp Portia: 0553241877.`
+        : `Porshmens Perfume: Thank you ${customerName}! We received your order ${orderCode} (GHS ${totalGhs.toLocaleString()} · Unpaid / Pay on Delivery). WhatsApp Portia: 0553241877.`;
 
     const resolveEmailImg = (raw: unknown): string => {
       const s = String(raw || "").trim();
