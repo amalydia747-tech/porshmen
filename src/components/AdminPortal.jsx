@@ -46,6 +46,7 @@ import {
   Layers,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import DeleteConfirmModal from './DeleteConfirmModal';
 import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
 import {
   DEFAULT_STORE,
@@ -434,6 +435,8 @@ export default function AdminPortal() {
   const [selectedCustomerKeys, setSelectedCustomerKeys] = useState([]);
   const [deleteCustomerTarget, setDeleteCustomerTarget] = useState(null);
   const [deletingCustomerBusy, setDeletingCustomerBusy] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState(null);
+  const [confirmBusy, setConfirmBusy] = useState(false);
   const [manualOrderOpen, setManualOrderOpen] = useState(false);
   const [manualOrder, setManualOrder] = useState({
     customer_name: '',
@@ -869,16 +872,39 @@ export default function AdminPortal() {
     }
   };
 
-  const deleteCategory = async (cat) => {
+  const openConfirmDialog = (config) => {
+    setConfirmDialog(config);
+  };
+
+  const runConfirmDialogAction = async (fn) => {
+    if (!fn) return;
+    setConfirmBusy(true);
+    try {
+      await fn();
+      setConfirmDialog(null);
+    } finally {
+      setConfirmBusy(false);
+    }
+  };
+
+  const deleteCategory = (cat) => {
     if (!supabase) return;
     if (['perfume', 'giftset', 'spray'].includes(cat.slug)) {
       flash('Core categories (Perfumes, Gift Sets, Body Sprays) cannot be deleted.');
       return;
     }
-    if (!window.confirm(`Delete category "${cat.name}"?`)) return;
-    await supabase.from('porshmens_categories').delete().eq('id', cat.id);
-    flash(`Removed category "${cat.name}"`);
-    loadAdminData();
+    openConfirmDialog({
+      eyebrow: 'Delete Category',
+      title: `Delete "${cat.name}"?`,
+      highlight: `Category · ${cat.name}`,
+      description: 'This permanently removes the custom category from your storefront filters.',
+      confirmLabel: 'Delete Category',
+      onConfirm: async () => {
+        await supabase.from('porshmens_categories').delete().eq('id', cat.id);
+        flash(`Removed category "${cat.name}"`);
+        loadAdminData();
+      },
+    });
   };
 
   const handleLogin = async (e) => {
@@ -1022,14 +1048,23 @@ export default function AdminPortal() {
     flash(`${prod.name} ${next ? 'added to' : 'removed from'} Birthday Surprise Box`);
   };
 
-  const deleteAsset = async (asset) => {
-    if (!supabase || !window.confirm(`Delete asset "${asset.name}" from library?`)) return;
-    if (asset.storage_path && !String(asset.storage_path).startsWith('cloudinary:')) {
-      await supabase.storage.from('porshmens-media').remove([asset.storage_path]);
-    }
-    await supabase.from('porshmens_assets').delete().eq('id', asset.id);
-    setAssets((prev) => prev.filter((a) => a.id !== asset.id));
-    flash(`Deleted asset "${asset.name}"`);
+  const deleteAsset = (asset) => {
+    if (!supabase) return;
+    openConfirmDialog({
+      eyebrow: 'Delete Media Asset',
+      title: 'Delete image from library?',
+      highlight: asset.name || 'Media Asset',
+      description: 'This removes the file from your Media Library permanently.',
+      confirmLabel: 'Delete Asset',
+      onConfirm: async () => {
+        if (asset.storage_path && !String(asset.storage_path).startsWith('cloudinary:')) {
+          await supabase.storage.from('porshmens-media').remove([asset.storage_path]);
+        }
+        await supabase.from('porshmens_assets').delete().eq('id', asset.id);
+        setAssets((prev) => prev.filter((a) => a.id !== asset.id));
+        flash(`Deleted asset "${asset.name}"`);
+      },
+    });
   };
 
   const assignAssetToStore = async (asset, field, label) => {
@@ -1228,11 +1263,20 @@ export default function AdminPortal() {
     flash(`${prod.name} stock updated`);
   };
 
-  const deleteProduct = async (prod) => {
-    if (!supabase || !window.confirm(`Delete "${prod.name}" from the live store?`)) return;
-    await supabase.from('porshmens_products').delete().eq('id', prod.id);
-    setProducts((prev) => prev.filter((p) => p.id !== prod.id));
-    flash(`Removed "${prod.name}"`);
+  const deleteProduct = (prod) => {
+    if (!supabase) return;
+    openConfirmDialog({
+      eyebrow: 'Remove Product',
+      title: 'Delete product from live store?',
+      highlight: `${prod.name}${Number(prod.price_ghs || 0) > 0 ? ` · GHS ${Number(prod.price_ghs).toLocaleString()}` : ''}`,
+      description: 'This permanently removes this item from your live catalog and storefront.',
+      confirmLabel: 'Remove Product',
+      onConfirm: async () => {
+        await supabase.from('porshmens_products').delete().eq('id', prod.id);
+        setProducts((prev) => prev.filter((p) => p.id !== prod.id));
+        flash(`Removed "${prod.name}"`);
+      },
+    });
   };
 
   // --- ORDERS CRUD + ARKESEL SMS STATUS ALERTS + EXCEL CSV EXPORT ---
@@ -1292,29 +1336,33 @@ export default function AdminPortal() {
     return { ok: true, deletedIds };
   };
 
-  const deleteOrder = async (order) => {
-    if (
-      !supabase ||
-      !window.confirm(
-        `Delete order ${order.order_code} (${order.customer_name || 'Web Shopper'})? This cannot be undone.`
-      )
-    ) {
-      return;
-    }
-    setDeletingOrderId(order.id);
-    try {
-      const res = await runVerifiedDelete('porshmens_orders', [order.id]);
-      if (!res.ok) {
-        flash(`Could not delete order: ${res.error}`);
-        return;
-      }
-      setOrders((prev) => prev.filter((o) => o.id !== order.id));
-      setSelectedOrderIds((prev) => prev.filter((id) => id !== order.id));
-      setSelectedOrder((prev) => (prev && prev.id === order.id ? null : prev));
-      flash(`Deleted order ${order.order_code}`);
-    } finally {
-      setDeletingOrderId(null);
-    }
+  const deleteOrder = (order) => {
+    if (!supabase || !order) return;
+    openConfirmDialog({
+      eyebrow: 'Delete Order',
+      title: `Delete order ${order.order_code}?`,
+      highlight: `${order.order_code} · ${order.customer_name || 'Web Shopper'}${
+        Number(order.total_ghs || 0) > 0 ? ` · GHS ${Number(order.total_ghs).toLocaleString()}` : ''
+      }`,
+      description: 'This permanently deletes the order from your dashboard and sales totals. This cannot be undone.',
+      confirmLabel: `Delete ${order.order_code}`,
+      onConfirm: async () => {
+        setDeletingOrderId(order.id);
+        try {
+          const res = await runVerifiedDelete('porshmens_orders', [order.id]);
+          if (!res.ok) {
+            flash(`Could not delete order: ${res.error}`);
+            return;
+          }
+          setOrders((prev) => prev.filter((o) => o.id !== order.id));
+          setSelectedOrderIds((prev) => prev.filter((id) => id !== order.id));
+          setSelectedOrder((prev) => (prev && prev.id === order.id ? null : prev));
+          flash(`Deleted order ${order.order_code}`);
+        } finally {
+          setDeletingOrderId(null);
+        }
+      },
+    });
   };
 
   const toggleSelectOrder = (orderId) => {
@@ -1334,33 +1382,41 @@ export default function AdminPortal() {
     }
   };
 
-  const handleBulkDeleteOrders = async () => {
+  const handleBulkDeleteOrders = () => {
     if (!supabase) return;
     const visibleSet = new Set(filteredOrders.map((o) => o.id));
     const targetIds = selectedOrderIds.filter((id) => visibleSet.has(id));
     if (targetIds.length === 0) return;
-    if (
-      !window.confirm(
-        `Permanently delete ${targetIds.length} selected order${targetIds.length === 1 ? '' : 's'}? This cannot be undone.`
-      )
-    ) {
-      return;
-    }
-    setBulkDeletingOrders(true);
-    try {
-      const res = await runVerifiedDelete('porshmens_orders', targetIds);
-      if (!res.ok) {
-        flash(`Bulk delete failed: ${res.error}`);
-        return;
-      }
-      const deletedSet = new Set(res.deletedIds);
-      setOrders((prev) => prev.filter((o) => !deletedSet.has(o.id)));
-      setSelectedOrderIds((prev) => prev.filter((id) => !deletedSet.has(id)));
-      setSelectedOrder((prev) => (prev && deletedSet.has(prev.id) ? null : prev));
-      flash(`Deleted ${res.deletedIds.length} order${res.deletedIds.length === 1 ? '' : 's'}`);
-    } finally {
-      setBulkDeletingOrders(false);
-    }
+    const totalValue = filteredOrders
+      .filter((o) => targetIds.includes(o.id))
+      .reduce((sum, o) => sum + Number(o.total_ghs || 0), 0);
+
+    openConfirmDialog({
+      eyebrow: 'Bulk Delete Orders',
+      title: `Delete ${targetIds.length} selected order${targetIds.length === 1 ? '' : 's'}?`,
+      highlight: `${targetIds.length} order${targetIds.length === 1 ? '' : 's'} selected${
+        totalValue > 0 ? ` · Combined total GHS ${totalValue.toLocaleString()}` : ''
+      }`,
+      description: 'Every selected order will be permanently deleted from your database. This cannot be undone.',
+      confirmLabel: `Delete ${targetIds.length} Order${targetIds.length === 1 ? '' : 's'}`,
+      onConfirm: async () => {
+        setBulkDeletingOrders(true);
+        try {
+          const res = await runVerifiedDelete('porshmens_orders', targetIds);
+          if (!res.ok) {
+            flash(`Bulk delete failed: ${res.error}`);
+            return;
+          }
+          const deletedSet = new Set(res.deletedIds);
+          setOrders((prev) => prev.filter((o) => !deletedSet.has(o.id)));
+          setSelectedOrderIds((prev) => prev.filter((id) => !deletedSet.has(id)));
+          setSelectedOrder((prev) => (prev && deletedSet.has(prev.id) ? null : prev));
+          flash(`Deleted ${res.deletedIds.length} order${res.deletedIds.length === 1 ? '' : 's'}`);
+        } finally {
+          setBulkDeletingOrders(false);
+        }
+      },
+    });
   };
 
   const exportOrdersCsv = () => {
@@ -1651,11 +1707,20 @@ export default function AdminPortal() {
     loadAdminData();
   };
 
-  const deleteReel = async (reel) => {
-    if (!supabase || !window.confirm(`Delete reel "${reel.title}"?`)) return;
-    await supabase.from('porshmens_reels').delete().eq('id', reel.id);
-    setReels((prev) => prev.filter((r) => r.id !== reel.id));
-    flash('Reel removed');
+  const deleteReel = (reel) => {
+    if (!supabase) return;
+    openConfirmDialog({
+      eyebrow: 'Delete TikTok Reel',
+      title: 'Remove this video reel?',
+      highlight: reel.title || 'In-Motion Reel',
+      description: 'This removes the video reel from your live storefront showcase.',
+      confirmLabel: 'Delete Reel',
+      onConfirm: async () => {
+        await supabase.from('porshmens_reels').delete().eq('id', reel.id);
+        setReels((prev) => prev.filter((r) => r.id !== reel.id));
+        flash('Reel removed');
+      },
+    });
   };
 
   const handleSaveReview = async (e) => {
@@ -6266,137 +6331,94 @@ export default function AdminPortal() {
         );
       })()}
 
-      {/* ==================== DELETE CUSTOMER CONFIRMATION MODAL ==================== */}
-      {deleteCustomerTarget && (
-        <div
-          onClick={() => !deletingCustomerBusy && setDeleteCustomerTarget(null)}
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className={`w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl border border-rose-500/40 ${ui.modalBg}`}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2 text-rose-500">
-                <AlertTriangle className="w-5 h-5 shrink-0" />
-                <h3 className="font-royal text-lg font-bold">
-                  {deleteCustomerTarget.mode === 'bulk'
-                    ? `Delete ${deleteCustomerTarget.customers.length} Selected Customers?`
-                    : `Delete ${deleteCustomerTarget.customer.full_name}?`}
-                </h3>
-              </div>
-              <button
-                type="button"
-                disabled={deletingCustomerBusy}
-                onClick={() => setDeleteCustomerTarget(null)}
-                className={`p-1 rounded-full cursor-pointer ${ui.textMuted}`}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+      {/* ==================== CUSTOM ANIMATED DELETE CONFIRMATION MODALS ==================== */}
+      <DeleteConfirmModal
+        open={Boolean(deleteCustomerTarget)}
+        busy={deletingCustomerBusy}
+        isLight={isLight}
+        eyebrow={
+          deleteCustomerTarget?.mode === 'bulk' ? 'Bulk Delete Customers' : 'Delete Customer'
+        }
+        title={
+          deleteCustomerTarget?.mode === 'bulk'
+            ? `Delete ${deleteCustomerTarget.customers.length} selected customer${
+                deleteCustomerTarget.customers.length === 1 ? '' : 's'
+              }?`
+            : `Delete ${deleteCustomerTarget?.customer?.full_name || 'customer'}?`
+        }
+        highlight={
+          deleteCustomerTarget?.mode === 'single'
+            ? `${deleteCustomerTarget.customer.full_name}${
+                deleteCustomerTarget.customer.phone ? ` · ${deleteCustomerTarget.customer.phone}` : ''
+              }${
+                (deleteCustomerTarget.customer.orderIds?.length || 0) > 0
+                  ? ` · ${deleteCustomerTarget.customer.orderIds.length} order${
+                      deleteCustomerTarget.customer.orderIds.length === 1 ? '' : 's'
+                    } (GHS ${Number(deleteCustomerTarget.customer.totalSpent || 0).toLocaleString()})`
+                  : ''
+              }`
+            : deleteCustomerTarget?.mode === 'bulk'
+              ? (() => {
+                  const totalLinked = deleteCustomerTarget.customers.reduce(
+                    (sum, c) => sum + (c.orderIds?.length || 0),
+                    0
+                  );
+                  return `${deleteCustomerTarget.customers.length} customer${
+                    deleteCustomerTarget.customers.length === 1 ? '' : 's'
+                  }${
+                    totalLinked > 0
+                      ? ` · ${totalLinked} linked order${totalLinked === 1 ? '' : 's'}`
+                      : ''
+                  }`;
+                })()
+              : ''
+        }
+        description={
+          deleteCustomerTarget?.mode === 'single'
+            ? (deleteCustomerTarget.customer.orderIds?.length || 0) > 0
+              ? 'Deleting this client completely removes both their customer profile and all linked order(s). This cannot be undone.'
+              : 'This permanently removes this customer profile from your CRM directory. This cannot be undone.'
+            : 'This permanently deletes every selected customer and their linked orders from your database. This cannot be undone.'
+        }
+        confirmLabel={
+          deleteCustomerTarget?.mode === 'bulk'
+            ? 'Delete Customers & Linked Orders'
+            : (deleteCustomerTarget?.customer?.orderIds?.length || 0) > 0
+              ? `Delete Customer & ${deleteCustomerTarget.customer.orderIds.length} Order${
+                  deleteCustomerTarget.customer.orderIds.length === 1 ? '' : 's'
+                }`
+              : 'Delete Customer Permanently'
+        }
+        secondaryLabel={
+          deleteCustomerTarget?.mode === 'single' &&
+          deleteCustomerTarget.customer.dbId &&
+          (deleteCustomerTarget.customer.orderIds?.length || 0) > 0
+            ? 'Remove Saved CRM Profile Only (Keep Orders)'
+            : ''
+        }
+        onConfirm={() => confirmDeleteCustomerAction(true)}
+        onSecondary={() => confirmDeleteCustomerAction(false)}
+        onClose={() => !deletingCustomerBusy && setDeleteCustomerTarget(null)}
+      />
 
-            {deleteCustomerTarget.mode === 'single' ? (
-              <div className={`text-xs space-y-2 leading-relaxed ${ui.textMuted}`}>
-                <p>
-                  <strong className={isLight ? 'text-[#111]' : 'text-white'}>
-                    {deleteCustomerTarget.customer.full_name}
-                  </strong>
-                  {deleteCustomerTarget.customer.phone
-                    ? ` (${deleteCustomerTarget.customer.phone})`
-                    : ''}
-                </p>
-                {(deleteCustomerTarget.customer.orderIds?.length || 0) > 0 ? (
-                  <p>
-                    This client has{' '}
-                    <strong className="text-rose-500">
-                      {deleteCustomerTarget.customer.orderIds.length} linked order
-                      {deleteCustomerTarget.customer.orderIds.length === 1 ? '' : 's'}
-                    </strong>{' '}
-                    (GHS {Number(deleteCustomerTarget.customer.totalSpent || 0).toLocaleString()}).
-                    Deleting them completely removes both their customer profile and linked order(s).
-                  </p>
-                ) : (
-                  <p>
-                    This permanently removes this customer profile from your CRM directory. This cannot be undone.
-                  </p>
-                )}
-              </div>
-            ) : (
-              (() => {
-                const totalLinked = deleteCustomerTarget.customers.reduce(
-                  (sum, c) => sum + (c.orderIds?.length || 0),
-                  0
-                );
-                return (
-                  <p className={`text-xs leading-relaxed ${ui.textMuted}`}>
-                    This permanently deletes{' '}
-                    <strong className="text-rose-500">
-                      {deleteCustomerTarget.customers.length} customer
-                      {deleteCustomerTarget.customers.length === 1 ? '' : 's'}
-                    </strong>
-                    {totalLinked > 0 ? (
-                      <>
-                        {' '}
-                        and their{' '}
-                        <strong className="text-rose-500">
-                          {totalLinked} linked order{totalLinked === 1 ? '' : 's'}
-                        </strong>
-                      </>
-                    ) : null}
-                    . This action cannot be undone.
-                  </p>
-                );
-              })()
-            )}
-
-            <div className="flex flex-col gap-2 pt-1">
-              <button
-                type="button"
-                disabled={deletingCustomerBusy}
-                onClick={() => confirmDeleteCustomerAction(true)}
-                className="w-full rounded-full bg-[#9F1239] hover:bg-[#881337] disabled:opacity-50 text-white px-4 py-2.5 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                {deletingCustomerBusy ? (
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Trash2 className="w-3.5 h-3.5" />
-                )}
-                <span>
-                  {deleteCustomerTarget.mode === 'bulk'
-                    ? 'Delete Selected Customers & Linked Orders'
-                    : (deleteCustomerTarget.customer.orderIds?.length || 0) > 0
-                      ? `Delete Customer & ${deleteCustomerTarget.customer.orderIds.length} Order${
-                          deleteCustomerTarget.customer.orderIds.length === 1 ? '' : 's'
-                        }`
-                      : 'Delete Customer Permanently'}
-                </span>
-              </button>
-
-              {deleteCustomerTarget.mode === 'single' &&
-                deleteCustomerTarget.customer.dbId &&
-                (deleteCustomerTarget.customer.orderIds?.length || 0) > 0 && (
-                  <button
-                    type="button"
-                    disabled={deletingCustomerBusy}
-                    onClick={() => confirmDeleteCustomerAction(false)}
-                    className={`w-full rounded-full px-4 py-2 text-xs font-semibold cursor-pointer ${ui.btnOutline}`}
-                  >
-                    Remove Saved CRM Profile Only (Keep Orders)
-                  </button>
-                )}
-
-              <button
-                type="button"
-                disabled={deletingCustomerBusy}
-                onClick={() => setDeleteCustomerTarget(null)}
-                className={`w-full rounded-full px-4 py-2 text-xs font-semibold cursor-pointer ${ui.btnOutline}`}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <DeleteConfirmModal
+        open={Boolean(confirmDialog)}
+        busy={confirmBusy}
+        isLight={isLight}
+        eyebrow={confirmDialog?.eyebrow}
+        title={confirmDialog?.title}
+        highlight={confirmDialog?.highlight}
+        description={confirmDialog?.description}
+        confirmLabel={confirmDialog?.confirmLabel}
+        secondaryLabel={confirmDialog?.secondaryLabel}
+        onConfirm={() => runConfirmDialogAction(confirmDialog?.onConfirm)}
+        onSecondary={
+          confirmDialog?.onSecondary
+            ? () => runConfirmDialogAction(confirmDialog.onSecondary)
+            : undefined
+        }
+        onClose={() => !confirmBusy && setConfirmDialog(null)}
+      />
 
       {/* ==================== NOTIFICATIONS DRAWER / INBOX MODAL ==================== */}
       {notifOpen && (
