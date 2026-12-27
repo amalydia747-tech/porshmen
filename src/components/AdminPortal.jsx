@@ -429,6 +429,7 @@ export default function AdminPortal() {
   // Orders filter & manual order modal
   const [orderFilter, setOrderFilter] = useState('all');
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [selectedOrderIds, setSelectedOrderIds] = useState([]);
   const [deletingOrderId, setDeletingOrderId] = useState(null);
   const [bulkDeletingOrders, setBulkDeletingOrders] = useState(false);
@@ -2056,6 +2057,18 @@ export default function AdminPortal() {
     [reviews]
   );
 
+  const resolveOrderItemImage = (item) => {
+    if (!item) return '';
+    if (item.image) return item.image;
+    if (item.image_url) return item.image_url;
+    const match = products.find(
+      (p) =>
+        (item.id && (p.id === item.id || p.slug === item.id)) ||
+        (item.name && p.name?.toLowerCase() === String(item.name).toLowerCase())
+    );
+    return match?.flacon_url || match?.boxed_url || '';
+  };
+
   // Merge saved CRM customers + automatic order buyers by normalized phone/name
   const mergedCustomers = useMemo(() => {
     const map = new Map();
@@ -2069,11 +2082,13 @@ export default function AdminPortal() {
         full_name: c.full_name,
         phone: c.phone,
         email: c.email || '',
-        city: c.city || 'Kumasi',
+        city: c.city || 'Nationwide',
         vip_tier: c.vip_tier || 'Regular',
         scent_notes: c.scent_notes || '',
         orderCount: 0,
         orderIds: [],
+        orderHistory: [],
+        lastDeliveryNote: '',
         totalSpent: 0,
         lastOrder: null,
       });
@@ -2095,11 +2110,16 @@ export default function AdminPortal() {
         scent_notes: '',
         orderCount: 0,
         orderIds: [],
+        orderHistory: [],
+        lastDeliveryNote: '',
         totalSpent: 0,
         lastOrder: null,
       };
       existing.orderCount += 1;
       if (o.id) existing.orderIds.push(o.id);
+      existing.orderHistory.push(o);
+      if (!existing.lastDeliveryNote && o.delivery_note) existing.lastDeliveryNote = o.delivery_note;
+      if (!existing.email && o.customer_email) existing.email = o.customer_email;
       if (o.status !== 'cancelled') existing.totalSpent += Number(o.total_ghs || 0);
       if (!existing.lastOrder || new Date(o.created_at) > new Date(existing.lastOrder)) {
         existing.lastOrder = o.created_at;
@@ -3356,9 +3376,15 @@ export default function AdminPortal() {
                                 />
                               </td>
                               <td className="py-3.5 px-4">
-                                <p className="font-semibold text-sm">{c.full_name}</p>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedCustomer(c)}
+                                  className="font-semibold text-sm text-left underline decoration-dotted underline-offset-2 hover:text-[#D4AF37] cursor-pointer"
+                                >
+                                  {c.full_name}
+                                </button>
                                 <p className={`text-[11px] ${ui.textMuted}`}>
-                                  {c.phone || 'No phone'} · {c.city}
+                                  {c.phone || 'No phone'} · {c.lastDeliveryNote || c.city}
                                 </p>
                               </td>
                               <td className="py-3.5 px-4">
@@ -3384,6 +3410,23 @@ export default function AdminPortal() {
                                 {c.scent_notes || '—'}
                               </td>
                               <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedCustomer(c)}
+                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[10.5px] font-semibold cursor-pointer ${ui.btnOutline}`}
+                                >
+                                  <Eye className="w-3 h-3 text-[#B88B24]" />
+                                  View
+                                </button>
+                                {cleanPhone && (
+                                  <a
+                                    href={`tel:${cleanPhone}`}
+                                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[10.5px] font-semibold ${ui.btnOutline}`}
+                                  >
+                                    <Phone className="w-3 h-3 text-[#B88B24]" />
+                                    Call
+                                  </a>
+                                )}
                                 {waPhone && (
                                   <a
                                     href={buildStoreWhatsAppUrl(
@@ -3458,7 +3501,13 @@ export default function AdminPortal() {
                               />
                               <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                  <p className="font-semibold text-sm truncate">{c.full_name}</p>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedCustomer(c)}
+                                    className="font-semibold text-sm truncate text-left underline decoration-dotted underline-offset-2 cursor-pointer"
+                                  >
+                                    {c.full_name}
+                                  </button>
                                   <span
                                     className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
                                       c.vip_tier === 'VIP'
@@ -3492,6 +3541,23 @@ export default function AdminPortal() {
                           </div>
 
                           <div className="flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-black/10">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCustomer(c)}
+                              className="inline-flex items-center gap-1 rounded-full bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/50 px-3 py-1.5 text-[10.5px] font-bold cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3" />
+                              Details
+                            </button>
+                            {cleanPhone && (
+                              <a
+                                href={`tel:${cleanPhone}`}
+                                className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[10.5px] font-semibold ${ui.btnOutline}`}
+                              >
+                                <Phone className="w-3 h-3 text-[#B88B24]" />
+                                Call
+                              </a>
+                            )}
                             {waPhone && (
                               <a
                                 href={buildStoreWhatsAppUrl(
@@ -6202,22 +6268,42 @@ export default function AdminPortal() {
                     {orderItems.map((it, idx) => {
                       const qty = Number(it.qty || 1);
                       const unitPrice = Number(it.priceGhs || 0);
+                      const thumb = resolveOrderItemImage(it);
                       return (
-                        <div key={idx} className="p-3.5 flex items-start justify-between gap-3 text-xs">
-                          <div className="min-w-0">
-                            <p className="font-bold text-sm">
-                              {qty}× {it.name}
-                            </p>
-                            {it.subtitle && (
-                              <p className={`text-[11px] mt-0.5 leading-relaxed ${ui.textMuted}`}>
-                                {it.subtitle}
-                              </p>
+                        <div key={idx} className="p-3.5 flex items-center justify-between gap-3 text-xs">
+                          <div className="flex items-center gap-3 min-w-0">
+                            {thumb ? (
+                              <img
+                                src={thumb}
+                                alt={it.name || 'Product'}
+                                className={`w-14 h-14 rounded-xl object-contain p-1 border flex-shrink-0 ${
+                                  isLight ? 'bg-neutral-50 border-neutral-200' : 'bg-white/5 border-white/10'
+                                }`}
+                              />
+                            ) : (
+                              <div
+                                className={`w-14 h-14 rounded-xl border flex items-center justify-center flex-shrink-0 ${
+                                  isLight ? 'bg-neutral-50 border-neutral-200 text-neutral-300' : 'bg-white/5 border-white/10 text-white/25'
+                                }`}
+                              >
+                                <Package className="w-5 h-5" />
+                              </div>
                             )}
-                            {unitPrice > 0 && qty > 1 && (
-                              <p className={`text-[10.5px] mt-0.5 ${ui.textSoft}`}>
-                                GHS {unitPrice.toLocaleString()} each
+                            <div className="min-w-0">
+                              <p className="font-bold text-sm">
+                                {qty}× {it.name}
                               </p>
-                            )}
+                              {it.subtitle && (
+                                <p className={`text-[11px] mt-0.5 leading-relaxed ${ui.textMuted}`}>
+                                  {it.subtitle}
+                                </p>
+                              )}
+                              {unitPrice > 0 && qty > 1 && (
+                                <p className={`text-[10.5px] mt-0.5 ${ui.textSoft}`}>
+                                  GHS {unitPrice.toLocaleString()} each
+                                </p>
+                              )}
+                            </div>
                           </div>
                           <p className="font-royal text-sm font-bold flex-shrink-0">
                             {unitPrice > 0 ? `GHS ${(unitPrice * qty).toLocaleString()}` : 'Quote'}
@@ -6325,6 +6411,248 @@ export default function AdminPortal() {
                   <Trash2 className="w-3.5 h-3.5" />
                   Delete Order
                 </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* ==================== CUSTOMER DETAILS MODAL ==================== */}
+      {selectedCustomer && (() => {
+        const c = selectedCustomer;
+        const cleanPhone = String(c.phone || '').replace(/[^\d]/g, '');
+        const waPhone = cleanPhone.startsWith('0') ? `233${cleanPhone.slice(1)}` : cleanPhone;
+        const displayEmail =
+          c.email && !String(c.email).toLowerCase().startsWith('order.') ? c.email : '';
+
+        return (
+          <div
+            onClick={() => setSelectedCustomer(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className={`w-full max-w-2xl rounded-3xl p-5 sm:p-7 space-y-5 my-auto shadow-2xl max-h-[90vh] overflow-y-auto ${ui.modalBg}`}
+            >
+              {/* Header */}
+              <div className={`flex items-start justify-between gap-3 pb-4 border-b ${ui.border}`}>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className={`font-royal text-xl sm:text-2xl font-semibold ${ui.goldText}`}>
+                      {c.full_name}
+                    </h3>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                        c.vip_tier === 'VIP'
+                          ? 'bg-[#B45309] text-white'
+                          : c.vip_tier === 'Wholesale'
+                            ? 'bg-[#047857] text-white'
+                            : isLight
+                              ? 'bg-[#1F2937] text-white'
+                              : 'bg-[#27272A] text-white'
+                      }`}
+                    >
+                      {c.vip_tier}
+                    </span>
+                  </div>
+                  <p className={`text-xs mt-1 ${ui.textMuted}`}>
+                    {c.phone || 'No phone number'}
+                    {displayEmail ? ` · ${displayEmail}` : ' · No email provided'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCustomer(null)}
+                  className={`w-9 h-9 rounded-full flex items-center justify-center cursor-pointer ${ui.btnOutline}`}
+                  aria-label="Close customer details"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Quick Contact & Action Bar */}
+              <div className="flex flex-wrap items-center gap-2">
+                {cleanPhone && (
+                  <a
+                    href={`tel:${cleanPhone}`}
+                    className={`rounded-full px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 ${ui.btnOutline}`}
+                  >
+                    <Phone className="w-3.5 h-3.5 text-[#B88B24]" />
+                    Call Customer
+                  </a>
+                )}
+                {waPhone && (
+                  <a
+                    href={buildStoreWhatsAppUrl(
+                      `Hello ${c.full_name}! Warm greetings from Porshmens Perfume — reaching out to check on you!`,
+                      waPhone
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    WhatsApp Chat
+                  </a>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomerForm({
+                      id: c.dbId,
+                      full_name: c.full_name,
+                      phone: c.phone,
+                      email: c.email || '',
+                      city: c.city || 'Nationwide',
+                      vip_tier: c.vip_tier || 'Regular',
+                      scent_notes: c.scent_notes || '',
+                    });
+                    setSelectedCustomer(null);
+                    setCustomerModalOpen(true);
+                  }}
+                  className={`rounded-full px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${ui.btnOutline}`}
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  Edit Profile
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCustomer(null);
+                    deleteCustomer(c);
+                  }}
+                  className="rounded-full bg-[#9F1239] hover:bg-[#881337] text-white px-4 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Delete
+                </button>
+              </div>
+
+              {/* Stats Row */}
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className={`rounded-2xl p-3.5 ${ui.cardSub}`}>
+                  <p className={`text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted}`}>
+                    Orders
+                  </p>
+                  <p className="font-royal text-xl font-bold mt-0.5">{c.orderCount}</p>
+                </div>
+                <div className={`rounded-2xl p-3.5 ${ui.cardSub}`}>
+                  <p className={`text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted}`}>
+                    Total Spent
+                  </p>
+                  <p className={`font-royal text-xl font-bold mt-0.5 ${ui.goldText}`}>
+                    GHS {Number(c.totalSpent || 0).toLocaleString()}
+                  </p>
+                </div>
+                <div className={`rounded-2xl p-3.5 ${ui.cardSub}`}>
+                  <p className={`text-[10px] font-semibold uppercase tracking-wider ${ui.textMuted}`}>
+                    Last Order
+                  </p>
+                  <p className="text-xs font-bold mt-1.5">
+                    {c.lastOrder ? new Date(c.lastOrder).toLocaleDateString() : '—'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Location & Notes */}
+              <div className={`rounded-2xl p-4 space-y-1.5 text-xs ${ui.cardSub}`}>
+                <p className="flex items-start gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#B88B24] flex-shrink-0 mt-0.5" />
+                  <span>
+                    <span className="font-semibold">Location:</span>{' '}
+                    {[c.lastDeliveryNote, c.city].filter(Boolean).join(' · ') || 'Nationwide'}
+                  </span>
+                </p>
+                {c.scent_notes && (
+                  <p className={ui.textMuted}>
+                    <span className="font-semibold">Preferences / Notes:</span> {c.scent_notes}
+                  </p>
+                )}
+              </div>
+
+              {/* Customer Order History */}
+              <div className="space-y-2.5">
+                <p className={`text-[11px] font-semibold uppercase tracking-wider ${ui.textMuted}`}>
+                  Order History ({c.orderHistory?.length || 0})
+                </p>
+                {!c.orderHistory || c.orderHistory.length === 0 ? (
+                  <p className={`text-xs ${ui.textMuted}`}>
+                    No orders recorded for this customer yet.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {c.orderHistory.map((ord) => (
+                      <div key={ord.id || ord.order_code} className={`rounded-2xl p-3.5 space-y-2 border ${ui.border}`}>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={`font-royal text-sm font-bold ${ui.goldText}`}>
+                              {ord.order_code}
+                            </span>
+                            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ${ui.pillIdle}`}>
+                              {ord.status || 'new'}
+                            </span>
+                            <span className={`text-[11px] ${ui.textMuted}`}>
+                              {new Date(ord.created_at).toLocaleDateString()}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-royal text-sm font-bold">
+                              {Number(ord.total_ghs || 0) > 0
+                                ? `GHS ${Number(ord.total_ghs).toLocaleString()}`
+                                : 'Quote'}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedCustomer(null);
+                                setSelectedOrder(ord);
+                              }}
+                              className="rounded-full bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/50 px-3 py-1 text-[10px] font-bold cursor-pointer"
+                            >
+                              View Order
+                            </button>
+                          </div>
+                        </div>
+                        {(ord.delivery_note || ord.delivery_zone) && (
+                          <p className={`text-[11px] flex items-center gap-1 ${ui.textMuted}`}>
+                            <MapPin className="w-3 h-3 text-[#B88B24] flex-shrink-0" />
+                            <span>
+                              {[ord.delivery_zone, ord.delivery_note].filter(Boolean).join(' — ')}
+                            </span>
+                          </p>
+                        )}
+                        {Array.isArray(ord.items) && ord.items.length > 0 && (
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            {ord.items.map((it, idx) => {
+                              const thumb = resolveOrderItemImage(it);
+                              return (
+                                <div
+                                  key={idx}
+                                  className={`inline-flex items-center gap-2 rounded-xl pr-2.5 border text-[11px] ${ui.border}`}
+                                >
+                                  {thumb ? (
+                                    <img
+                                      src={thumb}
+                                      alt={it.name || 'Item'}
+                                      className="w-8 h-8 rounded-l-xl object-contain bg-white/10 p-0.5 flex-shrink-0"
+                                    />
+                                  ) : (
+                                    <div className="w-8 h-8 rounded-l-xl bg-white/5 flex items-center justify-center text-neutral-400">
+                                      <Package className="w-3.5 h-3.5" />
+                                    </div>
+                                  )}
+                                  <span className="font-semibold">
+                                    {it.qty || 1}× {it.name}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>

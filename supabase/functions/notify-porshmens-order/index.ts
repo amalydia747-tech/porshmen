@@ -262,15 +262,32 @@ Deno.serve(async (req: Request) => {
       ? `Porshmens Perfume: Thank you ${customerName}! We received your wholesale request ${orderCode}. Portia will reply shortly on WhatsApp 0553241877.`
       : `Porshmens Perfume: Thank you ${customerName}! Your order ${orderCode} (GHS ${totalGhs.toLocaleString()}${isPaid ? " · PAID" : ""}) is confirmed. WhatsApp Portia: 0553241877.`;
 
+    const resolveEmailImg = (raw: unknown): string => {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      if (/^https?:\/\//i.test(s)) return s;
+      return `https://porshmensperfume.com${s.startsWith("/") ? s : `/${s}`}`;
+    };
+
+    const customerWaDigits = normalizeGhanaSmsPhone(customerPhone);
+
     const itemsRows = items
       .map((it: any) => {
         const lineAmt = Number(it?.priceGhs || it?.price_ghs || 0) * Number(it?.qty || 1);
+        const imgUrl = resolveEmailImg(it?.image || it?.image_url);
         return `<tr>
-          <td style="padding:8px;border-bottom:1px solid #e5e7eb;color:#1A1115;">
-            <strong>${Number(it?.qty || 1)}x</strong> ${esc(it?.name || "Item")}
-            ${it?.subtitle ? `<div style="font-size:11px;color:#6b7280;">${esc(it.subtitle)}</div>` : ""}
+          <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;width:62px;vertical-align:middle;">
+            ${
+              imgUrl
+                ? `<img src="${esc(imgUrl)}" alt="${esc(it?.name || "Item")}" width="54" height="54" style="width:54px;height:54px;object-fit:contain;border-radius:8px;border:1px solid #e5e7eb;background:#f9fafb;display:block;" />`
+                : `<div style="width:54px;height:54px;border-radius:8px;border:1px solid #e5e7eb;background:#f3f4f6;text-align:center;line-height:54px;font-size:11px;color:#9ca3af;">IMG</div>`
+            }
           </td>
-          <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700;color:#D81B60;">
+          <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;color:#1A1115;vertical-align:middle;">
+            <strong>${Number(it?.qty || 1)}x</strong> ${esc(it?.name || "Item")}
+            ${it?.subtitle ? `<div style="font-size:11px;color:#6b7280;margin-top:2px;">${esc(it.subtitle)}</div>` : ""}
+          </td>
+          <td style="padding:10px 8px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:700;color:#D81B60;vertical-align:middle;white-space:nowrap;">
             ${lineAmt > 0 ? `GHS ${lineAmt.toLocaleString()}` : "Inquiry"}
           </td>
         </tr>`;
@@ -282,16 +299,24 @@ Deno.serve(async (req: Request) => {
       <div style="padding:24px;">
         <div style="display:inline-block;background:${isPaid ? "#047857" : "#EF232A"};color:#ffffff;font-size:10px;font-weight:700;letter-spacing:0.15em;padding:4px 10px;text-transform:uppercase;">${esc(typeLabel)}</div>
         <h2 style="margin:10px 0 6px 0;color:#1A1115;font-size:22px;">Order ${esc(orderCode)}</h2>
-        <p style="margin:0 0 14px 0;font-size:13.5px;color:#374151;">
+        <div style="background:#FDF2F8;border:1px solid #FBCFE8;padding:12px 14px;margin:12px 0 16px 0;font-size:13px;color:#1A1115;line-height:1.6;">
           <strong>Customer:</strong> ${esc(customerName)} ${customerPhone ? `· ${esc(customerPhone)}` : ""}<br/>
-          <strong>Delivery:</strong> ${esc(deliveryZone)}
-        </p>
+          <strong>Delivery Option:</strong> ${esc(deliveryZone)}<br/>
+          <strong>Delivery Location / Address:</strong> ${esc(deliveryNote || "Not specified — confirm with customer")}
+        </div>
+        ${
+          customerWaDigits
+            ? `<div style="margin:0 0 16px 0;">
+                <a href="tel:+${esc(customerWaDigits)}" style="display:inline-block;background:#1A1115;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;padding:8px 14px;border-radius:999px;margin-right:8px;">Call Customer</a>
+                <a href="https://wa.me/${esc(customerWaDigits)}?text=${encodeURIComponent(`Hello ${customerName}, thank you for your Porshmens Perfume order ${orderCode}!`)}" style="display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-size:12px;font-weight:700;padding:8px 14px;border-radius:999px;">WhatsApp Customer</a>
+              </div>`
+            : ""
+        }
         ${itemsRows ? `<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px;">${itemsRows}</table>` : ""}
         <div style="background:#F9FAFB;border-left:4px solid #D81B60;padding:12px 14px;font-size:15px;font-weight:700;color:#1A1115;">
           ${totalGhs > 0 ? `Order Total: GHS ${totalGhs.toLocaleString()} (${isPaid ? "PAID" : "Pay on Delivery / Pending"})` : "Wholesale / Inquiry Lead"}
         </div>
-        ${deliveryNote ? `<p style="margin:10px 0 0 0;font-size:12px;color:#374151;"><strong>Note:</strong> ${esc(deliveryNote)}</p>` : ""}
-        ${giftNote ? `<p style="margin:8px 0 0 0;font-size:12px;color:#D81B60;"><strong>Birthday Card Note:</strong> "${esc(giftNote)}"</p>` : ""}
+        ${giftNote ? `<p style="margin:10px 0 0 0;font-size:12px;color:#D81B60;"><strong>Birthday Card Note:</strong> "${esc(giftNote)}"</p>` : ""}
         <p style="margin:16px 0 0 0;font-size:12px;color:#6b7280;">Open Dashboard: <a href="https://porshmensperfume.com/admin" style="color:#D81B60;">porshmensperfume.com/admin</a></p>
       </div>
     </div>`;

@@ -180,6 +180,7 @@ export default function GiftAtelier({
         name: it.name,
         qty: 1,
         priceGhs: it.priceGhs,
+        image: it.images?.flacon || it.image || '',
       })),
       totalGhs: finalTotal,
       currency,

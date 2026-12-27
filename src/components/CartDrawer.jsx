@@ -229,6 +229,10 @@ export default function CartDrawer({
       setPaymentError('Please enter your 10-digit Ghana Mobile Money number (e.g. 055...).');
       return;
     }
+    if (!isShopPickup && !customerNote.trim()) {
+      setPaymentError('Please enter your delivery town, area, or landmark so our rider knows where to deliver.');
+      return;
+    }
 
     setSubmitting(true);
     setProcessingState({
@@ -261,6 +265,7 @@ export default function CartDrawer({
         qty: it.qty,
         priceGhs: it.priceGhs,
         subtitle: it.subtitle || '',
+        image: it.image || '',
       }));
 
       const orderPayload = {
@@ -430,6 +435,10 @@ export default function CartDrawer({
       setPaymentError('Please enter your name & phone number so our rider can reach you.');
       return;
     }
+    if (!isShopPickup && !customerNote.trim()) {
+      setPaymentError('Please enter your delivery town, area, or landmark so our rider knows where to deliver.');
+      return;
+    }
 
     setSubmitting(true);
     setProcessingState({
@@ -464,6 +473,7 @@ export default function CartDrawer({
         qty: it.qty,
         priceGhs: it.priceGhs,
         subtitle: it.subtitle || '',
+        image: it.image || '',
       }));
 
       const orderPayload = {
@@ -537,6 +547,7 @@ export default function CartDrawer({
         qty: it.qty,
         priceGhs: it.priceGhs,
         subtitle: it.subtitle || '',
+        image: it.image || '',
       })),
       totalGhs: itemsNetGhs,
       currency,
@@ -915,19 +926,23 @@ export default function CartDrawer({
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
-                      <input
-                        type="email"
-                        value={customerEmail}
-                        onChange={(e) => setCustomerEmail(e.target.value)}
-                        placeholder="Email (optional)"
-                        className="w-full rounded-xl bg-white border border-neutral-200 focus:border-[#E83E8C] focus:outline-none px-3 py-2 text-[12px] text-[#1F1218]"
-                      />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <input
                         type="text"
                         value={customerNote}
                         onChange={(e) => setCustomerNote(e.target.value)}
-                        placeholder="Area / gift note..."
+                        placeholder={
+                          isShopPickup
+                            ? 'Pickup time or gift note (optional)'
+                            : 'Delivery town, area & landmark *'
+                        }
+                        className="w-full rounded-xl bg-white border border-neutral-200 focus:border-[#E83E8C] focus:outline-none px-3 py-2 text-[12px] text-[#1F1218]"
+                      />
+                      <input
+                        type="email"
+                        value={customerEmail}
+                        onChange={(e) => setCustomerEmail(e.target.value)}
+                        placeholder="Email (optional — not required)"
                         className="w-full rounded-xl bg-white border border-neutral-200 focus:border-[#E83E8C] focus:outline-none px-3 py-2 text-[12px] text-[#1F1218]"
                       />
                     </div>
