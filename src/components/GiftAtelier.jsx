@@ -98,6 +98,12 @@ export default function GiftAtelier({
     }
   }, [boxAddons, selectedJewelry]);
 
+  useEffect(() => {
+    if (studioMode === 'sets' && giftsets.length === 0 && inStockPerfumes.length > 0) {
+      setStudioMode('custom');
+    }
+  }, [studioMode, giftsets.length, inStockPerfumes.length]);
+
   const boxStageRef = useRef(null);
   const setImgRefs = useRef({});
   const isLegacyDarkBox =
@@ -120,6 +126,7 @@ export default function GiftAtelier({
   const finalTotal = itemsTotal - bundleDiscount + baseBoxFee;
 
   const handleAddGiftset = (set) => {
+    if (set?.inStock === false) return;
     const rect = setImgRefs.current[set.id]?.getBoundingClientRect();
     onAddToBag(
       {
@@ -886,103 +893,146 @@ export default function GiftAtelier({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -12 }}
               transition={{ duration: 0.38, ease: LUXURY_EASE }}
-              className="mt-7 md:mt-10 grid grid-cols-1 sm:grid-cols-2 gap-5 md:gap-8"
+              className="mt-6 md:mt-10 space-y-3"
             >
-              {giftsets.map((set, idx) => {
-                const showReal = Boolean(activeSetPreview[set.id]);
-                return (
-                  <EditorialRise key={set.id} delay={idx * 0.08}>
-                    <article className="group border border-neutral-200 hover:border-[#E83E8C] bg-white transition-colors h-full flex flex-col">
-                      <div
-                        data-cursor="Unbox"
-                        onClick={() =>
-                          setActiveSetPreview((prev) => ({ ...prev, [set.id]: !prev[set.id] }))
-                        }
-                        className="relative aspect-[4/3] bg-[#F6F6F7] overflow-hidden flex items-center justify-center p-6 sm:p-8 cursor-pointer"
+              {giftsets.length >= 2 && (
+                <div className="flex sm:hidden items-center justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-500">
+                  <span>{giftsets.length} Ready-Made Sets</span>
+                  <span className="text-[#E83E8C]">Swipe →</span>
+                </div>
+              )}
+
+              <div
+                className={
+                  giftsets.length === 1
+                    ? 'max-w-xl mx-auto'
+                    : `flex gap-3.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 sm:gap-6 ${
+                        giftsets.length >= 3 ? 'lg:grid-cols-3 lg:gap-6' : 'lg:grid-cols-2 lg:gap-8'
+                      }`
+                }
+              >
+                {giftsets.map((set, idx) => {
+                  const showReal = Boolean(activeSetPreview[set.id]);
+                  const isOutOfStock = set.inStock === false;
+                  return (
+                    <EditorialRise
+                      key={set.id}
+                      delay={Math.min(idx, 5) * 0.06}
+                      className={
+                        giftsets.length >= 2
+                          ? 'shrink-0 snap-start w-[82vw] max-w-[330px] sm:w-auto sm:max-w-none'
+                          : 'w-full'
+                      }
+                    >
+                      <article
+                        className={`group border bg-white transition-colors h-full flex flex-col ${
+                          isOutOfStock
+                            ? 'border-neutral-200 opacity-85'
+                            : 'border-neutral-200 hover:border-[#E83E8C]'
+                        }`}
                       >
-                        <img
-                          ref={(el) => (setImgRefs.current[set.id] = el)}
-                          src={set.images.studio}
-                          alt={set.name}
-                          className={`max-h-full max-w-full object-contain drop-shadow-[0_14px_22px_rgba(26,17,21,0.12)] transition-all duration-500 ${
-                            showReal
-                              ? 'opacity-0 scale-95'
-                              : 'opacity-100 group-hover:scale-[1.04]'
-                          }`}
-                        />
-                        {set.images.boxed && (
+                        <div
+                          data-cursor="Unbox"
+                          onClick={() =>
+                            setActiveSetPreview((prev) => ({ ...prev, [set.id]: !prev[set.id] }))
+                          }
+                          className="relative aspect-[4/3] bg-[#F6F6F7] overflow-hidden flex items-center justify-center p-5 sm:p-7 cursor-pointer"
+                        >
                           <img
-                            src={set.images.boxed}
-                            alt={`${set.name} actual box`}
-                            className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ${
+                            ref={(el) => (setImgRefs.current[set.id] = el)}
+                            src={set.images.studio}
+                            alt={set.name}
+                            className={`max-h-full max-w-full object-contain drop-shadow-[0_14px_22px_rgba(26,17,21,0.12)] transition-all duration-500 ${
+                              isOutOfStock ? 'grayscale-[35%]' : ''
+                            } ${
                               showReal
-                                ? 'opacity-100 scale-100'
-                                : 'opacity-0 scale-105 pointer-events-none'
+                                ? 'opacity-0 scale-95'
+                                : 'opacity-100 group-hover:scale-[1.04]'
                             }`}
                           />
-                        )}
+                          {set.images.boxed && (
+                            <img
+                              src={set.images.boxed}
+                              alt={`${set.name} actual box`}
+                              className={`absolute inset-0 w-full h-full object-cover transition-all duration-500 ${
+                                showReal
+                                  ? 'opacity-100 scale-100'
+                                  : 'opacity-0 scale-105 pointer-events-none'
+                              }`}
+                            />
+                          )}
 
-                        <div className="absolute top-0 left-0 z-10">
-                          {set.compareAtGhs ? (
-                            <span className="inline-block bg-[#EF232A] text-white px-3.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em]">
-                              Save GHS {set.compareAtGhs - set.priceGhs}
-                            </span>
-                          ) : (
-                            <span className="inline-block bg-[#E83E8C] text-white px-3.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.14em]">
-                              Gift Set
+                          <div className="absolute top-0 left-0 z-10">
+                            {isOutOfStock ? (
+                              <span className="inline-block bg-[#1A1115] text-white px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em]">
+                                Sold Out
+                              </span>
+                            ) : set.compareAtGhs ? (
+                              <span className="inline-block bg-[#EF232A] text-white px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em]">
+                                Save GHS {set.compareAtGhs - set.priceGhs}
+                              </span>
+                            ) : (
+                              <span className="inline-block bg-[#E83E8C] text-white px-3.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em]">
+                                Gift Set
+                              </span>
+                            )}
+                          </div>
+
+                          {set.images.boxed && (
+                            <span className="absolute bottom-2.5 right-2.5 bg-white text-[#1A1115] border border-neutral-300 px-2.5 py-1 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.12em]">
+                              {showReal ? 'See Bottle' : 'See Real Box'}
                             </span>
                           )}
                         </div>
 
-                        {set.images.boxed && (
-                          <span className="absolute bottom-3 right-3 bg-white text-[#1A1115] border border-neutral-300 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.12em]">
-                            {showReal ? 'See Bottle' : 'See Real Box'}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-3 bg-white border-t border-neutral-200">
-                        <div
-                          onClick={() => onNavigate?.(`/product/${set.id}`)}
-                          className="cursor-pointer"
-                        >
-                          <p className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#E83E8C]">
-                            {set.house}
-                          </p>
-                          <h3 className="font-editorial text-2xl md:text-[26px] text-[#1A1115] hover:text-[#D81B60] transition-colors leading-snug mt-0.5">
-                            {set.name}
-                          </h3>
-                          <p className="text-[13px] text-neutral-600 mt-1 line-clamp-2">
-                            {set.tagline}
-                          </p>
-                        </div>
-
-                        <div className="flex items-center justify-between gap-3 pt-3 border-t border-neutral-100">
-                          <div className="flex items-baseline gap-1.5">
-                            <span className="text-lg font-extrabold text-[#1A1115]">
-                              {formatPrice(set.priceGhs, currency)}
-                            </span>
-                            {set.compareAtGhs && (
-                              <span className="text-xs text-neutral-400 line-through">
-                                {formatPrice(set.compareAtGhs, currency)}
-                              </span>
-                            )}
-                          </div>
-                          <motion.button
-                            whileHover={{ y: -2 }}
-                            whileTap={{ scale: 0.97 }}
-                            onClick={() => handleAddGiftset(set)}
-                            className="bg-[#EF232A] hover:bg-[#D61920] text-white transition-colors px-5 py-2.5 text-[12px] font-bold uppercase tracking-[0.12em] flex items-center gap-1.5 cursor-pointer"
+                        <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3 bg-white border-t border-neutral-200">
+                          <div
+                            onClick={() => onNavigate?.(`/product/${set.id}`)}
+                            className="cursor-pointer"
                           >
-                            <ShoppingBag className="w-3.5 h-3.5" />
-                            Add to Bag
-                          </motion.button>
+                            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#E83E8C]">
+                              {set.house}
+                            </p>
+                            <h3 className="font-editorial text-xl sm:text-2xl text-[#1A1115] hover:text-[#D81B60] transition-colors leading-snug mt-0.5">
+                              {set.name}
+                            </h3>
+                            <p className="text-xs sm:text-[13px] text-neutral-600 mt-1 line-clamp-2">
+                              {set.tagline}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-neutral-100">
+                            <div className="flex items-baseline gap-1.5 min-w-0">
+                              <span className="text-base sm:text-lg font-extrabold text-[#1A1115] whitespace-nowrap">
+                                {formatPrice(set.priceGhs, currency)}
+                              </span>
+                              {set.compareAtGhs && (
+                                <span className="text-[11px] sm:text-xs text-neutral-400 line-through whitespace-nowrap">
+                                  {formatPrice(set.compareAtGhs, currency)}
+                                </span>
+                              )}
+                            </div>
+                            <motion.button
+                              whileHover={isOutOfStock ? undefined : { y: -2 }}
+                              whileTap={isOutOfStock ? undefined : { scale: 0.97 }}
+                              disabled={isOutOfStock}
+                              onClick={() => handleAddGiftset(set)}
+                              className={`transition-colors px-3.5 sm:px-4 py-2 sm:py-2.5 text-[11px] sm:text-[12px] font-bold uppercase tracking-[0.1em] flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
+                                isOutOfStock
+                                  ? 'bg-neutral-200 text-neutral-500 cursor-not-allowed'
+                                  : 'bg-[#EF232A] hover:bg-[#D61920] text-white cursor-pointer'
+                              }`}
+                            >
+                              <ShoppingBag className="w-3.5 h-3.5" />
+                              {isOutOfStock ? 'Sold Out' : 'Add to Bag'}
+                            </motion.button>
+                          </div>
                         </div>
-                      </div>
-                    </article>
-                  </EditorialRise>
-                );
-              })}
+                      </article>
+                    </EditorialRise>
+                  );
+                })}
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
