@@ -428,6 +428,12 @@ export default function AdminPortal() {
   // Orders filter & manual order modal
   const [orderFilter, setOrderFilter] = useState('all');
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [selectedOrderIds, setSelectedOrderIds] = useState([]);
+  const [deletingOrderId, setDeletingOrderId] = useState(null);
+  const [bulkDeletingOrders, setBulkDeletingOrders] = useState(false);
+  const [selectedCustomerKeys, setSelectedCustomerKeys] = useState([]);
+  const [deleteCustomerTarget, setDeleteCustomerTarget] = useState(null);
+  const [deletingCustomerBusy, setDeletingCustomerBusy] = useState(false);
   const [manualOrderOpen, setManualOrderOpen] = useState(false);
   const [manualOrder, setManualOrder] = useState({
     customer_name: '',
@@ -1254,12 +1260,107 @@ export default function AdminPortal() {
     flash(`Order ${order.order_code} marked ${nextStatus.toUpperCase()} — SMS/email update sent`);
   };
 
+  const runVerifiedDelete = async (table, ids, retriedJwt = false) => {
+    const cleanIds = Array.from(new Set((ids || []).filter(Boolean)));
+    if (cleanIds.length === 0) return { ok: true, deletedIds: [] };
+    const { data, error } = await supabase
+      .from(table)
+      .delete()
+      .in('id', cleanIds)
+      .select('id');
+    if (error) {
+      const isJwtExpired =
+        /jwt expired/i.test(error.message || '') || error.code === 'PGRST301';
+      if (isJwtExpired && !retriedJwt) {
+        const refreshed = await supabase.auth
+          .refreshSession()
+          .catch(() => ({ data: { session: null }, error: true }));
+        if (!refreshed?.error && refreshed?.data?.session) {
+          return runVerifiedDelete(table, cleanIds, true);
+        }
+      }
+      return { ok: false, error: error.message, deletedIds: [] };
+    }
+    const deletedIds = (data || []).map((row) => row.id);
+    if (deletedIds.length === 0) {
+      return {
+        ok: false,
+        error: `Database blocked deleting from ${table}. Please run the Supabase DELETE policy SQL or re-login as admin.`,
+        deletedIds: [],
+      };
+    }
+    return { ok: true, deletedIds };
+  };
+
   const deleteOrder = async (order) => {
-    if (!supabase || !window.confirm(`Delete order ${order.order_code}?`)) return;
-    await supabase.from('porshmens_orders').delete().eq('id', order.id);
-    setOrders((prev) => prev.filter((o) => o.id !== order.id));
-    setSelectedOrder((prev) => (prev && prev.id === order.id ? null : prev));
-    flash(`Deleted ${order.order_code}`);
+    if (
+      !supabase ||
+      !window.confirm(
+        `Delete order ${order.order_code} (${order.customer_name || 'Web Shopper'})? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+    setDeletingOrderId(order.id);
+    try {
+      const res = await runVerifiedDelete('porshmens_orders', [order.id]);
+      if (!res.ok) {
+        flash(`Could not delete order: ${res.error}`);
+        return;
+      }
+      setOrders((prev) => prev.filter((o) => o.id !== order.id));
+      setSelectedOrderIds((prev) => prev.filter((id) => id !== order.id));
+      setSelectedOrder((prev) => (prev && prev.id === order.id ? null : prev));
+      flash(`Deleted order ${order.order_code}`);
+    } finally {
+      setDeletingOrderId(null);
+    }
+  };
+
+  const toggleSelectOrder = (orderId) => {
+    setSelectedOrderIds((prev) =>
+      prev.includes(orderId) ? prev.filter((id) => id !== orderId) : [...prev, orderId]
+    );
+  };
+
+  const toggleSelectAllFilteredOrders = () => {
+    const visibleIds = filteredOrders.map((o) => o.id);
+    const allSelected =
+      visibleIds.length > 0 && visibleIds.every((id) => selectedOrderIds.includes(id));
+    if (allSelected) {
+      setSelectedOrderIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
+    } else {
+      setSelectedOrderIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  };
+
+  const handleBulkDeleteOrders = async () => {
+    if (!supabase) return;
+    const visibleSet = new Set(filteredOrders.map((o) => o.id));
+    const targetIds = selectedOrderIds.filter((id) => visibleSet.has(id));
+    if (targetIds.length === 0) return;
+    if (
+      !window.confirm(
+        `Permanently delete ${targetIds.length} selected order${targetIds.length === 1 ? '' : 's'}? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+    setBulkDeletingOrders(true);
+    try {
+      const res = await runVerifiedDelete('porshmens_orders', targetIds);
+      if (!res.ok) {
+        flash(`Bulk delete failed: ${res.error}`);
+        return;
+      }
+      const deletedSet = new Set(res.deletedIds);
+      setOrders((prev) => prev.filter((o) => !deletedSet.has(o.id)));
+      setSelectedOrderIds((prev) => prev.filter((id) => !deletedSet.has(id)));
+      setSelectedOrder((prev) => (prev && deletedSet.has(prev.id) ? null : prev));
+      flash(`Deleted ${res.deletedIds.length} order${res.deletedIds.length === 1 ? '' : 's'}`);
+    } finally {
+      setBulkDeletingOrders(false);
+    }
   };
 
   const exportOrdersCsv = () => {
@@ -1377,11 +1478,90 @@ export default function AdminPortal() {
     }
   };
 
-  const deleteCustomer = async (cust) => {
-    if (!supabase || !cust.dbId || !window.confirm(`Delete saved CRM profile for "${cust.full_name}"?`)) return;
-    await supabase.from('porshmens_customers').delete().eq('id', cust.dbId);
-    flash(`Removed CRM profile for "${cust.full_name}"`);
-    loadAdminData();
+  const deleteCustomer = (cust) => {
+    if (!supabase || !cust) return;
+    setDeleteCustomerTarget({ mode: 'single', customer: cust });
+  };
+
+  const toggleSelectCustomer = (key) => {
+    setSelectedCustomerKeys((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
+  const toggleSelectAllCustomers = () => {
+    const visibleKeys = mergedCustomers.map((c) => c.key);
+    const allSelected =
+      visibleKeys.length > 0 && visibleKeys.every((k) => selectedCustomerKeys.includes(k));
+    if (allSelected) {
+      setSelectedCustomerKeys((prev) => prev.filter((k) => !visibleKeys.includes(k)));
+    } else {
+      setSelectedCustomerKeys((prev) => Array.from(new Set([...prev, ...visibleKeys])));
+    }
+  };
+
+  const confirmDeleteCustomerAction = async (deleteLinkedOrders = true) => {
+    if (!supabase || !deleteCustomerTarget) return;
+    setDeletingCustomerBusy(true);
+    try {
+      const targets =
+        deleteCustomerTarget.mode === 'bulk'
+          ? deleteCustomerTarget.customers
+          : [deleteCustomerTarget.customer];
+
+      const savedIds = targets.filter((c) => c.dbId).map((c) => c.dbId);
+      const linkedOrderIds = deleteLinkedOrders
+        ? targets.flatMap((c) => c.orderIds || [])
+        : [];
+
+      if (savedIds.length > 0) {
+        const cRes = await runVerifiedDelete('porshmens_customers', savedIds);
+        if (!cRes.ok) {
+          flash(`Could not delete customer: ${cRes.error}`);
+          return;
+        }
+        const delCustSet = new Set(cRes.deletedIds);
+        setSavedCustomers((prev) => prev.filter((c) => !delCustSet.has(c.id)));
+      }
+
+      let deletedOrderCount = 0;
+      if (linkedOrderIds.length > 0) {
+        const oRes = await runVerifiedDelete('porshmens_orders', linkedOrderIds);
+        if (!oRes.ok) {
+          flash(`Could not delete linked orders: ${oRes.error}`);
+          loadAdminData();
+          return;
+        }
+        deletedOrderCount = oRes.deletedIds.length;
+        const delOrdSet = new Set(oRes.deletedIds);
+        setOrders((prev) => prev.filter((o) => !delOrdSet.has(o.id)));
+        setSelectedOrderIds((prev) => prev.filter((id) => !delOrdSet.has(id)));
+        setSelectedOrder((prev) => (prev && delOrdSet.has(prev.id) ? null : prev));
+      }
+
+      const removedKeys = new Set(targets.map((c) => c.key));
+      setSelectedCustomerKeys((prev) => prev.filter((k) => !removedKeys.has(k)));
+      setDeleteCustomerTarget(null);
+
+      if (deleteCustomerTarget.mode === 'bulk') {
+        flash(
+          `Deleted ${targets.length} customer${targets.length === 1 ? '' : 's'}${
+            deletedOrderCount > 0
+              ? ` and ${deletedOrderCount} linked order${deletedOrderCount === 1 ? '' : 's'}`
+              : ''
+          }`
+        );
+      } else {
+        const name = targets[0]?.full_name || 'customer';
+        flash(
+          deletedOrderCount > 0
+            ? `Deleted "${name}" and ${deletedOrderCount} linked order${deletedOrderCount === 1 ? '' : 's'}`
+            : `Deleted CRM profile for "${name}"`
+        );
+      }
+    } finally {
+      setDeletingCustomerBusy(false);
+    }
   };
 
   const exportCustomersCsv = () => {
@@ -1828,6 +2008,7 @@ export default function AdminPortal() {
         vip_tier: c.vip_tier || 'Regular',
         scent_notes: c.scent_notes || '',
         orderCount: 0,
+        orderIds: [],
         totalSpent: 0,
         lastOrder: null,
       });
@@ -1836,22 +2017,24 @@ export default function AdminPortal() {
     orders.forEach((o) => {
       const pKey = normPhone(o.customer_phone);
       const nKey = String(o.customer_name || '').trim().toLowerCase();
-      const key = pKey || nKey;
+      const key = pKey || nKey || `ord-${o.id}`;
       if (!key) return;
       const existing = map.get(key) || {
         key,
         dbId: null,
         full_name: o.customer_name || 'Storefront Buyer',
         phone: o.customer_phone || '',
-        email: '',
-        city: o.delivery_zone || 'Kumasi',
+        email: o.customer_email || '',
+        city: o.delivery_zone || 'Nationwide',
         vip_tier: o.order_type === 'wholesale' ? 'Wholesale' : 'Regular',
         scent_notes: '',
         orderCount: 0,
+        orderIds: [],
         totalSpent: 0,
         lastOrder: null,
       };
       existing.orderCount += 1;
+      if (o.id) existing.orderIds.push(o.id);
       if (o.status !== 'cancelled') existing.totalSpent += Number(o.total_ghs || 0);
       if (!existing.lastOrder || new Date(o.created_at) > new Date(existing.lastOrder)) {
         existing.lastOrder = o.created_at;
@@ -2518,7 +2701,43 @@ export default function AdminPortal() {
                   ))}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {filteredOrders.length > 0 && (() => {
+                    const visibleSelectedCount = filteredOrders.filter((o) =>
+                      selectedOrderIds.includes(o.id)
+                    ).length;
+                    const allSelected = visibleSelectedCount === filteredOrders.length;
+                    return (
+                      <>
+                        <label
+                          className={`rounded-full px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer select-none ${ui.btnOutline}`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={allSelected}
+                            onChange={toggleSelectAllFilteredOrders}
+                            className="w-3.5 h-3.5 accent-rose-600 cursor-pointer"
+                          />
+                          <span>{allSelected ? 'Clear All' : 'Select All'}</span>
+                        </label>
+                        {visibleSelectedCount > 0 && (
+                          <button
+                            type="button"
+                            disabled={bulkDeletingOrders}
+                            onClick={handleBulkDeleteOrders}
+                            className="rounded-full bg-[#9F1239] hover:bg-[#881337] disabled:opacity-50 text-white px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            {bulkDeletingOrders ? (
+                              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            )}
+                            Delete ({visibleSelectedCount})
+                          </button>
+                        )}
+                      </>
+                    );
+                  })()}
                   <button
                     onClick={exportOrdersCsv}
                     disabled={filteredOrders.length === 0}
@@ -2633,6 +2852,18 @@ export default function AdminPortal() {
                     <table className="w-full text-left border-collapse">
                       <thead>
                         <tr className={`text-[10.5px] uppercase tracking-wider font-semibold ${ui.tableHead}`}>
+                          <th className="py-3.5 px-3 w-10">
+                            <input
+                              type="checkbox"
+                              checked={
+                                filteredOrders.length > 0 &&
+                                filteredOrders.every((o) => selectedOrderIds.includes(o.id))
+                              }
+                              onChange={toggleSelectAllFilteredOrders}
+                              aria-label="Select all orders"
+                              className="w-3.5 h-3.5 accent-rose-600 cursor-pointer"
+                            />
+                          </th>
                           <th className="py-3.5 px-4">Order Ref</th>
                           <th className="py-3.5 px-4">Customer &amp; Zone</th>
                           <th className="py-3.5 px-4">Items &amp; Notes</th>
@@ -2648,8 +2879,22 @@ export default function AdminPortal() {
                           const waCustomerPhone = cleanCustPhone.startsWith('0')
                             ? `233${cleanCustPhone.slice(1)}`
                             : cleanCustPhone;
+                          const isSelected = selectedOrderIds.includes(order.id);
+                          const isDeleting = deletingOrderId === order.id;
                           return (
-                            <tr key={order.id} className={`text-xs ${ui.tableRow}`}>
+                            <tr
+                              key={order.id}
+                              className={`text-xs ${ui.tableRow} ${isSelected ? 'bg-rose-500/10' : ''}`}
+                            >
+                              <td className="py-3.5 px-3 align-top">
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={() => toggleSelectOrder(order.id)}
+                                  aria-label={`Select order ${order.order_code}`}
+                                  className="mt-0.5 w-3.5 h-3.5 accent-rose-600 cursor-pointer"
+                                />
+                              </td>
                               <td className="py-3.5 px-4 align-top whitespace-nowrap">
                                 <button
                                   type="button"
@@ -2745,11 +2990,18 @@ export default function AdminPortal() {
                                   </a>
                                 )}
                                 <button
+                                  type="button"
+                                  disabled={isDeleting}
                                   onClick={() => deleteOrder(order)}
-                                  className={`p-1.5 rounded-full cursor-pointer ${ui.textSoft} hover:text-rose-500`}
+                                  className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/10 hover:bg-[#9F1239] text-rose-500 hover:text-white disabled:opacity-50 px-2.5 py-1.5 text-[11px] font-semibold cursor-pointer transition-colors"
                                   title="Delete Order"
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  {isDeleting ? (
+                                    <RefreshCw className="w-3 h-3 animate-spin" />
+                                  ) : (
+                                    <Trash2 className="w-3 h-3" />
+                                  )}
+                                  Delete
                                 </button>
                               </td>
                             </tr>
@@ -2763,37 +3015,69 @@ export default function AdminPortal() {
                   <div className="lg:hidden space-y-3">
                     {filteredOrders.map((order) => {
                       const typeMeta = ORDER_TYPE_META[order.order_type] || ORDER_TYPE_META.retail;
+                      const isSelected = selectedOrderIds.includes(order.id);
+                      const isDeleting = deletingOrderId === order.id;
                       return (
-                        <div key={order.id} className={`rounded-3xl p-4 space-y-3 ${ui.card}`}>
+                        <div
+                          key={order.id}
+                          className={`rounded-3xl p-4 space-y-3 ${ui.card} ${
+                            isSelected ? 'ring-2 ring-rose-500/70' : ''
+                          }`}
+                        >
                           <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className={`font-royal text-base font-semibold ${ui.goldText}`}>
-                                  {order.order_code}
-                                </span>
-                                <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${isLight ? typeMeta.light : typeMeta.dark}`}>
-                                  {typeMeta.label}
-                                </span>
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => toggleSelectOrder(order.id)}
+                                aria-label={`Select order ${order.order_code}`}
+                                className="mt-1 w-4 h-4 accent-rose-600 cursor-pointer shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className={`font-royal text-base font-semibold ${ui.goldText}`}>
+                                    {order.order_code}
+                                  </span>
+                                  <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${isLight ? typeMeta.light : typeMeta.dark}`}>
+                                    {typeMeta.label}
+                                  </span>
+                                </div>
+                                <p className="text-sm font-semibold mt-0.5">
+                                  {order.customer_name || 'Web Shopper'} {order.customer_phone ? `· ${order.customer_phone}` : ''}
+                                </p>
+                                <p className={`text-[11px] mt-0.5 ${ui.textMuted}`}>
+                                  {Array.isArray(order.items) ? `${order.items.length} item${order.items.length === 1 ? '' : 's'}` : 'Order'} · {order.delivery_zone}
+                                </p>
                               </div>
-                              <p className="text-sm font-semibold mt-0.5">
-                                {order.customer_name || 'Web Shopper'} {order.customer_phone ? `· ${order.customer_phone}` : ''}
-                              </p>
-                              <p className={`text-[11px] mt-0.5 ${ui.textMuted}`}>
-                                {Array.isArray(order.items) ? `${order.items.length} item${order.items.length === 1 ? '' : 's'}` : 'Order'} · {order.delivery_zone}
-                              </p>
                             </div>
-                            <div className="text-right">
+                            <div className="text-right shrink-0">
                               <p className="font-royal text-lg font-bold">
                                 {Number(order.total_ghs) > 0 ? `GHS ${Number(order.total_ghs).toLocaleString()}` : 'Quote'}
                               </p>
-                              <button
-                                type="button"
-                                onClick={() => setSelectedOrder(order)}
-                                className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/50 px-3 py-1 text-[10.5px] font-bold cursor-pointer"
-                              >
-                                <Eye className="w-3 h-3" />
-                                View Details
-                              </button>
+                              <div className="mt-1 flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedOrder(order)}
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#111114] text-[#F6E2A5] border border-[#D4AF37]/50 px-2.5 py-1 text-[10.5px] font-bold cursor-pointer"
+                                >
+                                  <Eye className="w-3 h-3" />
+                                  View
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={isDeleting}
+                                  onClick={() => deleteOrder(order)}
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#9F1239] hover:bg-[#881337] disabled:opacity-50 text-white px-2.5 py-1 text-[10.5px] font-bold cursor-pointer"
+                                  aria-label={`Delete order ${order.order_code}`}
+                                >
+                                  {isDeleting ? (
+                                    <RefreshCw className="w-3 h-3 animate-spin" />
+                                  ) : (
+                                    <Trash2 className="w-3 h-3" />
+                                  )}
+                                  Delete
+                                </button>
+                              </div>
                             </div>
                           </div>
                           <div className="flex flex-wrap gap-1.5 pt-2 border-t border-black/10">
@@ -2835,7 +3119,40 @@ export default function AdminPortal() {
                     className={`w-full rounded-full pl-10 pr-4 py-2.5 text-xs ${ui.input}`}
                   />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {mergedCustomers.length > 0 && (() => {
+                    const visibleSelected = mergedCustomers.filter((c) =>
+                      selectedCustomerKeys.includes(c.key)
+                    );
+                    const allSelected = visibleSelected.length === mergedCustomers.length;
+                    return (
+                      <>
+                        <label
+                          className={`rounded-full px-3 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer select-none ${ui.btnOutline}`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={allSelected}
+                            onChange={toggleSelectAllCustomers}
+                            className="w-3.5 h-3.5 accent-rose-600 cursor-pointer"
+                          />
+                          <span>{allSelected ? 'Clear All' : 'Select All'}</span>
+                        </label>
+                        {visibleSelected.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDeleteCustomerTarget({ mode: 'bulk', customers: visibleSelected })
+                            }
+                            className="rounded-full bg-[#9F1239] hover:bg-[#881337] text-white px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Delete ({visibleSelected.length})
+                          </button>
+                        )}
+                      </>
+                    );
+                  })()}
                   <button
                     onClick={exportCustomersCsv}
                     disabled={mergedCustomers.length === 0}
@@ -2928,100 +3245,235 @@ export default function AdminPortal() {
                   </p>
                 </div>
               ) : (
-                <div className={`rounded-3xl overflow-x-auto ${ui.card}`}>
-                  <table className="w-full text-left border-collapse min-w-[680px]">
-                    <thead>
-                      <tr className={`text-[10.5px] uppercase tracking-wider font-semibold ${ui.tableHead}`}>
-                        <th className="py-3.5 px-4">Customer</th>
-                        <th className="py-3.5 px-4">Tier</th>
-                        <th className="py-3.5 px-4">Orders</th>
-                        <th className="py-3.5 px-4">Total Spent</th>
-                        <th className="py-3.5 px-4">Preferences / Notes</th>
-                        <th className="py-3.5 px-4 text-right">Follow-Up</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {mergedCustomers.map((c) => {
-                        const cleanPhone = String(c.phone || '').replace(/[^\d]/g, '');
-                        const waPhone = cleanPhone.startsWith('0') ? `233${cleanPhone.slice(1)}` : cleanPhone;
-                        return (
-                          <tr key={c.key} className={`text-xs ${ui.tableRow}`}>
-                            <td className="py-3.5 px-4">
-                              <p className="font-semibold text-sm">{c.full_name}</p>
-                              <p className={`text-[11px] ${ui.textMuted}`}>
-                                {c.phone || 'No phone'} · {c.city}
-                              </p>
-                            </td>
-                            <td className="py-3.5 px-4">
-                              <span
-                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                                  c.vip_tier === 'VIP'
-                                    ? 'bg-[#B45309] text-white'
-                                    : c.vip_tier === 'Wholesale'
-                                      ? 'bg-[#047857] text-white'
-                                      : isLight
-                                        ? 'bg-[#1F2937] text-white'
-                                        : 'bg-[#27272A] text-white'
-                                }`}
-                              >
-                                {c.vip_tier}
-                              </span>
-                            </td>
-                            <td className="py-3.5 px-4 font-semibold">{c.orderCount}</td>
-                            <td className="py-3.5 px-4 font-royal text-sm font-bold">
-                              GHS {Number(c.totalSpent || 0).toLocaleString()}
-                            </td>
-                            <td className={`py-3.5 px-4 max-w-xs truncate ${ui.textMuted}`}>
-                              {c.scent_notes || '—'}
-                            </td>
-                            <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
-                              {waPhone && (
-                                <a
-                                  href={buildStoreWhatsAppUrl(
-                                    `Hello ${c.full_name}! New original Dubai scents just arrived at Porshmens Perfume Kumasi — wanted to share first with you!`,
-                                    waPhone
-                                  )}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="inline-flex items-center gap-1 rounded-full bg-emerald-600 text-white px-3 py-1.5 text-[10.5px] font-semibold"
+                <>
+                  {/* DESKTOP CUSTOMERS TABLE (>= md) */}
+                  <div className={`hidden md:block rounded-3xl overflow-x-auto ${ui.card}`}>
+                    <table className="w-full text-left border-collapse min-w-[680px]">
+                      <thead>
+                        <tr className={`text-[10.5px] uppercase tracking-wider font-semibold ${ui.tableHead}`}>
+                          <th className="py-3.5 px-3 w-10">
+                            <input
+                              type="checkbox"
+                              checked={
+                                mergedCustomers.length > 0 &&
+                                mergedCustomers.every((c) => selectedCustomerKeys.includes(c.key))
+                              }
+                              onChange={toggleSelectAllCustomers}
+                              aria-label="Select all customers"
+                              className="w-3.5 h-3.5 accent-rose-600 cursor-pointer"
+                            />
+                          </th>
+                          <th className="py-3.5 px-4">Customer</th>
+                          <th className="py-3.5 px-4">Tier</th>
+                          <th className="py-3.5 px-4">Orders</th>
+                          <th className="py-3.5 px-4">Total Spent</th>
+                          <th className="py-3.5 px-4">Preferences / Notes</th>
+                          <th className="py-3.5 px-4 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {mergedCustomers.map((c) => {
+                          const cleanPhone = String(c.phone || '').replace(/[^\d]/g, '');
+                          const waPhone = cleanPhone.startsWith('0') ? `233${cleanPhone.slice(1)}` : cleanPhone;
+                          const isSelected = selectedCustomerKeys.includes(c.key);
+                          return (
+                            <tr
+                              key={c.key}
+                              className={`text-xs ${ui.tableRow} ${isSelected ? 'bg-rose-500/10' : ''}`}
+                            >
+                              <td className="py-3.5 px-3">
+                                <input
+                                  type="checkbox"
+                                  checked={isSelected}
+                                  onChange={() => toggleSelectCustomer(c.key)}
+                                  aria-label={`Select customer ${c.full_name}`}
+                                  className="w-3.5 h-3.5 accent-rose-600 cursor-pointer"
+                                />
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <p className="font-semibold text-sm">{c.full_name}</p>
+                                <p className={`text-[11px] ${ui.textMuted}`}>
+                                  {c.phone || 'No phone'} · {c.city}
+                                </p>
+                              </td>
+                              <td className="py-3.5 px-4">
+                                <span
+                                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                    c.vip_tier === 'VIP'
+                                      ? 'bg-[#B45309] text-white'
+                                      : c.vip_tier === 'Wholesale'
+                                        ? 'bg-[#047857] text-white'
+                                        : isLight
+                                          ? 'bg-[#1F2937] text-white'
+                                          : 'bg-[#27272A] text-white'
+                                  }`}
                                 >
-                                  <MessageCircle className="w-3 h-3" />
-                                  WhatsApp
-                                </a>
-                              )}
-                              <button
-                                onClick={() => {
-                                  setCustomerForm({
-                                    id: c.dbId,
-                                    full_name: c.full_name,
-                                    phone: c.phone,
-                                    email: c.email || '',
-                                    city: c.city || 'Kumasi',
-                                    vip_tier: c.vip_tier || 'Regular',
-                                    scent_notes: c.scent_notes || '',
-                                  });
-                                  setCustomerModalOpen(true);
-                                }}
-                                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[10.5px] font-semibold cursor-pointer ${ui.btnOutline}`}
-                              >
-                                <Pencil className="w-3 h-3" />
-                                Edit
-                              </button>
-                              {c.dbId && (
+                                  {c.vip_tier}
+                                </span>
+                              </td>
+                              <td className="py-3.5 px-4 font-semibold">{c.orderCount}</td>
+                              <td className="py-3.5 px-4 font-royal text-sm font-bold">
+                                GHS {Number(c.totalSpent || 0).toLocaleString()}
+                              </td>
+                              <td className={`py-3.5 px-4 max-w-xs truncate ${ui.textMuted}`}>
+                                {c.scent_notes || '—'}
+                              </td>
+                              <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">
+                                {waPhone && (
+                                  <a
+                                    href={buildStoreWhatsAppUrl(
+                                      `Hello ${c.full_name}! New original Dubai scents just arrived at Porshmens Perfume — wanted to share first with you!`,
+                                      waPhone
+                                    )}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-1 rounded-full bg-emerald-600 text-white px-3 py-1.5 text-[10.5px] font-semibold"
+                                  >
+                                    <MessageCircle className="w-3 h-3" />
+                                    WhatsApp
+                                  </a>
+                                )}
                                 <button
-                                  onClick={() => deleteCustomer(c)}
-                                  className={`p-1.5 rounded-full cursor-pointer ${ui.textSoft} hover:text-rose-500`}
+                                  type="button"
+                                  onClick={() => {
+                                    setCustomerForm({
+                                      id: c.dbId,
+                                      full_name: c.full_name,
+                                      phone: c.phone,
+                                      email: c.email || '',
+                                      city: c.city || 'Nationwide',
+                                      vip_tier: c.vip_tier || 'Regular',
+                                      scent_notes: c.scent_notes || '',
+                                    });
+                                    setCustomerModalOpen(true);
+                                  }}
+                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[10.5px] font-semibold cursor-pointer ${ui.btnOutline}`}
                                 >
-                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <Pencil className="w-3 h-3" />
+                                  Edit
                                 </button>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                                <button
+                                  type="button"
+                                  onClick={() => deleteCustomer(c)}
+                                  className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-500/10 hover:bg-[#9F1239] text-rose-500 hover:text-white px-2.5 py-1.5 text-[10.5px] font-semibold cursor-pointer transition-colors"
+                                  title={`Delete ${c.full_name}`}
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  Delete
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {/* MOBILE CUSTOMERS CARDS (< md) */}
+                  <div className="md:hidden space-y-3">
+                    {mergedCustomers.map((c) => {
+                      const cleanPhone = String(c.phone || '').replace(/[^\d]/g, '');
+                      const waPhone = cleanPhone.startsWith('0') ? `233${cleanPhone.slice(1)}` : cleanPhone;
+                      const isSelected = selectedCustomerKeys.includes(c.key);
+                      return (
+                        <div
+                          key={c.key}
+                          className={`rounded-3xl p-4 space-y-3 ${ui.card} ${
+                            isSelected ? 'ring-2 ring-rose-500/70' : ''
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => toggleSelectCustomer(c.key)}
+                                aria-label={`Select customer ${c.full_name}`}
+                                className="mt-1 w-4 h-4 accent-rose-600 cursor-pointer shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <p className="font-semibold text-sm truncate">{c.full_name}</p>
+                                  <span
+                                    className={`rounded-full px-2 py-0.5 text-[9.5px] font-bold ${
+                                      c.vip_tier === 'VIP'
+                                        ? 'bg-[#B45309] text-white'
+                                        : c.vip_tier === 'Wholesale'
+                                          ? 'bg-[#047857] text-white'
+                                          : isLight
+                                            ? 'bg-[#1F2937] text-white'
+                                            : 'bg-[#27272A] text-white'
+                                    }`}
+                                  >
+                                    {c.vip_tier}
+                                  </span>
+                                </div>
+                                <p className={`text-[11px] mt-0.5 ${ui.textMuted}`}>
+                                  {c.phone || 'No phone'} · {c.city}
+                                </p>
+                                {c.scent_notes && (
+                                  <p className={`text-[11px] mt-1 ${ui.textSoft}`}>{c.scent_notes}</p>
+                                )}
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <p className="font-royal text-base font-bold">
+                                GHS {Number(c.totalSpent || 0).toLocaleString()}
+                              </p>
+                              <p className={`text-[10.5px] ${ui.textMuted}`}>
+                                {c.orderCount} order{c.orderCount === 1 ? '' : 's'}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-end gap-1.5 pt-2 border-t border-black/10">
+                            {waPhone && (
+                              <a
+                                href={buildStoreWhatsAppUrl(
+                                  `Hello ${c.full_name}! New original Dubai scents just arrived at Porshmens Perfume — wanted to share first with you!`,
+                                  waPhone
+                                )}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1 rounded-full bg-emerald-600 text-white px-3 py-1.5 text-[10.5px] font-semibold"
+                              >
+                                <MessageCircle className="w-3 h-3" />
+                                WhatsApp
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCustomerForm({
+                                  id: c.dbId,
+                                  full_name: c.full_name,
+                                  phone: c.phone,
+                                  email: c.email || '',
+                                  city: c.city || 'Nationwide',
+                                  vip_tier: c.vip_tier || 'Regular',
+                                  scent_notes: c.scent_notes || '',
+                                });
+                                setCustomerModalOpen(true);
+                              }}
+                              className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[10.5px] font-semibold cursor-pointer ${ui.btnOutline}`}
+                            >
+                              <Pencil className="w-3 h-3" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteCustomer(c)}
+                              className="inline-flex items-center gap-1 rounded-full bg-[#9F1239] hover:bg-[#881337] text-white px-3 py-1.5 text-[10.5px] font-bold cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
               )}
             </div>
           )}
@@ -5813,6 +6265,138 @@ export default function AdminPortal() {
           </div>
         );
       })()}
+
+      {/* ==================== DELETE CUSTOMER CONFIRMATION MODAL ==================== */}
+      {deleteCustomerTarget && (
+        <div
+          onClick={() => !deletingCustomerBusy && setDeleteCustomerTarget(null)}
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className={`w-full max-w-md rounded-3xl p-6 space-y-4 shadow-2xl border border-rose-500/40 ${ui.modalBg}`}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2 text-rose-500">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <h3 className="font-royal text-lg font-bold">
+                  {deleteCustomerTarget.mode === 'bulk'
+                    ? `Delete ${deleteCustomerTarget.customers.length} Selected Customers?`
+                    : `Delete ${deleteCustomerTarget.customer.full_name}?`}
+                </h3>
+              </div>
+              <button
+                type="button"
+                disabled={deletingCustomerBusy}
+                onClick={() => setDeleteCustomerTarget(null)}
+                className={`p-1 rounded-full cursor-pointer ${ui.textMuted}`}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {deleteCustomerTarget.mode === 'single' ? (
+              <div className={`text-xs space-y-2 leading-relaxed ${ui.textMuted}`}>
+                <p>
+                  <strong className={isLight ? 'text-[#111]' : 'text-white'}>
+                    {deleteCustomerTarget.customer.full_name}
+                  </strong>
+                  {deleteCustomerTarget.customer.phone
+                    ? ` (${deleteCustomerTarget.customer.phone})`
+                    : ''}
+                </p>
+                {(deleteCustomerTarget.customer.orderIds?.length || 0) > 0 ? (
+                  <p>
+                    This client has{' '}
+                    <strong className="text-rose-500">
+                      {deleteCustomerTarget.customer.orderIds.length} linked order
+                      {deleteCustomerTarget.customer.orderIds.length === 1 ? '' : 's'}
+                    </strong>{' '}
+                    (GHS {Number(deleteCustomerTarget.customer.totalSpent || 0).toLocaleString()}).
+                    Deleting them completely removes both their customer profile and linked order(s).
+                  </p>
+                ) : (
+                  <p>
+                    This permanently removes this customer profile from your CRM directory. This cannot be undone.
+                  </p>
+                )}
+              </div>
+            ) : (
+              (() => {
+                const totalLinked = deleteCustomerTarget.customers.reduce(
+                  (sum, c) => sum + (c.orderIds?.length || 0),
+                  0
+                );
+                return (
+                  <p className={`text-xs leading-relaxed ${ui.textMuted}`}>
+                    This permanently deletes{' '}
+                    <strong className="text-rose-500">
+                      {deleteCustomerTarget.customers.length} customer
+                      {deleteCustomerTarget.customers.length === 1 ? '' : 's'}
+                    </strong>
+                    {totalLinked > 0 ? (
+                      <>
+                        {' '}
+                        and their{' '}
+                        <strong className="text-rose-500">
+                          {totalLinked} linked order{totalLinked === 1 ? '' : 's'}
+                        </strong>
+                      </>
+                    ) : null}
+                    . This action cannot be undone.
+                  </p>
+                );
+              })()
+            )}
+
+            <div className="flex flex-col gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deletingCustomerBusy}
+                onClick={() => confirmDeleteCustomerAction(true)}
+                className="w-full rounded-full bg-[#9F1239] hover:bg-[#881337] disabled:opacity-50 text-white px-4 py-2.5 text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {deletingCustomerBusy ? (
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Trash2 className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {deleteCustomerTarget.mode === 'bulk'
+                    ? 'Delete Selected Customers & Linked Orders'
+                    : (deleteCustomerTarget.customer.orderIds?.length || 0) > 0
+                      ? `Delete Customer & ${deleteCustomerTarget.customer.orderIds.length} Order${
+                          deleteCustomerTarget.customer.orderIds.length === 1 ? '' : 's'
+                        }`
+                      : 'Delete Customer Permanently'}
+                </span>
+              </button>
+
+              {deleteCustomerTarget.mode === 'single' &&
+                deleteCustomerTarget.customer.dbId &&
+                (deleteCustomerTarget.customer.orderIds?.length || 0) > 0 && (
+                  <button
+                    type="button"
+                    disabled={deletingCustomerBusy}
+                    onClick={() => confirmDeleteCustomerAction(false)}
+                    className={`w-full rounded-full px-4 py-2 text-xs font-semibold cursor-pointer ${ui.btnOutline}`}
+                  >
+                    Remove Saved CRM Profile Only (Keep Orders)
+                  </button>
+                )}
+
+              <button
+                type="button"
+                disabled={deletingCustomerBusy}
+                onClick={() => setDeleteCustomerTarget(null)}
+                className={`w-full rounded-full px-4 py-2 text-xs font-semibold cursor-pointer ${ui.btnOutline}`}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ==================== NOTIFICATIONS DRAWER / INBOX MODAL ==================== */}
       {notifOpen && (
