@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { BRAND } from '../data/catalog';
+import BuiltByRbtechs from './BuiltByRbtechs';
 import { buildStoreWhatsAppUrl } from '../lib/storeSync';
 import { CrystalFacetArt, CoutureArchArt, CornerLinesArt } from './GeometricArt';
 import { LUXURY_EASE } from './ShowroomReveal';
@@ -210,11 +211,11 @@ export default function SiteFooter({
           )}
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-white/75 pt-2 border-t border-white/15">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-white/80 pt-2 border-t border-white/15">
           <span>
             © {new Date().getFullYear()} {BRAND.fullName} · porshmensperfume.com · All rights reserved.
           </span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <a
               href={settings?.linktree_url || BRAND.linktree}
               target="_blank"
@@ -225,6 +226,10 @@ export default function SiteFooter({
             </a>
             <span>·</span>
             <span>IG {settings?.instagram_handle || BRAND.instagram}</span>
+            <BuiltByRbtechs
+              siteName={BRAND.fullName}
+              siteDomain="porshmensperfume.com"
+            />
           </div>
         </div>
       </div>
