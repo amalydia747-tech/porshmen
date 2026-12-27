@@ -66,6 +66,19 @@ function loadPaystackScript() {
   });
 }
 
+const CUSTOMER_PROFILE_STORAGE_KEY = 'porshmens_customer_profile_v1';
+
+function readSavedCustomerProfile() {
+  try {
+    const raw = localStorage.getItem(CUSTOMER_PROFILE_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function CartDrawer({
   open,
   onClose,
@@ -77,11 +90,14 @@ export default function CartDrawer({
   onRemove,
   onClear,
 }) {
-  const [customerName, setCustomerName] = useState('');
-  const [customerPhone, setCustomerPhone] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
-  const [deliveryZone, setDeliveryZone] = useState('Nationwide Delivery');
-  const [customerNote, setCustomerNote] = useState('');
+  const savedProfile = readSavedCustomerProfile();
+  const [customerName, setCustomerName] = useState(() => savedProfile?.customerName || '');
+  const [customerPhone, setCustomerPhone] = useState(() => savedProfile?.customerPhone || '');
+  const [customerEmail, setCustomerEmail] = useState(() => savedProfile?.customerEmail || '');
+  const [deliveryZone, setDeliveryZone] = useState(
+    () => savedProfile?.deliveryZone || 'Nationwide Delivery'
+  );
+  const [customerNote, setCustomerNote] = useState(() => savedProfile?.customerNote || '');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [couponError, setCouponError] = useState('');
@@ -92,11 +108,32 @@ export default function CartDrawer({
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [paidReceipt, setPaidReceipt] = useState(null);
   const [payMode, setPayMode] = useState('momo'); // 'momo' (direct in-page offline prompt) | 'card' (Paystack modal)
-  const [momoProvider, setMomoProvider] = useState('mtn');
+  const [momoProvider, setMomoProvider] = useState(
+    () => (savedProfile?.customerPhone && detectGhanaMomoProvider(savedProfile.customerPhone)) || 'mtn'
+  );
   const [momoPending, setMomoPending] = useState(null);
   const [momoOtp, setMomoOtp] = useState('');
   const [momoChecking, setMomoChecking] = useState(false);
   const [momoSecondsLeft, setMomoSecondsLeft] = useState(180);
+
+  // Remember customer name, phone & delivery location on this device for 1-tap repeat checkout
+  useEffect(() => {
+    try {
+      if (!customerName && !customerPhone && !customerNote && !customerEmail) return;
+      localStorage.setItem(
+        CUSTOMER_PROFILE_STORAGE_KEY,
+        JSON.stringify({
+          customerName,
+          customerPhone,
+          customerEmail,
+          deliveryZone,
+          customerNote,
+        })
+      );
+    } catch {
+      // Ignore storage quota / private mode errors
+    }
+  }, [customerName, customerPhone, customerEmail, deliveryZone, customerNote]);
 
   // Auto-poll payment status every 3.5s while buyer approves MoMo PIN on their phone
   useEffect(() => {
@@ -509,6 +546,19 @@ export default function CartDrawer({
   const handleCheckoutWhatsApp = async () => {
     if (submitting || items.length === 0) return;
     setPaymentError('');
+    const cleanPhone = customerPhone.replace(/[^\d]/g, '');
+    if (!customerName.trim()) {
+      setPaymentError('Please enter your name so Portia knows who is ordering.');
+      return;
+    }
+    if (!cleanPhone || cleanPhone.length < 9) {
+      setPaymentError('Please enter your 10-digit Ghana phone / WhatsApp number.');
+      return;
+    }
+    if (!isShopPickup && !customerNote.trim()) {
+      setPaymentError('Please enter your delivery town, area, or landmark so our rider knows where to deliver.');
+      return;
+    }
     setSubmitting(true);
     setProcessingState({
       title: 'Placing Your Order',
