@@ -266,7 +266,7 @@ const ORDER_TYPE_META = {
 };
 
 const BANNER_PRESETS = [
-  'Same-Day Kumasi Delivery · Free Birthday Gift Card on All Surprise Boxes',
+  'Nationwide Delivery Across Ghana · Free Birthday Gift Card on All Surprise Boxes',
   'New Dubai Stock Just Landed · Retail & Wholesale Orders Open Now',
   'Birthday & Surprise Week · Extra 5% Off Custom Velvet Gift Boxes',
   '',
@@ -433,7 +433,7 @@ export default function AdminPortal() {
     customer_name: '',
     customer_phone: '',
     order_type: 'retail',
-    delivery_zone: 'Esereso-Atonsu Walk-In / Kumasi',
+    delivery_zone: 'Nationwide Delivery',
     item_summary: '',
     total_ghs: '',
     gift_note: '',
@@ -745,11 +745,52 @@ export default function AdminPortal() {
     if (!as.error) setAssets(as.data || []);
     if (!nf.error) setNotifications(nf.data || []);
     if (!s.error && s.data) {
+      const hasCityDelivery = (text = '') =>
+        /same-day kumasi|outside kumasi|accra,\s*tema|across kumasi|kumasi rider/i.test(String(text));
+
+      const syncedAnnouncement = hasCityDelivery(s.data.announcement_text)
+        ? DEFAULT_STORE.settings.announcement_text
+        : s.data.announcement_text || DEFAULT_STORE.settings.announcement_text;
+      const syncedDeliveryNote = hasCityDelivery(s.data.delivery_note)
+        ? DEFAULT_STORE.settings.delivery_note
+        : s.data.delivery_note || DEFAULT_STORE.settings.delivery_note;
+      const syncedTrustPillars =
+        Array.isArray(s.data.trust_pillars) && s.data.trust_pillars.length > 0
+          ? s.data.trust_pillars.map((p) =>
+              p?.id === 'delivery' && (hasCityDelivery(p.title) || hasCityDelivery(p.desc))
+                ? DEFAULT_TRUST_PILLARS.find((d) => d.id === 'delivery') || p
+                : p
+            )
+          : DEFAULT_TRUST_PILLARS;
+      const syncedWholesaleTiers =
+        Array.isArray(s.data.wholesale_tiers) && s.data.wholesale_tiers.length > 0
+          ? s.data.wholesale_tiers.map((t) =>
+              hasCityDelivery(t?.perks)
+                ? { ...t, perks: String(t.perks).replace(/same-day kumasi delivery/gi, 'Fast nationwide delivery') }
+                : t
+            )
+          : WHOLESALE_TIERS;
+      const syncedFaqs =
+        Array.isArray(s.data.faqs) && s.data.faqs.length > 0
+          ? s.data.faqs.map((f) => {
+              if (hasCityDelivery(f?.q) || hasCityDelivery(f?.a)) return DEFAULT_FAQS[1];
+              if (/in kumasi or anywhere in ghana/i.test(String(f?.a || ''))) {
+                return { ...f, a: String(f.a).replace(/in kumasi or anywhere in ghana/gi, 'anywhere in Ghana') };
+              }
+              return f;
+            })
+          : DEFAULT_FAQS;
+
       const needsLocationOrFeeMigration =
         !s.data.store_location ||
         s.data.store_location.trim() === 'Atonsu, Kumasi · Ashanti, Ghana' ||
         Number(s.data.delivery_kumasi_ghs || 0) > 0 ||
-        Number(s.data.delivery_nationwide_ghs || 0) > 0;
+        Number(s.data.delivery_nationwide_ghs || 0) > 0 ||
+        syncedAnnouncement !== s.data.announcement_text ||
+        syncedDeliveryNote !== s.data.delivery_note ||
+        JSON.stringify(syncedTrustPillars) !== JSON.stringify(s.data.trust_pillars) ||
+        JSON.stringify(syncedWholesaleTiers) !== JSON.stringify(s.data.wholesale_tiers) ||
+        JSON.stringify(syncedFaqs) !== JSON.stringify(s.data.faqs);
 
       const syncedLocation =
         !s.data.store_location || s.data.store_location.trim() === 'Atonsu, Kumasi · Ashanti, Ghana'
@@ -761,8 +802,13 @@ export default function AdminPortal() {
           .from('porshmens_settings')
           .update({
             store_location: syncedLocation,
+            announcement_text: syncedAnnouncement,
             delivery_kumasi_ghs: 0,
             delivery_nationwide_ghs: 0,
+            delivery_note: syncedDeliveryNote,
+            trust_pillars: syncedTrustPillars,
+            wholesale_tiers: syncedWholesaleTiers,
+            faqs: syncedFaqs,
             updated_at: new Date().toISOString(),
           })
           .eq('id', 1)
@@ -773,21 +819,17 @@ export default function AdminPortal() {
         ...DEFAULT_STORE.settings,
         ...s.data,
         store_location: syncedLocation,
+        announcement_text: syncedAnnouncement,
         delivery_kumasi_ghs: 0,
         delivery_nationwide_ghs: 0,
-        wholesale_tiers:
-          Array.isArray(s.data.wholesale_tiers) && s.data.wholesale_tiers.length > 0
-            ? s.data.wholesale_tiers
-            : WHOLESALE_TIERS,
+        delivery_note: syncedDeliveryNote,
+        wholesale_tiers: syncedWholesaleTiers,
         wholesale_brands:
           Array.isArray(s.data.wholesale_brands) && s.data.wholesale_brands.length > 0
             ? s.data.wholesale_brands
             : DEFAULT_WHOLESALE_BRANDS,
-        trust_pillars:
-          Array.isArray(s.data.trust_pillars) && s.data.trust_pillars.length > 0
-            ? s.data.trust_pillars
-            : DEFAULT_TRUST_PILLARS,
-        faqs: Array.isArray(s.data.faqs) && s.data.faqs.length > 0 ? s.data.faqs : DEFAULT_FAQS,
+        trust_pillars: syncedTrustPillars,
+        faqs: syncedFaqs,
         hero_mode: s.data.hero_mode === 'banners' ? 'banners' : 'video',
         hero_banners: Array.isArray(s.data.hero_banners) ? s.data.hero_banners : [],
       });
@@ -1297,7 +1339,7 @@ export default function AdminPortal() {
         customer_name: '',
         customer_phone: '',
         order_type: 'retail',
-        delivery_zone: 'Esereso-Atonsu Walk-In / Kumasi',
+        delivery_zone: 'Nationwide Delivery',
         item_summary: '',
         total_ghs: '',
         gift_note: '',
@@ -3950,7 +3992,7 @@ export default function AdminPortal() {
                           </span>
                         </div>
                         <p className={`text-[11px] mt-1 leading-relaxed ${ui.textMuted}`}>
-                          Shoppers pay only for their perfumes online (no Paystack fee lost on rider fares!). Esereso-Atonsu, Kumasi shop pickup is FREE, and Kumasi / nationwide delivery fares are paid directly to the rider on arrival.
+                          Shoppers pay only for their perfumes online (no Paystack fee lost on rider fares!). Shop pickup is FREE, and nationwide delivery fares are paid directly to the rider or courier on arrival.
                         </p>
                       </div>
                       <div className="grid grid-cols-2 gap-2.5">
@@ -3980,7 +4022,7 @@ export default function AdminPortal() {
                         <input
                           value={settings.delivery_note || ''}
                           onChange={(e) => setSettings({ ...settings, delivery_note: e.target.value })}
-                          placeholder="Esereso-Atonsu, Kumasi shop pickup is FREE. Delivery fare paid to rider on arrival."
+                          placeholder="Shop pickup is FREE. Nationwide delivery fare paid directly on arrival."
                           className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
                         />
                       </div>
@@ -4316,7 +4358,7 @@ export default function AdminPortal() {
                                     <input
                                       value={banner.subtitle || ''}
                                       onChange={(e) => updateHeroBannerField(idx, 'subtitle', e.target.value)}
-                                      placeholder="Short Subtitle (e.g. Same-Day Kumasi Delivery)"
+                                      placeholder="Short Subtitle (e.g. Nationwide Ghana Delivery)"
                                       className={`w-full rounded-xl px-3 py-2 text-xs ${ui.input}`}
                                     />
                                   </div>
@@ -4708,7 +4750,7 @@ export default function AdminPortal() {
                       <div className="space-y-3">
                         <div className="grid grid-cols-3 gap-2">
                           <div>
-                            <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Kumasi Cutoff</label>
+                            <label className={`text-[11px] block mb-1 ${ui.textMuted}`}>Express Cutoff</label>
                             <input
                               value={settings.shipping_cutoff_kumasi || ''}
                               onChange={(e) => setSettings({ ...settings, shipping_cutoff_kumasi: e.target.value })}
@@ -4745,7 +4787,7 @@ export default function AdminPortal() {
                           <input
                             value={settings.shipping_extra_note || ''}
                             onChange={(e) => setSettings({ ...settings, shipping_extra_note: e.target.value })}
-                            placeholder="e.g. Festive Week: Order before 2 PM for same-day Kumasi dispatch"
+                            placeholder="e.g. Festive Week: Order before 2 PM for same-day dispatch"
                             className={`w-full rounded-xl px-3.5 py-2 text-xs ${ui.input}`}
                           />
                         </div>
@@ -5476,7 +5518,7 @@ export default function AdminPortal() {
             `Order: ${selectedOrder.order_code} (${isPaid ? 'PAID' : 'PAY ON DELIVERY'})`,
             `Customer: ${selectedOrder.customer_name || 'Web Shopper'}`,
             selectedOrder.customer_phone ? `Phone: ${selectedOrder.customer_phone}` : null,
-            `Delivery: ${selectedOrder.delivery_zone || 'Kumasi'}`,
+            `Delivery: ${selectedOrder.delivery_zone || 'Nationwide Delivery'}`,
             selectedOrder.delivery_note ? `Location / Note: ${selectedOrder.delivery_note}` : null,
             selectedOrder.gift_note ? `Gift Card Note: "${selectedOrder.gift_note}"` : null,
             '',
@@ -5607,7 +5649,7 @@ export default function AdminPortal() {
                   <p className="flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-[#B88B24] flex-shrink-0" />
                     <span className="font-semibold">Delivery Option:</span>{' '}
-                    <span>{selectedOrder.delivery_zone || 'Kumasi (Same-Day)'}</span>
+                    <span>{selectedOrder.delivery_zone || 'Nationwide Delivery'}</span>
                   </p>
                   {selectedOrder.delivery_note && (
                     <p className={ui.textMuted}>

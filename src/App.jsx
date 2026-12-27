@@ -234,26 +234,26 @@ export default function App() {
       applyPageSeo({
         title: 'Shop All Perfumes, Gift Sets & Gold Jewelry — Porshmens Perfume Ghana',
         description:
-          'Browse and filter all 100% original Lattafa, Afnan & Armaf perfumes, mini gift sets, body sprays, necklaces, bracelets & anklets with same-day Kumasi & nationwide Ghana delivery.',
+          'Browse and filter all 100% original Lattafa, Afnan & Armaf perfumes, mini gift sets, body sprays, necklaces, bracelets & anklets with nationwide Ghana delivery.',
         path: `/shop${route.search || ''}`,
       });
     } else if (legalMatch) {
       const p = legalMatch[1];
       const map = {
         about: {
-          title: 'About Us & FAQ — Porshmens Perfume Kumasi, Ghana',
+          title: 'About Us & FAQ — Porshmens Perfume Ghana',
           description:
-            'Discover Porshmens Perfume in Atonsu, Kumasi: 100% original sealed Middle Eastern & designer fragrances, birthday surprise boxes, wholesale supply & nationwide Ghana delivery.',
+            'Discover Porshmens Perfume: 100% original sealed Middle Eastern & designer fragrances, birthday surprise boxes, wholesale supply & nationwide Ghana delivery.',
         },
         shipping: {
-          title: 'Shipping & Delivery Policy (Kumasi, Nationwide Ghana & Worldwide) — Porshmens Perfume',
+          title: 'Shipping & Delivery Policy (Nationwide Ghana & Worldwide) — Porshmens Perfume',
           description:
-            'Same-day Kumasi rider delivery, next-day bubble-wrapped parcel delivery across all 16 regions of Ghana, diaspora birthday gifting from UK/USA/Canada, and DHL Express international shipping.',
+            'Fast, bubble-wrapped nationwide delivery across all 16 regions of Ghana, free shop pickup, diaspora birthday gifting from UK/USA/Canada, and international shipping.',
         },
         returns: {
           title: 'Returns, Refunds & 100% Authenticity Policy — Porshmens Perfume',
           description:
-            'Read Porshmens Perfume’s 100% sealed authenticity guarantee, 48-hour exchange/refund policy, and Kumasi & nationwide delivery inspection rules.',
+            'Read Porshmens Perfume’s 100% sealed authenticity guarantee, 48-hour exchange/refund policy, and nationwide delivery inspection rules.',
         },
         privacy: {
           title: 'Privacy Policy — Porshmens Perfume Ghana',
@@ -263,15 +263,15 @@ export default function App() {
         terms: {
           title: 'Terms & Conditions — Porshmens Perfume Ghana',
           description:
-            'Terms of purchase, GHS pricing, Paystack MoMo/Card payments, delivery zones, custom surprise boxes, and wholesale orders at Porshmens Perfume.',
+            'Terms of purchase, GHS pricing, Paystack MoMo/Card payments, nationwide delivery, custom surprise boxes, and wholesale orders at Porshmens Perfume.',
         },
       };
       applyPageSeo({ ...map[p], path: `/${p}` });
     } else {
       applyPageSeo({
-        title: 'Porshmens Perfume — Original Perfumes & Luxury Gift Boxes in Kumasi, Ghana',
+        title: 'Porshmens Perfume — Original Perfumes & Luxury Gift Boxes in Ghana',
         description:
-          'Shop 100% original Lattafa, Afnan & Armaf perfumes, custom birthday surprise gift boxes, body sprays & 18k gold jewelry at Porshmens Perfume in Atonsu, Kumasi with nationwide Ghana delivery.',
+          'Shop 100% original Lattafa, Afnan & Armaf perfumes, custom birthday surprise gift boxes, body sprays & 18k gold jewelry at Porshmens Perfume with nationwide Ghana delivery.',
         path: '/',
       });
     }

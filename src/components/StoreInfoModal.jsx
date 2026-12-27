@@ -61,11 +61,11 @@ export default function StoreInfoModal({ open, onClose, settings }) {
                 <Truck className="w-5 h-5 text-[#EF232A] mt-0.5 flex-shrink-0" />
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-[#1F1218]">
-                    Kumasi &amp; Nationwide Delivery
+                    Nationwide Ghana Delivery
                   </p>
                   <p className="mt-1 leading-relaxed">
                     {settings?.delivery_note ||
-                      'Esereso-Atonsu, Kumasi shop pickup is FREE. Same-day rider delivery across Kumasi & next-day bubble-wrapped parcel delivery nationwide across Ghana (delivery fare paid directly to rider/station).'}
+                      'Shop pickup is FREE. We deliver safely bubble-wrapped orders nationwide across all 16 regions of Ghana (delivery fare paid directly to the rider or courier on arrival).'}
                   </p>
                 </div>
               </div>
@@ -75,7 +75,7 @@ export default function StoreInfoModal({ open, onClose, settings }) {
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wider text-[#1F1218]">Payment Options</p>
                   <p className="mt-1 leading-relaxed">
-                    MTN Mobile Money, Telecel Cash, AirtelTigo Money, Visa/Mastercard via Paystack, and Cash on Delivery within Kumasi.
+                    MTN Mobile Money, Telecel Cash, AirtelTigo Money, Visa/Mastercard via Paystack, and Pay on Delivery.
                   </p>
                 </div>
               </div>

@@ -58,9 +58,9 @@ export const DEFAULT_TRUST_PILLARS = [
   },
   {
     id: 'delivery',
-    short: 'Fast Delivery',
-    title: 'Same-Day Kumasi · All Ghana',
-    desc: 'Fast rider delivery from Esereso-Atonsu across Kumasi the same day, plus safe parcel delivery across Ghana.',
+    short: 'Nationwide',
+    title: 'Nationwide Ghana Delivery',
+    desc: 'Fast, safely bubble-wrapped rider and courier delivery to every region across Ghana.',
   },
   {
     id: 'gifting',
@@ -84,8 +84,8 @@ export const DEFAULT_FAQS = [
     a: 'Yes — 100% original and factory-sealed. We buy directly from trusted suppliers of Lattafa, Afnan, Armaf, and Rave. You can check the sealed box and bottle on delivery or at our Esereso-Atonsu, Kumasi shop.',
   },
   {
-    q: 'Do you deliver outside Kumasi (Accra, Takoradi, Tamale & nationwide)?',
-    a: 'Yes! We deliver the same day across Kumasi (Esereso-Atonsu, Adum, KNUST, Santasi, Ahodwo & nearby areas) and send safely wrapped parcels the next day to Accra, Tema, Takoradi, Cape Coast, Sunyani, Tamale, Ho, and across Ghana.',
+    q: 'Do you deliver nationwide across Ghana?',
+    a: 'Yes! We deliver everywhere across all 16 regions of Ghana via trusted dispatch riders and safely bubble-wrapped parcel couriers. Delivery fare is paid directly on arrival, and shop pickup is FREE.',
   },
   {
     q: 'Can I build a Birthday Surprise Box with perfume and jewelry?',
@@ -93,7 +93,7 @@ export const DEFAULT_FAQS = [
   },
   {
     q: 'Can I order from abroad (UK, USA, Canada, Europe) to surprise someone in Ghana?',
-    a: 'Yes! Switch currency to USD or GBP, pay securely online with Visa or Mastercard via Paystack, add a birthday card message, and we deliver straight to your loved one in Kumasi or anywhere in Ghana.',
+    a: 'Yes! Switch currency to USD or GBP, pay securely online with Visa or Mastercard via Paystack, add a birthday card message, and we deliver straight to your loved one anywhere in Ghana.',
   },
   {
     q: 'Do you offer wholesale prices for resellers and event favors?',
@@ -102,7 +102,7 @@ export const DEFAULT_FAQS = [
 ];
 
 export const DEFAULT_SETTINGS = {
-  announcement_text: 'Same-Day Kumasi Delivery · Free Birthday Gift Card on All Surprise Boxes',
+  announcement_text: 'Nationwide Delivery Across Ghana · Free Birthday Gift Card on All Surprise Boxes',
   whatsapp_number: BRAND.whatsappNumber,
   usd_rate: 15.2,
   gbp_rate: 19.4,
@@ -126,7 +126,7 @@ export const DEFAULT_SETTINGS = {
   delivery_kumasi_ghs: 0,
   delivery_nationwide_ghs: 0,
   delivery_note:
-    'Esereso-Atonsu, Kumasi shop pickup is FREE. Kumasi rider & nationwide parcel fees are paid directly to the rider on delivery.',
+    'Shop pickup is FREE. We deliver nationwide across all 16 regions of Ghana — delivery fare is paid directly to the rider or courier on arrival.',
   wholesale_tiers: WHOLESALE_TIERS,
   wholesale_brands: DEFAULT_WHOLESALE_BRANDS,
   trust_pillars: DEFAULT_TRUST_PILLARS,
@@ -303,7 +303,7 @@ export async function logOrderToSupabase(payload) {
       customer_name: payload.customerName || '',
       customer_phone: payload.customerPhone || '',
       customer_email: payload.customerEmail || '',
-      delivery_zone: payload.deliveryZone || 'Kumasi (Same-Day)',
+      delivery_zone: payload.deliveryZone || 'Nationwide Delivery',
       delivery_note: payload.deliveryNote || '',
       delivery_fee_ghs: Number(payload.deliveryFeeGhs || 0),
       gift_note: payload.giftNote || '',
@@ -687,8 +687,59 @@ export async function fetchLiveStoreData() {
       const gbpRate = Number(s.gbp_rate || DEFAULT_SETTINGS.gbp_rate);
       setLiveCurrencyRates(usdRate, gbpRate);
 
+      const hasCitySpecificDeliveryText = (text = '') =>
+        /same-day kumasi|outside kumasi|accra,\s*tema|across kumasi|kumasi rider/i.test(String(text));
+
+      const rawAnnouncement = s.announcement_text ?? DEFAULT_SETTINGS.announcement_text;
+      const cleanAnnouncement = hasCitySpecificDeliveryText(rawAnnouncement)
+        ? DEFAULT_SETTINGS.announcement_text
+        : rawAnnouncement;
+
+      const rawDeliveryNote = s.delivery_note || DEFAULT_SETTINGS.delivery_note;
+      const cleanDeliveryNote = hasCitySpecificDeliveryText(rawDeliveryNote)
+        ? DEFAULT_SETTINGS.delivery_note
+        : rawDeliveryNote;
+
+      const cleanTrustPillars =
+        Array.isArray(s.trust_pillars) && s.trust_pillars.length > 0
+          ? s.trust_pillars.map((p) =>
+              p?.id === 'delivery' &&
+              (hasCitySpecificDeliveryText(p.title) || hasCitySpecificDeliveryText(p.desc))
+                ? DEFAULT_TRUST_PILLARS.find((d) => d.id === 'delivery') || p
+                : p
+            )
+          : DEFAULT_TRUST_PILLARS;
+
+      const cleanWholesaleTiers =
+        Array.isArray(s.wholesale_tiers) && s.wholesale_tiers.length > 0
+          ? s.wholesale_tiers.map((t) =>
+              hasCitySpecificDeliveryText(t?.perks)
+                ? {
+                    ...t,
+                    perks: String(t.perks).replace(/same-day kumasi delivery/gi, 'Fast nationwide delivery'),
+                  }
+                : t
+            )
+          : WHOLESALE_TIERS;
+
+      const cleanFaqs =
+        Array.isArray(s.faqs) && s.faqs.length > 0
+          ? s.faqs.map((f) => {
+              if (hasCitySpecificDeliveryText(f?.q) || hasCitySpecificDeliveryText(f?.a)) {
+                return DEFAULT_FAQS[1];
+              }
+              if (/in kumasi or anywhere in ghana/i.test(String(f?.a || ''))) {
+                return {
+                  ...f,
+                  a: String(f.a).replace(/in kumasi or anywhere in ghana/gi, 'anywhere in Ghana'),
+                };
+              }
+              return f;
+            })
+          : DEFAULT_FAQS;
+
       next.settings = {
-        announcement_text: s.announcement_text ?? DEFAULT_SETTINGS.announcement_text,
+        announcement_text: cleanAnnouncement,
         whatsapp_number: s.whatsapp_number || DEFAULT_SETTINGS.whatsapp_number,
         usd_rate: usdRate,
         gbp_rate: gbpRate,
@@ -713,19 +764,13 @@ export async function fetchLiveStoreData() {
         linktree_url: s.linktree_url || DEFAULT_SETTINGS.linktree_url,
         delivery_kumasi_ghs: 0,
         delivery_nationwide_ghs: 0,
-        delivery_note: s.delivery_note || DEFAULT_SETTINGS.delivery_note,
-        wholesale_tiers:
-          Array.isArray(s.wholesale_tiers) && s.wholesale_tiers.length > 0
-            ? s.wholesale_tiers
-            : WHOLESALE_TIERS,
+        delivery_note: cleanDeliveryNote,
+        wholesale_tiers: cleanWholesaleTiers,
         wholesale_brands:
           Array.isArray(s.wholesale_brands) && s.wholesale_brands.length > 0
             ? s.wholesale_brands
             : DEFAULT_WHOLESALE_BRANDS,
-        trust_pillars:
-          Array.isArray(s.trust_pillars) && s.trust_pillars.length > 0
-            ? s.trust_pillars
-            : DEFAULT_TRUST_PILLARS,
+        trust_pillars: cleanTrustPillars,
         logo_url: s.logo_url || DEFAULT_SETTINGS.logo_url,
         gift_box_url: s.gift_box_url || DEFAULT_SETTINGS.gift_box_url,
         bag_image_url: s.bag_image_url || DEFAULT_SETTINGS.bag_image_url,
@@ -738,7 +783,7 @@ export async function fetchLiveStoreData() {
           s.cloudinary_upload_preset || import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET || '',
         about_headline: s.about_headline || DEFAULT_SETTINGS.about_headline,
         about_story: s.about_story || DEFAULT_SETTINGS.about_story,
-        faqs: Array.isArray(s.faqs) && s.faqs.length > 0 ? s.faqs : DEFAULT_FAQS,
+        faqs: cleanFaqs,
         shipping_cutoff_kumasi: s.shipping_cutoff_kumasi || DEFAULT_SETTINGS.shipping_cutoff_kumasi,
         shipping_cutoff_nationwide: s.shipping_cutoff_nationwide || DEFAULT_SETTINGS.shipping_cutoff_nationwide,
         shipping_extra_note: s.shipping_extra_note || '',

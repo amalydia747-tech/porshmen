@@ -91,7 +91,7 @@ export default function SpraysAndAccessories({
               </h3>
               <p className="text-[13px] md:text-[14px] text-white/90 leading-relaxed max-w-md">
                 Wholesale prices for perfume sellers, campus vendors, boutiques, salons &amp; event
-                gifts across Kumasi, Accra, and all of Ghana.
+                gifts nationwide across Ghana.
               </p>
             </div>
 

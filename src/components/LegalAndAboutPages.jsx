@@ -212,8 +212,8 @@ export default function LegalAndAboutPages({
                     },
                     {
                       icon: Truck,
-                      title: 'All Over Ghana',
-                      desc: 'Same-day Kumasi rider & fast next-day parcels across Ghana.',
+                      title: 'Nationwide Delivery',
+                      desc: 'Fast, safely wrapped delivery across all 16 regions of Ghana.',
                     },
                     {
                       icon: PackageCheck,
@@ -318,17 +318,17 @@ export default function LegalAndAboutPages({
                 <div className="relative overflow-hidden bg-[#D81B60] text-white border-t-4 border-t-[#EF232A] p-5 space-y-2">
                   <CrystalFacetArt stroke="#FFFFFF" accent="#EF232A" opacity={0.22} className="absolute top-0 right-0 w-32 h-32" />
                   <Truck className="w-5 h-5 text-white relative z-10" />
-                  <p className="font-royal text-base font-semibold text-white relative z-10">Same-Day Kumasi</p>
+                  <p className="font-royal text-base font-semibold text-white relative z-10">Nationwide Delivery</p>
                   <p className="text-xs text-white/90 relative z-10">
-                    1 – 4 hours rider delivery across Esereso-Atonsu, Adum, KNUST, Santasi, Ahodwo, Bantama &amp; nearby areas. Rider fee is paid directly to the rider on arrival (Esereso-Atonsu shop pickup is FREE).
+                    Fast, bubble-wrapped rider and courier delivery to every region across Ghana. Delivery fare is paid directly to the rider or courier on arrival.
                   </p>
                 </div>
                 <div className="relative overflow-hidden bg-[#D81B60] text-white border-t-4 border-t-[#EF232A] p-5 space-y-2">
                   <CoutureArchArt stroke="#FFFFFF" opacity={0.22} className="absolute bottom-0 right-0 w-32 h-32" />
                   <PackageCheck className="w-5 h-5 text-white relative z-10" />
-                  <p className="font-royal text-base font-semibold text-white relative z-10">All Over Ghana</p>
+                  <p className="font-royal text-base font-semibold text-white relative z-10">Free Shop Pickup</p>
                   <p className="text-xs text-white/90 relative z-10">
-                    Next-day bubble-wrapped parcel delivery to all 16 regions: Accra, Tema, Takoradi, Cape Coast, Sunyani, Tamale &amp; more. Parcel fee is paid on delivery or station pickup.
+                    Prefer to pick up in person? Collect your factory-sealed order directly at our boutique during opening hours at zero delivery cost.
                   </p>
                 </div>
                 <div className="relative overflow-hidden bg-[#D81B60] text-white border-t-4 border-t-[#EF232A] p-5 space-y-2">
@@ -336,7 +336,7 @@ export default function LegalAndAboutPages({
                   <Globe className="w-5 h-5 text-white relative z-10" />
                   <p className="font-royal text-base font-semibold text-white relative z-10">Order From Abroad</p>
                   <p className="text-xs text-white/90 relative z-10">
-                    In the UK, USA, Canada, or Europe? Pay with Visa/Mastercard in USD or GBP and we wrap and deliver your gift directly to your loved one in Ghana.
+                    In the UK, USA, Canada, or Europe? Pay with Visa/Mastercard in USD or GBP and we wrap and deliver your gift directly to your loved one anywhere in Ghana.
                   </p>
                 </div>
               </div>
@@ -351,18 +351,18 @@ export default function LegalAndAboutPages({
               )}
 
               <section className="space-y-2">
-                <h2 className="font-royal text-xl text-[#1A1115]">1. Same-Day &amp; Next-Day Cutoffs</h2>
+                <h2 className="font-royal text-xl text-[#1A1115]">1. Dispatch Cutoffs &amp; Shop Pickup</h2>
                 <ul className="list-disc pl-5 space-y-1.5">
-                  <li><strong>Kumasi Same-Day Delivery:</strong> Orders confirmed before <strong>{cutoffKumasi}</strong> (Monday–Saturday) go out the same day with a rider.</li>
-                  <li><strong>Nationwide Ghana Parcels:</strong> Orders confirmed before <strong>{cutoffNationwide}</strong> leave via trusted VIP / OA / STC parcel or courier for next-day pickup or delivery.</li>
-                  <li><strong>Free Shop Pickup:</strong> Pick up directly at our shop in <strong>{location}</strong> during opening hours ({hours}) at zero delivery cost.</li>
+                  <li><strong>Express Rider Dispatch:</strong> Orders confirmed before <strong>{cutoffKumasi}</strong> (Monday–Saturday) are packed and dispatched promptly by rider.</li>
+                  <li><strong>Nationwide Ghana Parcels:</strong> Orders confirmed before <strong>{cutoffNationwide}</strong> leave via trusted nationwide parcel and courier services to all 16 regions of Ghana.</li>
+                  <li><strong>Free Shop Pickup:</strong> Pick up directly at our shop (<strong>{location}</strong>) during opening hours ({hours}) at zero delivery cost.</li>
                 </ul>
               </section>
 
               <section className="space-y-2">
                 <h2 className="font-royal text-xl text-[#1A1115]">2. How Delivery Fees Work</h2>
                 <p>
-                  When you check out online on <strong>porshmensperfume.com</strong>, you pay <strong>only for your perfumes, gift boxes, or jewelry</strong>. Delivery fare is paid directly to the rider or parcel station when your order arrives — and pickup at our Esereso-Atonsu, Kumasi shop is completely <strong>FREE</strong>.
+                  When you check out online on <strong>porshmensperfume.com</strong>, you pay <strong>only for your perfumes, gift boxes, or jewelry</strong>. Delivery fare is paid directly to the rider or parcel station when your order arrives — and shop pickup is completely <strong>FREE</strong>.
                 </p>
               </section>
 
@@ -518,17 +518,16 @@ export default function LegalAndAboutPages({
                 <h2 className="font-royal text-xl text-[#1A1115]">2. Stock &amp; Order Confirmation</h2>
                 <p>
                   Popular perfumes can sell out quickly. Paid online orders reserve your bottle immediately.
-                  WhatsApp Pay-on-Delivery orders are confirmed once our Kumasi team checks your location
-                  and rider time.
+                  WhatsApp Pay-on-Delivery orders are confirmed once our team checks your location
+                  and dispatch time.
                 </p>
               </section>
 
               <section className="space-y-2">
                 <h2 className="font-royal text-xl text-[#1A1115]">3. Delivery &amp; Shop Pickup</h2>
                 <ul className="list-disc pl-5 space-y-1.5">
-                  <li><strong>Esereso-Atonsu, Kumasi Shop Pickup:</strong> Completely FREE during opening hours ({hours}).</li>
-                  <li><strong>Kumasi Rider Delivery:</strong> Same-day delivery — delivery fare is paid directly to the rider on arrival.</li>
-                  <li><strong>Nationwide Ghana Parcels:</strong> Next-day VIP / courier parcel to Accra, Takoradi, Cape Coast, Sunyani, Tamale &amp; other regions — parcel fee is paid on delivery or station pickup.</li>
+                  <li><strong>Shop Pickup:</strong> Completely FREE during opening hours ({hours}).</li>
+                  <li><strong>Nationwide Ghana Delivery:</strong> Fast rider and bubble-wrapped courier/parcel delivery across all 16 regions of Ghana — delivery fare is paid directly on arrival or station pickup.</li>
                 </ul>
               </section>
 

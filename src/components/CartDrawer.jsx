@@ -80,7 +80,7 @@ export default function CartDrawer({
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
-  const [deliveryZone, setDeliveryZone] = useState('Kumasi (Same-Day)');
+  const [deliveryZone, setDeliveryZone] = useState('Nationwide Delivery');
   const [customerNote, setCustomerNote] = useState('');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
@@ -146,8 +146,8 @@ export default function CartDrawer({
 
   const subtotalGhs = items.reduce((sum, it) => sum + it.priceGhs * it.qty, 0);
   const couponDiscountGhs = appliedCoupon ? Math.min(subtotalGhs, appliedCoupon.discountGhs) : 0;
-  // Option B: Customers pay only for products online; rider/parcel fee is paid directly on delivery (Atonsu pickup is FREE)
-  const isShopPickup = deliveryZone.includes('Pickup') || deliveryZone.startsWith('Esereso');
+  // Option B: Customers pay only for products online; rider/courier fee is paid directly on delivery (Shop pickup is FREE)
+  const isShopPickup = deliveryZone.includes('Pickup');
   const deliveryFeeGhs = 0;
   const itemsNetGhs = Math.max(0, subtotalGhs - couponDiscountGhs);
   const totalPayableGhs = itemsNetGhs;
@@ -559,7 +559,7 @@ export default function CartDrawer({
       `Items Subtotal: GHS ${subtotalGhs.toLocaleString()}`,
       appliedCoupon ? `Promo Code (${appliedCoupon.code}): -GHS ${couponDiscountGhs.toLocaleString()}` : null,
       `Order Total: GHS ${itemsNetGhs.toLocaleString()}`,
-      `Delivery Option: ${deliveryZone} (${isShopPickup ? 'FREE Esereso-Atonsu Shop Pickup' : 'Delivery fee paid directly to rider on arrival'})`,
+      `Delivery Option: ${deliveryZone} (${isShopPickup ? 'FREE Shop Pickup' : 'Delivery fee paid directly on arrival'})`,
       customerNote.trim() ? `Location / Note: ${customerNote.trim()}` : null,
       '',
       'Please confirm total & MoMo/payment details!',
@@ -635,7 +635,7 @@ export default function CartDrawer({
                   </p>
                   <h3 className="font-royal text-3xl font-bold text-[#E83E8C]">Thank You!</h3>
                   <p className="text-xs text-[#64505A] max-w-xs mx-auto">
-                    Your payment went through! Our Kumasi team is now packing your order for delivery.
+                    Your payment went through! Our team is now packing your order for nationwide delivery.
                   </p>
                 </div>
 
@@ -871,27 +871,25 @@ export default function CartDrawer({
                       <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#B81D65] mb-1.5">
                         Delivery / Pickup
                       </p>
-                      <div className="grid grid-cols-3 gap-2">
-                        {['Kumasi (Same-Day)', 'Accra / Nationwide', 'Esereso-Atonsu Pickup'].map((zone) => (
+                      <div className="grid grid-cols-2 gap-2">
+                        {['Nationwide Delivery', 'Shop Pickup'].map((zone) => (
                           <button
                             key={zone}
                             onClick={() => setDeliveryZone(zone)}
-                            className={`py-1.5 px-2 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
+                            className={`py-2 px-3 rounded-full text-[11px] font-bold border transition-colors cursor-pointer ${
                               deliveryZone === zone
                                 ? 'bg-[#E83E8C] text-white border-[#E83E8C]'
                                 : 'bg-white border-neutral-200 text-[#64505A] hover:border-[#E83E8C]'
                             }`}
                           >
-                            {zone.includes('Pickup') ? 'Shop Pickup' : zone.split(' ')[0]}
+                            {zone}
                           </button>
                         ))}
                       </div>
                       <p className="text-[10.5px] text-[#64505A] mt-1.5 leading-snug">
                         {isShopPickup
-                          ? 'Shop pickup at Esereso-Atonsu, Kumasi is completely FREE.'
-                          : deliveryZone.startsWith('Kumasi')
-                            ? 'Pay only for your items now — delivery fare is paid directly to the rider on arrival.'
-                            : 'Pay only for your items now — parcel/courier fee is paid on delivery or station pickup.'}
+                          ? 'Shop pickup at our boutique is completely FREE.'
+                          : 'We deliver nationwide across Ghana. Pay only for your items now — delivery fare is paid directly to the rider or courier on arrival.'}
                       </p>
                     </div>
 
@@ -988,9 +986,9 @@ export default function CartDrawer({
                         </div>
                       )}
                       <div className="flex justify-between text-[#64505A]">
-                        <span>Delivery ({deliveryZone.split(' ')[0]})</span>
+                        <span>Delivery ({isShopPickup ? 'Pickup' : 'Nationwide'})</span>
                         <span className={isShopPickup ? 'text-emerald-700 font-bold' : 'text-[#1F1218]'}>
-                          {isShopPickup ? 'FREE (Pickup)' : 'Paid to rider on arrival'}
+                          {isShopPickup ? 'FREE (Pickup)' : 'Paid on arrival'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between pt-1.5 border-t border-neutral-100">

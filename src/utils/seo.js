@@ -86,7 +86,7 @@ export function buildProductJsonLd(product) {
         name: product.name,
         description:
           product.tagline ||
-          `Buy original ${product.name} by ${product.house} at Porshmens Perfume Kumasi, Ghana with same-day Kumasi and nationwide delivery.`,
+          `Buy original ${product.name} by ${product.house} at Porshmens Perfume Ghana with nationwide delivery.`,
         image: [fullImg],
         sku: product.id,
         category: product.subCategory || product.categoryName || product.category,

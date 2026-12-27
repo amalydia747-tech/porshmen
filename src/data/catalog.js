@@ -48,7 +48,7 @@ export const WHOLESALE_TIERS = [
     title: 'Small Starter Pack',
     qty: '6 – 11 Bottles',
     discount: 'Wholesale Tier 1',
-    perks: 'Mix any Lattafa, Afnan, Armaf or Rave perfumes · Original sealed boxes · Same-day Kumasi delivery',
+    perks: 'Mix any Lattafa, Afnan, Armaf or Rave perfumes · Original sealed boxes · Fast nationwide delivery',
   },
   {
     id: 'boutique',

@@ -166,7 +166,7 @@ export default function GiftAtelier({
     await logOrderToSupabase({
       orderCode,
       orderType: 'surprise_box',
-      deliveryZone: 'Kumasi (Same-Day)',
+      deliveryZone: 'Nationwide Delivery',
       giftNote: cardNote.trim(),
       items: boxItems.map((it) => ({
         id: it.id,

@@ -47,7 +47,7 @@ create table if not exists public.porshmens_reels (
 -- 3. Global Store Settings & Live Announcement Banner
 create table if not exists public.porshmens_settings (
   id integer primary key default 1 check (id = 1),
-  announcement_text text default 'Same-Day Kumasi Delivery · Free Birthday Gift Card on All Surprise Boxes',
+  announcement_text text default 'Nationwide Delivery Across Ghana · Free Birthday Gift Card on All Surprise Boxes',
   whatsapp_number text default '233553241877',
   usd_rate numeric default 15.2,
   gbp_rate numeric default 19.4,

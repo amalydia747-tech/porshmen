@@ -419,7 +419,7 @@ export default function ProductDetailPage({
                 ) : (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-3.5 py-1 text-xs font-bold">
                     <Check className="w-3.5 h-3.5" />
-                    In Stock · Same-Day Delivery in Kumasi
+                    In Stock · Nationwide Delivery Across Ghana
                   </span>
                 )}
               </div>
@@ -498,9 +498,9 @@ export default function ProductDetailPage({
                 <div className="rounded-2xl bg-neutral-50 border border-neutral-200 p-3.5 flex items-start gap-2.5">
                   <Truck className="w-4 h-4 text-[#EF232A] flex-shrink-0 mt-0.5" />
                   <div>
-                    <p className="font-bold text-[#1F1218]">Fast Delivery</p>
+                    <p className="font-bold text-[#1F1218]">Nationwide Delivery</p>
                     <p className="text-[#64505A] mt-0.5">
-                      Same-day Kumasi rider &amp; next-day nationwide Ghana parcel (fee paid to rider).
+                      Fast, safely bubble-wrapped delivery across all 16 regions of Ghana (fee paid on arrival).
                     </p>
                   </div>
                 </div>
