@@ -9,6 +9,7 @@ import SiteFooter from './components/SiteFooter';
 import CinematicHero from './components/CinematicHero';
 import TheScentBar from './components/TheScentBar';
 import HomeCatalogGrid from './components/HomeCatalogGrid';
+import { ResellerBudgetTeaser } from './components/ResellerBudgetBanner';
 import ScentMoodVault from './components/ScentMoodVault';
 import KineticScentRibbon from './components/KineticScentRibbon';
 import GiftAtelier from './components/GiftAtelier';
@@ -414,6 +415,8 @@ export default function App() {
           onAddToBag={addToBag}
           onNavigate={navigate}
         />
+
+        <ResellerBudgetTeaser onJumpTo={jumpToRoom} />
 
         <ScentMoodVault
           currency={currency}

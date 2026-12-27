@@ -9,6 +9,7 @@ import {
 import { EditorialRise } from './ShowroomReveal';
 import { CrystalFacetArt, CornerLinesArt } from './GeometricArt';
 import { fragranceSound } from '../utils/soundEngine';
+import ResellerBudgetBanner from './ResellerBudgetBanner';
 
 const WHOLESALE_BRANDS = ['Mixed Bestsellers', 'Lattafa', 'Afnan', 'Armaf', 'Giftsets & Sprays'];
 
@@ -61,9 +62,11 @@ export default function SpraysAndAccessories({
   return (
     <section
       id="sprays-jewelry"
-      className="py-12 sm:py-16 md:py-22 bg-[#F6F6F7] text-[#1A1115] overflow-hidden border-b border-neutral-200"
+      className="py-10 sm:py-16 md:py-22 bg-[#F6F6F7] text-[#1A1115] overflow-hidden border-b border-neutral-200"
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-8 md:px-12">
+      <div className="max-w-[1440px] mx-auto px-3.5 sm:px-8 md:px-12">
+        <ResellerBudgetBanner currency={currency} settings={settings} />
+
         <EditorialRise className="border border-neutral-200 bg-white overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-[0_14px_38px_rgba(26,17,21,0.06)]">
           {/* LEFT ARCHITECTURAL PANEL — Solid Rich Pink (#D81B60) + Crisp White Geometric Lines */}
           <div className="lg:col-span-5 relative bg-[#D81B60] text-white p-6 sm:p-10 md:p-12 flex flex-col justify-between gap-7 overflow-hidden">
