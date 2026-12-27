@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Package, ArrowUpRight, ArrowRight } from 'lucide-react';
-import { WHOLESALE_TIERS } from '../data/catalog';
+import { Package, MessageCircle, PhoneCall, ArrowRight } from 'lucide-react';
+import { BRAND, WHOLESALE_TIERS } from '../data/catalog';
 import {
   buildStoreWhatsAppUrl,
   generateOrderCode,
@@ -36,6 +36,8 @@ export default function SpraysAndAccessories({
   const [selectedTierIdx, setSelectedTierIdx] = useState(1);
   const selectedTier = tiers[selectedTierIdx] || tiers[0];
   const [selectedBrandFocus, setSelectedBrandFocus] = useState(wholesaleBrands[0]);
+
+  const cleanCallPhone = String(settings?.whatsapp_number || BRAND.whatsappNumber || '233553241877').replace(/[^\d]/g, '');
 
   const handleWholesaleInquiry = async () => {
     const orderCode = generateOrderCode('WH');
@@ -202,24 +204,31 @@ export default function SpraysAndAccessories({
                   {selectedTier.title} · {selectedBrandFocus}
                 </span>
               </p>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                 <button
                   onClick={handleWholesaleInquiry}
-                  className="w-full sm:w-auto whitespace-nowrap bg-[#EF232A] hover:bg-[#D61920] text-white px-6 py-3.5 text-[12px] font-bold uppercase tracking-[0.12em] inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  className="w-full whitespace-nowrap bg-[#EF232A] hover:bg-[#D61920] text-white px-5 py-3.5 text-[12px] font-bold uppercase tracking-[0.12em] inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 >
-                  Get Wholesale Prices
-                  <ArrowUpRight className="w-4 h-4" />
+                  <MessageCircle className="w-4 h-4" />
+                  Chat Portia on WhatsApp
                 </button>
-                {onNavigate && totalProductsCount > 0 && (
-                  <button
-                    onClick={() => onNavigate('/shop')}
-                    className="w-full sm:w-auto whitespace-nowrap bg-white hover:bg-[#E83E8C] border-2 border-[#E83E8C] text-[#D81B60] hover:text-white px-5 py-3 text-[12px] font-bold uppercase tracking-[0.12em] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                  >
-                    <span>See All {totalProductsCount} Items</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
+                <a
+                  href={`tel:+${cleanCallPhone}`}
+                  className="w-full whitespace-nowrap bg-white hover:bg-[#E83E8C] border-2 border-[#E83E8C] text-[#D81B60] hover:text-white px-5 py-3 text-[12px] font-bold uppercase tracking-[0.12em] inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                >
+                  <PhoneCall className="w-4 h-4" />
+                  Call Portia
+                </a>
               </div>
+              {onNavigate && totalProductsCount > 0 && (
+                <button
+                  onClick={() => onNavigate('/shop')}
+                  className="text-[11px] font-bold uppercase tracking-[0.14em] text-neutral-500 hover:text-[#D81B60] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <span>Browse all {totalProductsCount} items</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
         </EditorialRise>
