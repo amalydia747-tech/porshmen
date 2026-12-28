@@ -321,12 +321,15 @@ export async function logOrderToSupabase(payload, options = {}) {
     const { error } = await supabase.from('porshmens_orders').insert(row);
     if (error) console.warn('Order log warning:', error.message);
 
-    if (notify && payload.couponCode) {
+    const isWhatsAppOrder = String(row.payment_method || '').toLowerCase() === 'whatsapp';
+
+    if (payload.couponCode && (notify || isWhatsAppOrder)) {
       supabase.rpc('increment_coupon_usage', { p_code: payload.couponCode }).catch(() => {});
     }
 
-    // Fire-and-forget instant email alert via Supabase Edge Function (skipped when pre-saving unpaid Paystack popup attempts)
-    if (notify) {
+    // Skip email & SMS for WhatsApp orders (Portia already gets the WhatsApp notification directly)
+    // and for unpaid Paystack popup pre-saves (notify: false).
+    if (notify && !isWhatsAppOrder) {
       supabase.functions
         .invoke('notify-porshmens-order', { body: row })
         .catch(() => {});
