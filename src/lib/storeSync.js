@@ -289,7 +289,8 @@ export async function validateCouponCode(rawCode, subtotalGhs) {
  * into public.porshmens_orders, increments coupon usage if used, and fires the non-blocking
  * Resend email alert Edge Function!
  */
-export async function logOrderToSupabase(payload) {
+export async function logOrderToSupabase(payload, options = {}) {
+  const { notify = true } = options;
   const orderCode =
     payload.orderCode || generateOrderCode(payload.orderType === 'wholesale' ? 'WH' : 'PP');
   if (!isSupabaseConfigured || !supabase) {
@@ -320,14 +321,16 @@ export async function logOrderToSupabase(payload) {
     const { error } = await supabase.from('porshmens_orders').insert(row);
     if (error) console.warn('Order log warning:', error.message);
 
-    if (payload.couponCode) {
+    if (notify && payload.couponCode) {
       supabase.rpc('increment_coupon_usage', { p_code: payload.couponCode }).catch(() => {});
     }
 
-    // Fire-and-forget instant email alert via Supabase Edge Function (non-blocking)
-    supabase.functions
-      .invoke('notify-porshmens-order', { body: row })
-      .catch(() => {});
+    // Fire-and-forget instant email alert via Supabase Edge Function (skipped when pre-saving unpaid Paystack popup attempts)
+    if (notify) {
+      supabase.functions
+        .invoke('notify-porshmens-order', { body: row })
+        .catch(() => {});
+    }
 
     return { ok: !error, orderCode };
   } catch (err) {

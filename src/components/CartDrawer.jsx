@@ -204,6 +204,31 @@ export default function CartDrawer({
     const PaystackPop = await loadPaystackScript();
     if (!PaystackPop) throw new Error('Paystack checkout script failed to load. Check connection.');
 
+    // Pre-save the full pending order (customer name, phone, delivery note, items with photos)
+    // before launching Paystack so the order is never lost if the browser closes right after paying.
+    await logOrderToSupabase(
+      {
+        orderCode,
+        orderType: orderPayload.order_type,
+        status: 'new',
+        customerName: orderPayload.customer_name,
+        customerPhone: orderPayload.customer_phone,
+        customerEmail: orderPayload.customer_email,
+        deliveryZone: orderPayload.delivery_zone,
+        deliveryNote: orderPayload.delivery_note,
+        deliveryFeeGhs: orderPayload.delivery_fee_ghs,
+        couponCode: orderPayload.coupon_code,
+        discountGhs: orderPayload.discount_ghs,
+        items: orderPayload.items,
+        totalGhs: orderPayload.total_ghs,
+        currency: orderPayload.currency,
+        paymentMethod: 'paystack',
+        paymentReference: paystackRef,
+        paymentStatus: 'unpaid',
+      },
+      { notify: false }
+    );
+
     const handler = PaystackPop.setup({
       key: paystackKey,
       email: paystackEmail,
