@@ -59,13 +59,31 @@ export function reportDevError(source, error, context = {}) {
   }
 }
 
+function isTransientBrowserNoise(rawMsg) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return true;
+  const msg = String(rawMsg || '').toLowerCase().trim();
+  if (!msg) return true;
+  return (
+    msg === 'load failed' ||
+    msg === 'failed to fetch' ||
+    msg === 'script error.' ||
+    msg.includes('aborterror') ||
+    msg.includes('the user aborted a request') ||
+    msg.includes('networkerror when attempting to fetch') ||
+    msg.includes('the internet connection appears to be offline') ||
+    msg.includes('network request failed') ||
+    msg.includes('resizeobserver loop') ||
+    msg.includes('load failed')
+  );
+}
+
 let installed = false;
 export function installGlobalErrorMonitor() {
   if (installed || typeof window === 'undefined') return;
   installed = true;
 
   window.addEventListener('error', (event) => {
-    if (!event?.message || event.message === 'Script error.') return;
+    if (!event?.message || isTransientBrowserNoise(event.message)) return;
     reportDevError('window.onerror', event.error || event.message, {
       filename: event.filename,
       lineno: event.lineno,
@@ -76,7 +94,7 @@ export function installGlobalErrorMonitor() {
   window.addEventListener('unhandledrejection', (event) => {
     const reason = event?.reason;
     const msg = String(reason?.message || reason || '');
-    if (!msg || msg.includes('AbortError')) return;
+    if (isTransientBrowserNoise(msg)) return;
     reportDevError('unhandledrejection', reason);
   });
 }
